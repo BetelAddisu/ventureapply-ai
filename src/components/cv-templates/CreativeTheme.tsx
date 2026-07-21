@@ -13,7 +13,15 @@ interface CreativeThemeProps {
  */
 export function CreativeTheme({ data }: CreativeThemeProps) {
   const { basics, work, education, skills, projects } = data;
-  const { name = "", label = "", email = "", phone = "", url = "", summary = "", profiles = [] } = basics || {};
+  const {
+    name = "",
+    label = "",
+    email = "",
+    phone = "",
+    url = "",
+    summary = "",
+    profiles = [],
+  } = basics || {};
 
   return (
     <div className="creative-cv flex bg-white min-h-[297mm]">
@@ -21,7 +29,9 @@ export function CreativeTheme({ data }: CreativeThemeProps) {
       <aside className="w-72 bg-gradient-to-b from-slate-900 to-slate-800 text-white p-6 flex-shrink-0">
         {/* Profile Section */}
         <div className="mb-8">
-          <h1 className="text-2xl font-bold leading-tight">{name || "Your Name"}</h1>
+          <h1 className="text-2xl font-bold leading-tight">
+            {name || "Your Name"}
+          </h1>
           {label && <p className="text-slate-300 mt-1 text-sm">{label}</p>}
         </div>
 
@@ -50,9 +60,12 @@ export function CreativeTheme({ data }: CreativeThemeProps) {
             </h2>
             <div className="space-y-3">
               {skills.map((skill, idx) => {
-                const skillName = typeof skill === 'string' ? skill : (skill.name || '');
-                const skillLevel = typeof skill === 'string' ? '' : (skill.level || '');
-                const skillKeywords = typeof skill === 'string' ? [] : (skill.keywords || []);
+                const skillName =
+                  typeof skill === "string" ? skill : skill.name || "";
+                const skillLevel =
+                  typeof skill === "string" ? "" : skill.level || "";
+                const skillKeywords =
+                  typeof skill === "string" ? [] : skill.keywords || [];
                 return (
                   <div key={idx}>
                     <div className="text-sm font-medium">{skillName}</div>
@@ -67,7 +80,10 @@ export function CreativeTheme({ data }: CreativeThemeProps) {
                     {skillKeywords.length > 0 && (
                       <div className="flex flex-wrap gap-1 mt-1">
                         {skillKeywords.slice(0, 5).map((kw, kwIdx) => (
-                          <span key={kwIdx} className="text-xs bg-slate-700 px-2 py-0.5 rounded">
+                          <span
+                            key={kwIdx}
+                            className="text-xs bg-slate-700 px-2 py-0.5 rounded"
+                          >
                             {kw}
                           </span>
                         ))}
@@ -88,9 +104,15 @@ export function CreativeTheme({ data }: CreativeThemeProps) {
             </h2>
             {education.map((edu, idx) => (
               <div key={idx} className="mb-4 last:mb-0">
-                <div className="text-sm font-medium">{edu.studyType || "Degree"}</div>
-                {edu.area && <div className="text-xs text-slate-300">{edu.area}</div>}
-                <div className="text-xs text-slate-400 mt-0.5">{edu.institution}</div>
+                <div className="text-sm font-medium">
+                  {edu.studyType || "Degree"}
+                </div>
+                {edu.area && (
+                  <div className="text-xs text-slate-300">{edu.area}</div>
+                )}
+                <div className="text-xs text-slate-400 mt-0.5">
+                  {edu.institution}
+                </div>
                 <div className="text-xs text-slate-500">{edu.endDate}</div>
               </div>
             ))}
@@ -119,17 +141,28 @@ export function CreativeTheme({ data }: CreativeThemeProps) {
             {work.map((job, idx) => (
               <div key={idx} className="mb-5 last:mb-0">
                 <div className="flex justify-between items-baseline">
-                  <h3 className="font-semibold text-gray-900">{job.position || job.name}</h3>
+                  <h3 className="font-semibold text-gray-900">
+                    {job.position || job.name}
+                  </h3>
                   <span className="text-xs text-slate-500">
-                    {job.startDate}{job.startDate && job.endDate ? " – " : ""}{job.endDate}
+                    {job.startDate}
+                    {job.startDate && job.endDate ? " – " : ""}
+                    {job.endDate}
                   </span>
                 </div>
-                <p className="text-amber-600 text-sm font-medium">{job.company || job.name}</p>
-                {job.summary && <p className="text-gray-600 mt-1 text-sm">{job.summary}</p>}
+                <p className="text-amber-600 text-sm font-medium">
+                  {job.company || job.name}
+                </p>
+                {job.summary && (
+                  <p className="text-gray-600 mt-1 text-sm">{job.summary}</p>
+                )}
                 {job.highlights && job.highlights.length > 0 && (
                   <ul className="mt-2 space-y-1">
                     {job.highlights.map((highlight, hIdx) => (
-                      <li key={hIdx} className="text-sm text-gray-700 pl-4 relative before:content-['→'] before:absolute before:left-0 before:text-amber-500">
+                      <li
+                        key={hIdx}
+                        className="text-sm text-gray-700 pl-4 relative before:content-['→'] before:absolute before:left-0 before:text-amber-500"
+                      >
                         {highlight}
                       </li>
                     ))}
@@ -152,16 +185,28 @@ export function CreativeTheme({ data }: CreativeThemeProps) {
                   <h3 className="font-semibold text-gray-900">
                     {project.name}
                     {project.url && (
-                      <a href={project.url} className="ml-2 text-xs text-amber-600 hover:underline" target="_blank" rel="noopener noreferrer">
+                      <a
+                        href={project.url}
+                        className="ml-2 text-xs text-amber-600 hover:underline"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
                         View
                       </a>
                     )}
                   </h3>
-                  {project.description && <p className="text-gray-600 text-sm mt-1">{project.description}</p>}
+                  {project.description && (
+                    <p className="text-gray-600 text-sm mt-1">
+                      {project.description}
+                    </p>
+                  )}
                   {project.highlights && project.highlights.length > 0 && (
                     <div className="flex flex-wrap gap-1 mt-2">
                       {project.highlights.map((highlight, hIdx) => (
-                        <span key={hIdx} className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded">
+                        <span
+                          key={hIdx}
+                          className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded"
+                        >
                           {highlight}
                         </span>
                       ))}
@@ -182,10 +227,14 @@ export function CreativeTheme({ data }: CreativeThemeProps) {
  */
 function getLevelWidth(level: string): string {
   const levelLower = level.toLowerCase();
-  if (levelLower.includes("expert") || levelLower.includes("master")) return "100%";
-  if (levelLower.includes("advanced") || levelLower.includes("senior")) return "80%";
-  if (levelLower.includes("intermediate") || levelLower.includes("mid")) return "60%";
-  if (levelLower.includes("beginner") || levelLower.includes("junior")) return "40%";
+  if (levelLower.includes("expert") || levelLower.includes("master"))
+    return "100%";
+  if (levelLower.includes("advanced") || levelLower.includes("senior"))
+    return "80%";
+  if (levelLower.includes("intermediate") || levelLower.includes("mid"))
+    return "60%";
+  if (levelLower.includes("beginner") || levelLower.includes("junior"))
+    return "40%";
   if (levelLower.includes("novice")) return "20%";
   return "50%";
 }

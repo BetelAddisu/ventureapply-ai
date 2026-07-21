@@ -34,7 +34,10 @@ interface CacheEntry {
   userId: string | null;
 }
 
-const isValidCache = (entry: CacheEntry | null, currentUserId: string | null): entry is CacheEntry => {
+const isValidCache = (
+  entry: CacheEntry | null,
+  currentUserId: string | null,
+): entry is CacheEntry => {
   if (!entry) return false;
   if (entry.version !== CACHE_VERSION) return false;
   if (entry.userId !== currentUserId) return false;
@@ -59,7 +62,9 @@ export function useCVCache() {
   // Get current user and set up listener
   useEffect(() => {
     const getUser = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       const uid = user?.id || null;
       setUserId(uid);
       currentUserIdRef.current = uid;
@@ -67,7 +72,9 @@ export function useCVCache() {
     getUser();
 
     // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(async (event, session) => {
       const uid = session?.user?.id || null;
       setUserId(uid);
       currentUserIdRef.current = uid;
@@ -111,45 +118,48 @@ export function useCVCache() {
   }, []);
 
   // Save parsed CV to localStorage and optionally to Supabase
-  const saveToCache = useCallback(async (
-    cv: CVCached,
-    title: string,
-    saveToSupabase: boolean = true,
-    markAsSaved: boolean = true
-  ) => {
-    const currentUid = currentUserIdRef.current;
-    const entry: CacheEntry = {
-      version: CACHE_VERSION,
-      timestamp: Date.now(),
-      cv,
-      title,
-      userId: markAsSaved ? currentUid : null, // If not saved, mark as unsaved
-    };
-    try {
-      const cacheKey = getCacheKey(currentUid);
-      localStorage.setItem(cacheKey, JSON.stringify(entry));
-      setCachedCV(cv);
-      setCachedTitle(title);
-      setIsUnsaved(!markAsSaved);
-    } catch (e) {
-      console.warn("[CV Cache] Failed to save to localStorage:", e);
-    }
-
-    // Optionally save to Supabase if authenticated
-    if (saveToSupabase && currentUid) {
+  const saveToCache = useCallback(
+    async (
+      cv: CVCached,
+      title: string,
+      saveToSupabase: boolean = true,
+      markAsSaved: boolean = true,
+    ) => {
+      const currentUid = currentUserIdRef.current;
+      const entry: CacheEntry = {
+        version: CACHE_VERSION,
+        timestamp: Date.now(),
+        cv,
+        title,
+        userId: markAsSaved ? currentUid : null, // If not saved, mark as unsaved
+      };
       try {
-        await supabase
-          .from("cvs")
-          .upsert(
-            { user_id: currentUid, title, raw_json_data: cv as any },
-            { onConflict: "user_id,title" as any },
-          );
-        setIsUnsaved(false); // Mark as saved once Supabase succeeds
+        const cacheKey = getCacheKey(currentUid);
+        localStorage.setItem(cacheKey, JSON.stringify(entry));
+        setCachedCV(cv);
+        setCachedTitle(title);
+        setIsUnsaved(!markAsSaved);
       } catch (e) {
-        console.warn("[CV Cache] Failed to save to Supabase:", e);
+        console.warn("[CV Cache] Failed to save to localStorage:", e);
       }
-    }
-  }, []);
+
+      // Optionally save to Supabase if authenticated
+      if (saveToSupabase && currentUid) {
+        try {
+          await supabase
+            .from("cvs")
+            .upsert(
+              { user_id: currentUid, title, raw_json_data: cv as any },
+              { onConflict: "user_id,title" as any },
+            );
+          setIsUnsaved(false); // Mark as saved once Supabase succeeds
+        } catch (e) {
+          console.warn("[CV Cache] Failed to save to Supabase:", e);
+        }
+      }
+    },
+    [],
+  );
 
   // Clear the cache
   const clearCache = useCallback(() => {
@@ -170,7 +180,7 @@ export function useCVCache() {
       if (!stored) return null;
       const entry: CacheEntry = JSON.parse(stored);
       if (!isValidCache(entry, currentUid)) return null;
-      
+
       const ageMs = Date.now() - entry.timestamp;
       const hours = Math.floor(ageMs / (60 * 60 * 1000));
       if (hours < 1) return "Just now";

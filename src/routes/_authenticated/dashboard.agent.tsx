@@ -55,7 +55,9 @@ type ScrapedJob = {
 const cvsQO = queryOptions({
   queryKey: ["cvs", "list"],
   queryFn: async (): Promise<CVOption[]> => {
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
     if (!user) return [];
     const { data, error } = await supabase
       .from("cvs")
@@ -75,7 +77,9 @@ const scrapedJobsQO = queryOptions({
   queryFn: async (): Promise<ScrapedJob[]> => {
     const { data, error } = await supabase
       .from("scraped_jobs")
-      .select("id, job_title, company, job_description, salary_range, location, url, source, created_at")
+      .select(
+        "id, job_title, company, job_description, salary_range, location, url, source, created_at",
+      )
       .order("created_at", { ascending: false })
       .limit(100);
     if (error) {
@@ -161,7 +165,7 @@ function MatchPanel({
   const handleMatch = async () => {
     if (!cvId) {
       toast.error(
-        "Select a CV first — build one in the CV Builder if you haven't."
+        "Select a CV first — build one in the CV Builder if you haven't.",
       );
       return;
     }
@@ -309,7 +313,10 @@ function Jobs() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="truncate font-medium">{j.job_title}</span>
-                    <Badge variant="outline" className="text-[10px] font-normal">
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] font-normal"
+                    >
                       {j.source ?? "New"}
                     </Badge>
                   </div>

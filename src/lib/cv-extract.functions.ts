@@ -30,7 +30,9 @@ export const extractSearchProfileFromCV = createServerFn({ method: "GET" })
     const cvText = [
       cv?.profile?.title,
       cv?.profile?.summary,
-      ...(cv?.experiences ?? []).map((e: any) => `${e.role} at ${e.company}: ${e.bullets}`),
+      ...(cv?.experiences ?? []).map(
+        (e: any) => `${e.role} at ${e.company}: ${e.bullets}`,
+      ),
       cv?.skills,
     ]
       .filter(Boolean)
@@ -44,14 +46,22 @@ Return ONLY a valid JSON object, no markdown, no backticks, no preamble.
 Shape: { "primary_title": "<best-fit job title, 2-5 words>", "keywords": ["<3-6 core skill/framework keywords>"], "industry": "<1-3 word industry/domain>" }
 Base this only on what's actually in the CV text — do not invent experience.`;
 
-    const raw = await callAIText(`CV TEXT:\n${cvText}`, systemInstruction, { maxOutputTokens: 512 });
-    const clean = raw.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/```\s*$/i, "").trim();
+    const raw = await callAIText(`CV TEXT:\n${cvText}`, systemInstruction, {
+      maxOutputTokens: 512,
+    });
+    const clean = raw
+      .replace(/^```json\s*/i, "")
+      .replace(/^```\s*/i, "")
+      .replace(/```\s*$/i, "")
+      .trim();
 
     let parsed: ExtractedSearchProfile;
     try {
       parsed = JSON.parse(clean);
     } catch {
-      throw new Error("Could not extract a search profile from your CV — try entering a keyword manually.");
+      throw new Error(
+        "Could not extract a search profile from your CV — try entering a keyword manually.",
+      );
     }
 
     return parsed;

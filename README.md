@@ -52,7 +52,7 @@ graph TB
     Backend --> Database
     Backend --> ExternalAPIs
     Backend --> AIProviders
-    
+
     CVBuilder --> CVAPI
     CVBuilder --> JobsAPI
     JobTracker --> JobsAPI
@@ -107,6 +107,7 @@ sequenceDiagram
 ## Features
 
 ### 🎨 CV Builder
+
 - **Interactive Resume Editor** - Create and customize professional resumes with live preview
 - **Multiple Templates** - Choose from Minimalist, Creative, and Executive styles
 - **Inline Renaming** - Real-time resume naming with auto-save (500ms debounce)
@@ -114,6 +115,7 @@ sequenceDiagram
 - **PDF Export** - Export polished resumes with iframe-based rendering (no CSS inheritance issues)
 
 ### 🔍 Job Discovery & Tracking
+
 - **Dual Job Search** - Searches both SerpAPI (Google Jobs) and Jobicy in parallel
 - **Smart Deduplication** - Removes duplicate listings across sources
 - **Location Filtering** - Filter by Remote, Hybrid, On-site, or Any location
@@ -121,29 +123,32 @@ sequenceDiagram
 - **Job Matching** - Score your CV against discovered jobs
 
 ### 📊 Resume Vault
+
 - **Multi-Resume Management** - Store and manage multiple resume versions
 - **Template Preview** - Preview any resume with different templates
 - **Quick Export** - Export any saved resume to PDF instantly
 
 ### ⚙️ Settings & Notifications
+
 - **Profile Management** - Editable personal information (name, phone, title, summary, location)
 - **Multi-Channel Notifications** - Email, Telegram, and WhatsApp alerts
 - **Telegram Bot Integration** - Get job alerts via @VentureApply_AIBot
 
 ### 🤖 Agent Command
+
 - **AI Agent** - Automated job application assistance
 
 ## Tech Stack
 
-| Layer | Technology |
-|-------|------------|
-| **Frontend** | React, TypeScript, TanStack Router |
-| **Backend** | Nitro/Start Server Functions |
-| **Database** | Supabase (PostgreSQL) |
-| **AI/ML** | Google Gemini, Groq, OpenRouter (fallback) |
-| **Job APIs** | SerpAPI, Jobicy |
-| **UI** | shadcn/ui, Tailwind CSS, Lucide Icons |
-| **Notifications** | Telegram Bot API |
+| Layer             | Technology                                 |
+| ----------------- | ------------------------------------------ |
+| **Frontend**      | React, TypeScript, TanStack Router         |
+| **Backend**       | Nitro/Start Server Functions               |
+| **Database**      | Supabase (PostgreSQL)                      |
+| **AI/ML**         | Google Gemini, Groq, OpenRouter (fallback) |
+| **Job APIs**      | SerpAPI, Jobicy                            |
+| **UI**            | shadcn/ui, Tailwind CSS, Lucide Icons      |
+| **Notifications** | Telegram Bot API                           |
 
 ## Getting Started
 
@@ -235,9 +240,11 @@ ventureapply-ai/
 ## API Reference
 
 ### Job Search (`/api/search`)
+
 Fetches jobs from SerpAPI and Jobicy, merges results, and stores in database.
 
 **Request:**
+
 ```typescript
 {
   target_role?: string;      // Job search keyword
@@ -246,20 +253,24 @@ Fetches jobs from SerpAPI and Jobicy, merges results, and stores in database.
 ```
 
 **Response:**
+
 ```typescript
 {
-  inserted: number;          // Number of new jobs saved
-  total_found: number;       // Total jobs found
-  message: string;           // Human-readable status
+  inserted: number; // Number of new jobs saved
+  total_found: number; // Total jobs found
+  message: string; // Human-readable status
   used_cv_fallback: boolean; // Whether CV profile was used
 }
 ```
 
 ### CV Parsing (`/api/parse-cv`)
+
 Extracts structured CV data from raw text using AI.
 
 ### Notifications
+
 Multi-channel notification system supporting:
+
 - Email (via Resend/SendGrid)
 - Telegram (via @VentureApply_AIBot)
 - WhatsApp

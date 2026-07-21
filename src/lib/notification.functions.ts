@@ -25,23 +25,31 @@ interface UserNotificationPrefs {
 /**
  * Send Telegram message via bot API
  */
-export async function sendTelegramMessage(chatId: string, message: string): Promise<boolean> {
+export async function sendTelegramMessage(
+  chatId: string,
+  message: string,
+): Promise<boolean> {
   if (!TELEGRAM_BOT_TOKEN) {
-    console.error("Telegram bot token not configured. Set TELEGRAM_BOT_TOKEN environment variable.");
+    console.error(
+      "Telegram bot token not configured. Set TELEGRAM_BOT_TOKEN environment variable.",
+    );
     return false;
   }
 
   try {
-    const response = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text: message,
-        parse_mode: "HTML",
-        disable_web_page_preview: true,
-      }),
-    });
+    const response = await fetch(
+      `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: message,
+          parse_mode: "HTML",
+          disable_web_page_preview: true,
+        }),
+      },
+    );
 
     if (!response.ok) {
       console.error(`Telegram API error: ${response.status}`);
@@ -68,13 +76,15 @@ function formatTelegramJobAlert(jobs: JobAlert[]): string {
   const jobList = jobs
     .slice(0, 10) // Limit to 10 jobs per message
     .map((job, i) => {
-      const score = job.matchScore >= 80 ? "🟢" : job.matchScore >= 60 ? "🟡" : "⚪";
+      const score =
+        job.matchScore >= 80 ? "🟢" : job.matchScore >= 60 ? "🟡" : "⚪";
       const salary = job.salary ? ` 💰 ${job.salary}` : "";
       return `${i + 1}. ${score} <b>${job.title}</b>\n   🏢 ${job.company}\n   📍 ${job.location}${salary}\n   🔗 <a href="${job.url}">Apply Now</a>\n`;
     })
     .join("\n");
 
-  const footer = jobs.length > 10 ? `\n...and ${jobs.length - 10} more jobs` : "";
+  const footer =
+    jobs.length > 10 ? `\n...and ${jobs.length - 10} more jobs` : "";
 
   return header + jobList + footer;
 }
@@ -82,7 +92,11 @@ function formatTelegramJobAlert(jobs: JobAlert[]): string {
 /**
  * Send email notification (placeholder - requires email service integration)
  */
-export async function sendEmailNotification(email: string, subject: string, body: string): Promise<boolean> {
+export async function sendEmailNotification(
+  email: string,
+  subject: string,
+  body: string,
+): Promise<boolean> {
   // TODO: Integrate with email service (Resend, SendGrid, etc.)
   console.log(`[EMAIL] To: ${email}, Subject: ${subject}`);
   console.log(`[EMAIL] Body: ${body}`);
@@ -92,7 +106,10 @@ export async function sendEmailNotification(email: string, subject: string, body
 /**
  * Send WhatsApp notification (placeholder - requires WhatsApp API integration)
  */
-export async function sendWhatsAppNotification(phone: string, message: string): Promise<boolean> {
+export async function sendWhatsAppNotification(
+  phone: string,
+  message: string,
+): Promise<boolean> {
   // TODO: Integrate with WhatsApp Business API or use WhatsApp link
   // For now, generate a WhatsApp deep link
   console.log(`[WHATSAPP] To: ${phone}`);
@@ -105,7 +122,7 @@ export async function sendWhatsAppNotification(phone: string, message: string): 
  */
 export async function sendJobAlerts(
   jobs: JobAlert[],
-  userPrefs: UserNotificationPrefs
+  userPrefs: UserNotificationPrefs,
 ): Promise<{ email: boolean; telegram: boolean; whatsapp: boolean }> {
   const results = {
     email: false,
@@ -121,11 +138,18 @@ export async function sendJobAlerts(
 
   // Send to each enabled channel
   if (userPrefs.notify_email && userPrefs.email) {
-    results.email = await sendEmailNotification(userPrefs.email, emailSubject, emailBody);
+    results.email = await sendEmailNotification(
+      userPrefs.email,
+      emailSubject,
+      emailBody,
+    );
   }
 
   if (userPrefs.notify_telegram && userPrefs.telegram_chat_id) {
-    results.telegram = await sendTelegramMessage(userPrefs.telegram_chat_id, telegramMessage);
+    results.telegram = await sendTelegramMessage(
+      userPrefs.telegram_chat_id,
+      telegramMessage,
+    );
   }
 
   if (userPrefs.notify_whatsapp) {
@@ -185,7 +209,7 @@ function formatWhatsAppJobAlert(jobs: JobAlert[]): string {
  */
 export async function handleTelegramWebhook(update: any): Promise<void> {
   const { message } = update;
-  
+
   if (!message) return;
 
   const chatId = message.chat.id.toString();
@@ -196,11 +220,11 @@ export async function handleTelegramWebhook(update: any): Promise<void> {
     await sendTelegramMessage(
       chatId,
       "👋 Welcome to VentureApply!\n\n" +
-      "You'll receive job alerts here based on your preferences.\n\n" +
-      "Commands:\n" +
-      "/status - Check your notification settings\n" +
-      "/jobs - Get your latest job matches\n" +
-      "/stop - Pause notifications"
+        "You'll receive job alerts here based on your preferences.\n\n" +
+        "Commands:\n" +
+        "/status - Check your notification settings\n" +
+        "/jobs - Get your latest job matches\n" +
+        "/stop - Pause notifications",
     );
     return;
   }
@@ -210,13 +234,13 @@ export async function handleTelegramWebhook(update: any): Promise<void> {
     await sendTelegramMessage(
       chatId,
       "📖 VentureApply Bot Help\n\n" +
-      "This bot sends you job alerts based on your preferences.\n" +
-      "Set up your alerts in the VentureApply dashboard.\n\n" +
-      "Commands:\n" +
-      "/start - Get started\n" +
-      "/status - Check settings\n" +
-      "/jobs - Get job matches\n" +
-      "/stop - Pause notifications"
+        "This bot sends you job alerts based on your preferences.\n" +
+        "Set up your alerts in the VentureApply dashboard.\n\n" +
+        "Commands:\n" +
+        "/start - Get started\n" +
+        "/status - Check settings\n" +
+        "/jobs - Get job matches\n" +
+        "/stop - Pause notifications",
     );
     return;
   }
@@ -225,7 +249,7 @@ export async function handleTelegramWebhook(update: any): Promise<void> {
   await sendTelegramMessage(
     chatId,
     "🤖 I'm not sure I understand that command.\n" +
-    "Try /help for available commands."
+      "Try /help for available commands.",
   );
 }
 
@@ -246,9 +270,9 @@ export async function runDailyJobNotificationScan(): Promise<void> {
   // 1. Fetch all users with notifications enabled
   // 2. For each user, run job search based on their preferences
   // 3. Send notifications via their preferred channels
-  
+
   console.log("[CRON] Running daily job notification scan...");
-  
+
   // TODO: Implement actual scan logic
   // For now, just log
   console.log("[CRON] Daily scan complete");

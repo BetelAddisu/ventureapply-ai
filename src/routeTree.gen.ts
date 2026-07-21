@@ -8,292 +8,292 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { Route as rootRouteImport } from './routes/__root'
-import { Route as PricingRouteImport } from './routes/pricing'
-import { Route as AuthRouteImport } from './routes/auth'
-import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
-import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
-import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
-import { Route as AuthenticatedDashboardTailorRouteImport } from './routes/_authenticated/dashboard.tailor'
-import { Route as AuthenticatedDashboardSettingsRouteImport } from './routes/_authenticated/dashboard.settings'
-import { Route as AuthenticatedDashboardResumesRouteImport } from './routes/_authenticated/dashboard.resumes'
-import { Route as AuthenticatedDashboardJobsRouteImport } from './routes/_authenticated/dashboard.jobs'
-import { Route as AuthenticatedDashboardCvBuilderRouteImport } from './routes/_authenticated/dashboard.cv-builder'
-import { Route as AuthenticatedDashboardAgentRouteImport } from './routes/_authenticated/dashboard.agent'
+import { Route as rootRouteImport } from "./routes/__root";
+import { Route as PricingRouteImport } from "./routes/pricing";
+import { Route as AuthRouteImport } from "./routes/auth";
+import { Route as AuthenticatedRouteRouteImport } from "./routes/_authenticated/route";
+import { Route as IndexRouteImport } from "./routes/index";
+import { Route as AuthenticatedOnboardingRouteImport } from "./routes/_authenticated/onboarding";
+import { Route as AuthenticatedDashboardRouteImport } from "./routes/_authenticated/dashboard";
+import { Route as AuthenticatedDashboardIndexRouteImport } from "./routes/_authenticated/dashboard.index";
+import { Route as AuthenticatedDashboardTailorRouteImport } from "./routes/_authenticated/dashboard.tailor";
+import { Route as AuthenticatedDashboardSettingsRouteImport } from "./routes/_authenticated/dashboard.settings";
+import { Route as AuthenticatedDashboardResumesRouteImport } from "./routes/_authenticated/dashboard.resumes";
+import { Route as AuthenticatedDashboardJobsRouteImport } from "./routes/_authenticated/dashboard.jobs";
+import { Route as AuthenticatedDashboardCvBuilderRouteImport } from "./routes/_authenticated/dashboard.cv-builder";
+import { Route as AuthenticatedDashboardAgentRouteImport } from "./routes/_authenticated/dashboard.agent";
 
 const PricingRoute = PricingRouteImport.update({
-  id: '/pricing',
-  path: '/pricing',
+  id: "/pricing",
+  path: "/pricing",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const AuthRoute = AuthRouteImport.update({
-  id: '/auth',
-  path: '/auth',
+  id: "/auth",
+  path: "/auth",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
-  id: '/_authenticated',
+  id: "/_authenticated",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+  id: "/",
+  path: "/",
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any);
 const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
-  id: '/onboarding',
-  path: '/onboarding',
+  id: "/onboarding",
+  path: "/onboarding",
   getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
+} as any);
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
+  id: "/dashboard",
+  path: "/dashboard",
   getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
+} as any);
 const AuthenticatedDashboardIndexRoute =
   AuthenticatedDashboardIndexRouteImport.update({
-    id: '/',
-    path: '/',
+    id: "/",
+    path: "/",
     getParentRoute: () => AuthenticatedDashboardRoute,
-  } as any)
+  } as any);
 const AuthenticatedDashboardTailorRoute =
   AuthenticatedDashboardTailorRouteImport.update({
-    id: '/tailor',
-    path: '/tailor',
+    id: "/tailor",
+    path: "/tailor",
     getParentRoute: () => AuthenticatedDashboardRoute,
-  } as any)
+  } as any);
 const AuthenticatedDashboardSettingsRoute =
   AuthenticatedDashboardSettingsRouteImport.update({
-    id: '/settings',
-    path: '/settings',
+    id: "/settings",
+    path: "/settings",
     getParentRoute: () => AuthenticatedDashboardRoute,
-  } as any)
+  } as any);
 const AuthenticatedDashboardResumesRoute =
   AuthenticatedDashboardResumesRouteImport.update({
-    id: '/resumes',
-    path: '/resumes',
+    id: "/resumes",
+    path: "/resumes",
     getParentRoute: () => AuthenticatedDashboardRoute,
-  } as any)
+  } as any);
 const AuthenticatedDashboardJobsRoute =
   AuthenticatedDashboardJobsRouteImport.update({
-    id: '/jobs',
-    path: '/jobs',
+    id: "/jobs",
+    path: "/jobs",
     getParentRoute: () => AuthenticatedDashboardRoute,
-  } as any)
+  } as any);
 const AuthenticatedDashboardCvBuilderRoute =
   AuthenticatedDashboardCvBuilderRouteImport.update({
-    id: '/cv-builder',
-    path: '/cv-builder',
+    id: "/cv-builder",
+    path: "/cv-builder",
     getParentRoute: () => AuthenticatedDashboardRoute,
-  } as any)
+  } as any);
 const AuthenticatedDashboardAgentRoute =
   AuthenticatedDashboardAgentRouteImport.update({
-    id: '/agent',
-    path: '/agent',
+    id: "/agent",
+    path: "/agent",
     getParentRoute: () => AuthenticatedDashboardRoute,
-  } as any)
+  } as any);
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/auth': typeof AuthRoute
-  '/pricing': typeof PricingRoute
-  '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
-  '/onboarding': typeof AuthenticatedOnboardingRoute
-  '/dashboard/agent': typeof AuthenticatedDashboardAgentRoute
-  '/dashboard/cv-builder': typeof AuthenticatedDashboardCvBuilderRoute
-  '/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
-  '/dashboard/resumes': typeof AuthenticatedDashboardResumesRoute
-  '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
-  '/dashboard/tailor': typeof AuthenticatedDashboardTailorRoute
-  '/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  "/": typeof IndexRoute;
+  "/auth": typeof AuthRoute;
+  "/pricing": typeof PricingRoute;
+  "/dashboard": typeof AuthenticatedDashboardRouteWithChildren;
+  "/onboarding": typeof AuthenticatedOnboardingRoute;
+  "/dashboard/agent": typeof AuthenticatedDashboardAgentRoute;
+  "/dashboard/cv-builder": typeof AuthenticatedDashboardCvBuilderRoute;
+  "/dashboard/jobs": typeof AuthenticatedDashboardJobsRoute;
+  "/dashboard/resumes": typeof AuthenticatedDashboardResumesRoute;
+  "/dashboard/settings": typeof AuthenticatedDashboardSettingsRoute;
+  "/dashboard/tailor": typeof AuthenticatedDashboardTailorRoute;
+  "/dashboard/": typeof AuthenticatedDashboardIndexRoute;
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/auth': typeof AuthRoute
-  '/pricing': typeof PricingRoute
-  '/onboarding': typeof AuthenticatedOnboardingRoute
-  '/dashboard/agent': typeof AuthenticatedDashboardAgentRoute
-  '/dashboard/cv-builder': typeof AuthenticatedDashboardCvBuilderRoute
-  '/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
-  '/dashboard/resumes': typeof AuthenticatedDashboardResumesRoute
-  '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
-  '/dashboard/tailor': typeof AuthenticatedDashboardTailorRoute
-  '/dashboard': typeof AuthenticatedDashboardIndexRoute
+  "/": typeof IndexRoute;
+  "/auth": typeof AuthRoute;
+  "/pricing": typeof PricingRoute;
+  "/onboarding": typeof AuthenticatedOnboardingRoute;
+  "/dashboard/agent": typeof AuthenticatedDashboardAgentRoute;
+  "/dashboard/cv-builder": typeof AuthenticatedDashboardCvBuilderRoute;
+  "/dashboard/jobs": typeof AuthenticatedDashboardJobsRoute;
+  "/dashboard/resumes": typeof AuthenticatedDashboardResumesRoute;
+  "/dashboard/settings": typeof AuthenticatedDashboardSettingsRoute;
+  "/dashboard/tailor": typeof AuthenticatedDashboardTailorRoute;
+  "/dashboard": typeof AuthenticatedDashboardIndexRoute;
 }
 export interface FileRoutesById {
-  __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
-  '/auth': typeof AuthRoute
-  '/pricing': typeof PricingRoute
-  '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteWithChildren
-  '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
-  '/_authenticated/dashboard/agent': typeof AuthenticatedDashboardAgentRoute
-  '/_authenticated/dashboard/cv-builder': typeof AuthenticatedDashboardCvBuilderRoute
-  '/_authenticated/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
-  '/_authenticated/dashboard/resumes': typeof AuthenticatedDashboardResumesRoute
-  '/_authenticated/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
-  '/_authenticated/dashboard/tailor': typeof AuthenticatedDashboardTailorRoute
-  '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  __root__: typeof rootRouteImport;
+  "/": typeof IndexRoute;
+  "/_authenticated": typeof AuthenticatedRouteRouteWithChildren;
+  "/auth": typeof AuthRoute;
+  "/pricing": typeof PricingRoute;
+  "/_authenticated/dashboard": typeof AuthenticatedDashboardRouteWithChildren;
+  "/_authenticated/onboarding": typeof AuthenticatedOnboardingRoute;
+  "/_authenticated/dashboard/agent": typeof AuthenticatedDashboardAgentRoute;
+  "/_authenticated/dashboard/cv-builder": typeof AuthenticatedDashboardCvBuilderRoute;
+  "/_authenticated/dashboard/jobs": typeof AuthenticatedDashboardJobsRoute;
+  "/_authenticated/dashboard/resumes": typeof AuthenticatedDashboardResumesRoute;
+  "/_authenticated/dashboard/settings": typeof AuthenticatedDashboardSettingsRoute;
+  "/_authenticated/dashboard/tailor": typeof AuthenticatedDashboardTailorRoute;
+  "/_authenticated/dashboard/": typeof AuthenticatedDashboardIndexRoute;
 }
 export interface FileRouteTypes {
-  fileRoutesByFullPath: FileRoutesByFullPath
+  fileRoutesByFullPath: FileRoutesByFullPath;
   fullPaths:
-    | '/'
-    | '/auth'
-    | '/pricing'
-    | '/dashboard'
-    | '/onboarding'
-    | '/dashboard/agent'
-    | '/dashboard/cv-builder'
-    | '/dashboard/jobs'
-    | '/dashboard/resumes'
-    | '/dashboard/settings'
-    | '/dashboard/tailor'
-    | '/dashboard/'
-  fileRoutesByTo: FileRoutesByTo
+    | "/"
+    | "/auth"
+    | "/pricing"
+    | "/dashboard"
+    | "/onboarding"
+    | "/dashboard/agent"
+    | "/dashboard/cv-builder"
+    | "/dashboard/jobs"
+    | "/dashboard/resumes"
+    | "/dashboard/settings"
+    | "/dashboard/tailor"
+    | "/dashboard/";
+  fileRoutesByTo: FileRoutesByTo;
   to:
-    | '/'
-    | '/auth'
-    | '/pricing'
-    | '/onboarding'
-    | '/dashboard/agent'
-    | '/dashboard/cv-builder'
-    | '/dashboard/jobs'
-    | '/dashboard/resumes'
-    | '/dashboard/settings'
-    | '/dashboard/tailor'
-    | '/dashboard'
+    | "/"
+    | "/auth"
+    | "/pricing"
+    | "/onboarding"
+    | "/dashboard/agent"
+    | "/dashboard/cv-builder"
+    | "/dashboard/jobs"
+    | "/dashboard/resumes"
+    | "/dashboard/settings"
+    | "/dashboard/tailor"
+    | "/dashboard";
   id:
-    | '__root__'
-    | '/'
-    | '/_authenticated'
-    | '/auth'
-    | '/pricing'
-    | '/_authenticated/dashboard'
-    | '/_authenticated/onboarding'
-    | '/_authenticated/dashboard/agent'
-    | '/_authenticated/dashboard/cv-builder'
-    | '/_authenticated/dashboard/jobs'
-    | '/_authenticated/dashboard/resumes'
-    | '/_authenticated/dashboard/settings'
-    | '/_authenticated/dashboard/tailor'
-    | '/_authenticated/dashboard/'
-  fileRoutesById: FileRoutesById
+    | "__root__"
+    | "/"
+    | "/_authenticated"
+    | "/auth"
+    | "/pricing"
+    | "/_authenticated/dashboard"
+    | "/_authenticated/onboarding"
+    | "/_authenticated/dashboard/agent"
+    | "/_authenticated/dashboard/cv-builder"
+    | "/_authenticated/dashboard/jobs"
+    | "/_authenticated/dashboard/resumes"
+    | "/_authenticated/dashboard/settings"
+    | "/_authenticated/dashboard/tailor"
+    | "/_authenticated/dashboard/";
+  fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
-  AuthRoute: typeof AuthRoute
-  PricingRoute: typeof PricingRoute
+  IndexRoute: typeof IndexRoute;
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren;
+  AuthRoute: typeof AuthRoute;
+  PricingRoute: typeof PricingRoute;
 }
 
-declare module '@tanstack/react-router' {
+declare module "@tanstack/react-router" {
   interface FileRoutesByPath {
-    '/pricing': {
-      id: '/pricing'
-      path: '/pricing'
-      fullPath: '/pricing'
-      preLoaderRoute: typeof PricingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth': {
-      id: '/auth'
-      path: '/auth'
-      fullPath: '/auth'
-      preLoaderRoute: typeof AuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated': {
-      id: '/_authenticated'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof AuthenticatedRouteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/onboarding': {
-      id: '/_authenticated/onboarding'
-      path: '/onboarding'
-      fullPath: '/onboarding'
-      preLoaderRoute: typeof AuthenticatedOnboardingRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/dashboard': {
-      id: '/_authenticated/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/dashboard/': {
-      id: '/_authenticated/dashboard/'
-      path: '/'
-      fullPath: '/dashboard/'
-      preLoaderRoute: typeof AuthenticatedDashboardIndexRouteImport
-      parentRoute: typeof AuthenticatedDashboardRoute
-    }
-    '/_authenticated/dashboard/tailor': {
-      id: '/_authenticated/dashboard/tailor'
-      path: '/tailor'
-      fullPath: '/dashboard/tailor'
-      preLoaderRoute: typeof AuthenticatedDashboardTailorRouteImport
-      parentRoute: typeof AuthenticatedDashboardRoute
-    }
-    '/_authenticated/dashboard/settings': {
-      id: '/_authenticated/dashboard/settings'
-      path: '/settings'
-      fullPath: '/dashboard/settings'
-      preLoaderRoute: typeof AuthenticatedDashboardSettingsRouteImport
-      parentRoute: typeof AuthenticatedDashboardRoute
-    }
-    '/_authenticated/dashboard/resumes': {
-      id: '/_authenticated/dashboard/resumes'
-      path: '/resumes'
-      fullPath: '/dashboard/resumes'
-      preLoaderRoute: typeof AuthenticatedDashboardResumesRouteImport
-      parentRoute: typeof AuthenticatedDashboardRoute
-    }
-    '/_authenticated/dashboard/jobs': {
-      id: '/_authenticated/dashboard/jobs'
-      path: '/jobs'
-      fullPath: '/dashboard/jobs'
-      preLoaderRoute: typeof AuthenticatedDashboardJobsRouteImport
-      parentRoute: typeof AuthenticatedDashboardRoute
-    }
-    '/_authenticated/dashboard/cv-builder': {
-      id: '/_authenticated/dashboard/cv-builder'
-      path: '/cv-builder'
-      fullPath: '/dashboard/cv-builder'
-      preLoaderRoute: typeof AuthenticatedDashboardCvBuilderRouteImport
-      parentRoute: typeof AuthenticatedDashboardRoute
-    }
-    '/_authenticated/dashboard/agent': {
-      id: '/_authenticated/dashboard/agent'
-      path: '/agent'
-      fullPath: '/dashboard/agent'
-      preLoaderRoute: typeof AuthenticatedDashboardAgentRouteImport
-      parentRoute: typeof AuthenticatedDashboardRoute
-    }
+    "/pricing": {
+      id: "/pricing";
+      path: "/pricing";
+      fullPath: "/pricing";
+      preLoaderRoute: typeof PricingRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/auth": {
+      id: "/auth";
+      path: "/auth";
+      fullPath: "/auth";
+      preLoaderRoute: typeof AuthRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/_authenticated": {
+      id: "/_authenticated";
+      path: "";
+      fullPath: "/";
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/": {
+      id: "/";
+      path: "/";
+      fullPath: "/";
+      preLoaderRoute: typeof IndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/_authenticated/onboarding": {
+      id: "/_authenticated/onboarding";
+      path: "/onboarding";
+      fullPath: "/onboarding";
+      preLoaderRoute: typeof AuthenticatedOnboardingRouteImport;
+      parentRoute: typeof AuthenticatedRouteRoute;
+    };
+    "/_authenticated/dashboard": {
+      id: "/_authenticated/dashboard";
+      path: "/dashboard";
+      fullPath: "/dashboard";
+      preLoaderRoute: typeof AuthenticatedDashboardRouteImport;
+      parentRoute: typeof AuthenticatedRouteRoute;
+    };
+    "/_authenticated/dashboard/": {
+      id: "/_authenticated/dashboard/";
+      path: "/";
+      fullPath: "/dashboard/";
+      preLoaderRoute: typeof AuthenticatedDashboardIndexRouteImport;
+      parentRoute: typeof AuthenticatedDashboardRoute;
+    };
+    "/_authenticated/dashboard/tailor": {
+      id: "/_authenticated/dashboard/tailor";
+      path: "/tailor";
+      fullPath: "/dashboard/tailor";
+      preLoaderRoute: typeof AuthenticatedDashboardTailorRouteImport;
+      parentRoute: typeof AuthenticatedDashboardRoute;
+    };
+    "/_authenticated/dashboard/settings": {
+      id: "/_authenticated/dashboard/settings";
+      path: "/settings";
+      fullPath: "/dashboard/settings";
+      preLoaderRoute: typeof AuthenticatedDashboardSettingsRouteImport;
+      parentRoute: typeof AuthenticatedDashboardRoute;
+    };
+    "/_authenticated/dashboard/resumes": {
+      id: "/_authenticated/dashboard/resumes";
+      path: "/resumes";
+      fullPath: "/dashboard/resumes";
+      preLoaderRoute: typeof AuthenticatedDashboardResumesRouteImport;
+      parentRoute: typeof AuthenticatedDashboardRoute;
+    };
+    "/_authenticated/dashboard/jobs": {
+      id: "/_authenticated/dashboard/jobs";
+      path: "/jobs";
+      fullPath: "/dashboard/jobs";
+      preLoaderRoute: typeof AuthenticatedDashboardJobsRouteImport;
+      parentRoute: typeof AuthenticatedDashboardRoute;
+    };
+    "/_authenticated/dashboard/cv-builder": {
+      id: "/_authenticated/dashboard/cv-builder";
+      path: "/cv-builder";
+      fullPath: "/dashboard/cv-builder";
+      preLoaderRoute: typeof AuthenticatedDashboardCvBuilderRouteImport;
+      parentRoute: typeof AuthenticatedDashboardRoute;
+    };
+    "/_authenticated/dashboard/agent": {
+      id: "/_authenticated/dashboard/agent";
+      path: "/agent";
+      fullPath: "/dashboard/agent";
+      preLoaderRoute: typeof AuthenticatedDashboardAgentRouteImport;
+      parentRoute: typeof AuthenticatedDashboardRoute;
+    };
   }
 }
 
 interface AuthenticatedDashboardRouteChildren {
-  AuthenticatedDashboardAgentRoute: typeof AuthenticatedDashboardAgentRoute
-  AuthenticatedDashboardCvBuilderRoute: typeof AuthenticatedDashboardCvBuilderRoute
-  AuthenticatedDashboardJobsRoute: typeof AuthenticatedDashboardJobsRoute
-  AuthenticatedDashboardResumesRoute: typeof AuthenticatedDashboardResumesRoute
-  AuthenticatedDashboardSettingsRoute: typeof AuthenticatedDashboardSettingsRoute
-  AuthenticatedDashboardTailorRoute: typeof AuthenticatedDashboardTailorRoute
-  AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
+  AuthenticatedDashboardAgentRoute: typeof AuthenticatedDashboardAgentRoute;
+  AuthenticatedDashboardCvBuilderRoute: typeof AuthenticatedDashboardCvBuilderRoute;
+  AuthenticatedDashboardJobsRoute: typeof AuthenticatedDashboardJobsRoute;
+  AuthenticatedDashboardResumesRoute: typeof AuthenticatedDashboardResumesRoute;
+  AuthenticatedDashboardSettingsRoute: typeof AuthenticatedDashboardSettingsRoute;
+  AuthenticatedDashboardTailorRoute: typeof AuthenticatedDashboardTailorRoute;
+  AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute;
 }
 
 const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
@@ -305,42 +305,42 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardSettingsRoute: AuthenticatedDashboardSettingsRoute,
     AuthenticatedDashboardTailorRoute: AuthenticatedDashboardTailorRoute,
     AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
-  }
+  };
 
 const AuthenticatedDashboardRouteWithChildren =
   AuthenticatedDashboardRoute._addFileChildren(
     AuthenticatedDashboardRouteChildren,
-  )
+  );
 
 interface AuthenticatedRouteRouteChildren {
-  AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRouteWithChildren
-  AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
+  AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRouteWithChildren;
+  AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute;
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRouteWithChildren,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
-}
+};
 
 const AuthenticatedRouteRouteWithChildren =
-  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren);
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   PricingRoute: PricingRoute,
-}
+};
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
-  ._addFileTypes<FileRouteTypes>()
+  ._addFileTypes<FileRouteTypes>();
 
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
+import type { getRouter } from "./router.tsx";
+import type { startInstance } from "./start.ts";
+declare module "@tanstack/react-start" {
   interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+    ssr: true;
+    router: Awaited<ReturnType<typeof getRouter>>;
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>;
   }
 }

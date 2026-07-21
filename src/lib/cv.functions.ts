@@ -58,7 +58,10 @@ Rules:
 
     const prompt = `JOB DESCRIPTION:\n${data.job_description}\n\nORIGINAL CV (JSON):\n${JSON.stringify(cv, null, 2)}`;
 
-    const raw = await callAIText(prompt, systemInstruction, { temperature: 0.4, maxOutputTokens: 2048 });
+    const raw = await callAIText(prompt, systemInstruction, {
+      temperature: 0.4,
+      maxOutputTokens: 2048,
+    });
 
     // 3. Parse JSON (strip any accidental markdown fences)
     const clean = raw
@@ -117,7 +120,9 @@ Rules:
 - summary: write a 2-3 sentence professional summary based on the candidate's experience if none is present`;
 
     const prompt = `Parse this CV:\n\n${data.raw_text}`;
-    const raw = await callAIText(prompt, systemInstruction, { maxOutputTokens: 2048 });
+    const raw = await callAIText(prompt, systemInstruction, {
+      maxOutputTokens: 2048,
+    });
 
     const clean = raw
       .replace(/^```json\s*/i, "")

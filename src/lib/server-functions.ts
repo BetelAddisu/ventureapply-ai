@@ -1,6 +1,6 @@
 /**
  * Server Functions Registry
- * 
+ *
  * This file imports all server functions to ensure they are registered
  * with the TanStack Start server bundle. Import this file in any route
  * component that uses server functions, or in the app entry point.
@@ -15,16 +15,16 @@ export { extractSearchProfileFromCV } from "./cv-extract.functions";
 // Job Functions
 export { fetchJobs, scrapeJob, autoApply } from "./jobs.functions";
 
-// Match Functions  
+// Match Functions
 export { matchJobsToCV } from "./match.functions";
 
 // Agent Functions
-export { 
-  getAgentProfile, 
-  setAgentActive, 
-  listApplications, 
-  listAgentLogs, 
-  runAgentSequence 
+export {
+  getAgentProfile,
+  setAgentActive,
+  listApplications,
+  listAgentLogs,
+  runAgentSequence,
 } from "./agent.functions";
 
 // Trial Functions

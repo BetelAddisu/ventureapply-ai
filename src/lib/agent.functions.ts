@@ -64,9 +64,14 @@ export const listAgentLogs = createServerFn({ method: "GET" })
 // note/log, never surfaced in generic UI copy (phase text, tooltips, etc).
 type ATSEngineType = "ATS_Engine_Type_A" | "ATS_Engine_Type_B" | "unsupported";
 
-function detectAtsEngine(url: string): { engine: ATSEngineType; displayName: string } {
-  if (url.includes("greenhouse.io")) return { engine: "ATS_Engine_Type_A", displayName: "Greenhouse" };
-  if (url.includes("lever.co")) return { engine: "ATS_Engine_Type_B", displayName: "Lever" };
+function detectAtsEngine(url: string): {
+  engine: ATSEngineType;
+  displayName: string;
+} {
+  if (url.includes("greenhouse.io"))
+    return { engine: "ATS_Engine_Type_A", displayName: "Greenhouse" };
+  if (url.includes("lever.co"))
+    return { engine: "ATS_Engine_Type_B", displayName: "Lever" };
   return { engine: "unsupported", displayName: "Custom portal" };
 }
 
@@ -79,8 +84,12 @@ function detectAtsEngine(url: string): { engine: ATSEngineType; displayName: str
 export const runAgentSequence = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (d: { job_id: string | null; job_title: string; company: string; url: string }) =>
-      d,
+    (d: {
+      job_id: string | null;
+      job_title: string;
+      company: string;
+      url: string;
+    }) => d,
   )
   .handler(async ({ data, context }) => {
     const { job_id, job_title, company, url } = data;

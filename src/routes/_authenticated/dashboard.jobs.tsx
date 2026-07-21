@@ -17,7 +17,11 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import {
   Dialog,
@@ -45,7 +49,13 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { scrapeJob, autoApply, fetchJobs, logUserSearch, getUserSearchHistory } from "@/lib/jobs.functions";
+import {
+  scrapeJob,
+  autoApply,
+  fetchJobs,
+  logUserSearch,
+  getUserSearchHistory,
+} from "@/lib/jobs.functions";
 import { matchJobsToCV } from "@/lib/match.functions";
 
 // ─── Server functions ──────────────────────────────────────────────────────────
@@ -55,7 +65,9 @@ const listScrapedJobs = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("scraped_jobs")
-      .select("id, job_title, company, url, salary_range, location, created_at, search_query, source, searched_by_user_id")
+      .select(
+        "id, job_title, company, url, salary_range, location, created_at, search_query, source, searched_by_user_id",
+      )
       .order("created_at", { ascending: false })
       .limit(50);
     if (error) throw new Error(error.message);
@@ -68,7 +80,9 @@ const listMyScannedJobs = createServerFn({ method: "GET" })
     console.log(`[listMyScannedJobs] Fetching jobs for user ${context.userId}`);
     const { data, error } = await context.supabase
       .from("scraped_jobs")
-      .select("id, job_title, company, url, salary_range, location, created_at, search_query, source, searched_by_user_id")
+      .select(
+        "id, job_title, company, url, salary_range, location, created_at, search_query, source, searched_by_user_id",
+      )
       .eq("searched_by_user_id", context.userId)
       .order("created_at", { ascending: false })
       .limit(50);
@@ -76,7 +90,9 @@ const listMyScannedJobs = createServerFn({ method: "GET" })
       console.error("[listMyScannedJobs] Error:", error.message);
       throw new Error(error.message);
     }
-    console.log(`[listMyScannedJobs] Found ${data?.length ?? 0} jobs for user ${context.userId}`);
+    console.log(
+      `[listMyScannedJobs] Found ${data?.length ?? 0} jobs for user ${context.userId}`,
+    );
     return (data ?? []) as unknown as ScrapedJob[];
   });
 
@@ -225,9 +241,12 @@ type LocationType = "any" | "remote" | "hybrid" | "onsite";
 
 const STATUS_STYLE: Record<string, string> = {
   matched: "bg-primary/15 text-primary border-primary/30",
-  tailored: "bg-[oklch(0.70_0.20_295)]/15 text-[oklch(0.78_0.18_295)] border-[oklch(0.70_0.20_295)]/30",
-  applied_via_agent: "bg-[oklch(0.72_0.18_155)]/15 text-[oklch(0.78_0.16_155)] border-[oklch(0.72_0.18_155)]/30",
-  applied: "bg-[oklch(0.72_0.18_155)]/15 text-[oklch(0.78_0.16_155)] border-[oklch(0.72_0.18_155)]/30",
+  tailored:
+    "bg-[oklch(0.70_0.20_295)]/15 text-[oklch(0.78_0.18_295)] border-[oklch(0.70_0.20_295)]/30",
+  applied_via_agent:
+    "bg-[oklch(0.72_0.18_155)]/15 text-[oklch(0.78_0.16_155)] border-[oklch(0.72_0.18_155)]/30",
+  applied:
+    "bg-[oklch(0.72_0.18_155)]/15 text-[oklch(0.78_0.16_155)] border-[oklch(0.72_0.18_155)]/30",
   rejected: "bg-destructive/10 text-destructive/80 border-destructive/30",
   new: "bg-muted text-muted-foreground border-border",
 };
@@ -242,7 +261,10 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 function relTime(iso: string) {
-  const s = Math.max(1, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  const s = Math.max(
+    1,
+    Math.floor((Date.now() - new Date(iso).getTime()) / 1000),
+  );
   if (s < 3600) return `${Math.floor(s / 60)}m ago`;
   if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
   return `${Math.floor(s / 86400)}d ago`;
@@ -250,7 +272,11 @@ function relTime(iso: string) {
 
 function ScoreBadge({ score }: { score: number }) {
   const color =
-    score >= 80 ? "text-[oklch(0.72_0.18_155)]" : score >= 60 ? "text-primary" : "text-muted-foreground";
+    score >= 80
+      ? "text-[oklch(0.72_0.18_155)]"
+      : score >= 60
+        ? "text-primary"
+        : "text-muted-foreground";
   return (
     <div className="flex flex-col items-center gap-1 min-w-[60px]">
       <span className={`text-sm font-bold ${color}`}>{score}%</span>
@@ -273,17 +299,29 @@ function ScanJobsPanel({ onSuccess }: { onSuccess: () => void }) {
     try {
       const searchKeyword = keyword.trim() || "CV-based search";
       const result = await fetchJobsFn({
-        data: { target_role: keyword.trim() || undefined, location_type: locationType },
+        data: {
+          target_role: keyword.trim() || undefined,
+          location_type: locationType,
+        },
       });
       // Log this search to history (show warning if it fails - helps debug missing table)
       const logResult = await logSearchFn({
-        data: { keyword: searchKeyword, location_type: locationType, results_count: result.inserted ?? 0 },
+        data: {
+          keyword: searchKeyword,
+          location_type: locationType,
+          results_count: result.inserted ?? 0,
+        },
       }).catch((e) => {
-        console.warn("[ScanJobsPanel] Failed to log search history:", e.message);
+        console.warn(
+          "[ScanJobsPanel] Failed to log search history:",
+          e.message,
+        );
         return { error: e.message };
       });
-      if (logResult && 'error' in logResult) {
-        toast.error("Search worked but history logging failed: " + logResult.error);
+      if (logResult && "error" in logResult) {
+        toast.error(
+          "Search worked but history logging failed: " + logResult.error,
+        );
       }
       // Always refresh the job list - show results regardless of new vs existing
       toast.success(result.message);
@@ -301,13 +339,16 @@ function ScanJobsPanel({ onSuccess }: { onSuccess: () => void }) {
       <div className="relative space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-base font-semibold">Scan Jobs for Me</h2>
-          <Badge variant="outline" className="border-primary/40 bg-primary/10 text-primary text-[10px]">
+          <Badge
+            variant="outline"
+            className="border-primary/40 bg-primary/10 text-primary text-[10px]"
+          >
             One click — no setup required
           </Badge>
         </div>
         <p className="text-sm text-muted-foreground">
-          We search across job boards for you. Leave the keyword blank and we'll use your saved CV to figure out
-          what to search for.
+          We search across job boards for you. Leave the keyword blank and we'll
+          use your saved CV to figure out what to search for.
         </p>
 
         <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
@@ -318,7 +359,11 @@ function ScanJobsPanel({ onSuccess }: { onSuccess: () => void }) {
             onKeyDown={(e) => e.key === "Enter" && !scanning && handleScan()}
             disabled={scanning}
           />
-          <Select value={locationType} onValueChange={(v) => setLocationType(v as LocationType)} disabled={scanning}>
+          <Select
+            value={locationType}
+            onValueChange={(v) => setLocationType(v as LocationType)}
+            disabled={scanning}
+          >
             <SelectTrigger className="w-full sm:w-[160px]">
               <SelectValue placeholder="Location" />
             </SelectTrigger>
@@ -354,13 +399,22 @@ function ScanJobsPanel({ onSuccess }: { onSuccess: () => void }) {
 
 // ─── Find My Matches — score scanned jobs against a chosen CV ─────────────
 
-function MatchPanel({ cvs, onSuccess }: { cvs: CVOption[]; onSuccess: () => void }) {
+function MatchPanel({
+  cvs,
+  onSuccess,
+}: {
+  cvs: CVOption[];
+  onSuccess: () => void;
+}) {
   const [cvId, setCvId] = useState(cvs[0]?.id ?? "");
   const [matching, setMatching] = useState(false);
   const matchFn = useServerFn(matchJobsToCV);
 
   const handleMatch = async () => {
-    if (!cvId) return toast.error("Select a CV first — build one in the CV Builder if you haven't.");
+    if (!cvId)
+      return toast.error(
+        "Select a CV first — build one in the CV Builder if you haven't.",
+      );
     setMatching(true);
     try {
       const result = await matchFn({ data: { cv_id: cvId } });
@@ -397,7 +451,8 @@ function MatchPanel({ cvs, onSuccess }: { cvs: CVOption[]; onSuccess: () => void
         <div>
           <h2 className="text-sm font-semibold">Find My Matches</h2>
           <p className="text-xs text-muted-foreground">
-            Score scanned jobs against a CV using AI. Already-scored jobs are skipped.
+            Score scanned jobs against a CV using AI. Already-scored jobs are
+            skipped.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -474,8 +529,8 @@ function ScrapeModal({
             Add a specific posting (optional)
           </DialogTitle>
           <DialogDescription>
-            Already found a job somewhere? Paste the link here to add it manually — this isn't required for the
-            normal flow.
+            Already found a job somewhere? Paste the link here to add it
+            manually — this isn't required for the normal flow.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 pt-2">
@@ -483,7 +538,9 @@ function ScrapeModal({
             <Input
               value={url}
               onChange={(e) => setUrl(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && !scraping && handleScrape()}
+              onKeyDown={(e) =>
+                e.key === "Enter" && !scraping && handleScrape()
+              }
               placeholder="https://…"
               disabled={scraping}
               className="flex-1"
@@ -493,7 +550,11 @@ function ScrapeModal({
               disabled={scraping || !url.trim()}
               className="bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground border-0 shrink-0"
             >
-              {scraping ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+              {scraping ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Search className="h-4 w-4" />
+              )}
             </Button>
           </div>
         </div>
@@ -520,7 +581,8 @@ function AutoApplyButton({
   const [applying, setApplying] = useState(false);
   const autoApplyFn = useServerFn(autoApply);
 
-  const alreadyApplied = currentStatus === "applied" || currentStatus === "applied_via_agent";
+  const alreadyApplied =
+    currentStatus === "applied" || currentStatus === "applied_via_agent";
 
   const handleApply = async () => {
     if (alreadyApplied) return;
@@ -571,7 +633,10 @@ function AutoApplyButton({
           </>
         )}
       </Button>
-      <Badge variant="outline" className="text-[9px] px-1.5 py-0 border-primary/30 text-primary/70 whitespace-nowrap">
+      <Badge
+        variant="outline"
+        className="text-[9px] px-1.5 py-0 border-primary/30 text-primary/70 whitespace-nowrap"
+      >
         Beta
       </Badge>
     </div>
@@ -589,14 +654,19 @@ function Jobs() {
   const { data: prefs } = useSuspenseQuery(prefsQO);
 
   const [scrapeOpen, setScrapeOpen] = useState(false);
-  const [appliedMatchIds, setAppliedMatchIds] = useState<Set<string>>(new Set());
+  const [appliedMatchIds, setAppliedMatchIds] = useState<Set<string>>(
+    new Set(),
+  );
 
   const matchFn = useServerFn(matchJobsToCV);
 
   const setPrefsFn = useServerFn(setNotifPrefs);
   const prefsMutation = useMutation({
-    mutationFn: (next: { email: boolean; telegram: boolean; whatsapp: boolean }) =>
-      setPrefsFn({ data: next }),
+    mutationFn: (next: {
+      email: boolean;
+      telegram: boolean;
+      whatsapp: boolean;
+    }) => setPrefsFn({ data: next }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["notif-prefs"] });
       toast.success("Notification preferences saved");
@@ -635,19 +705,30 @@ function Jobs() {
 
   return (
     <>
-      <ScrapeModal open={scrapeOpen} onClose={() => setScrapeOpen(false)} onSuccess={handleScanSuccess} />
+      <ScrapeModal
+        open={scrapeOpen}
+        onClose={() => setScrapeOpen(false)}
+        onSuccess={handleScanSuccess}
+      />
 
       <div className="mx-auto max-w-6xl space-y-5">
         {/* Header */}
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold">Job Tracker &amp; Scanner</h1>
-            <p className="text-sm text-muted-foreground">Live matches across hundreds of job boards.</p>
+            <h1 className="text-2xl font-semibold">
+              Job Tracker &amp; Scanner
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Live matches across hundreds of job boards.
+            </p>
           </div>
           <div className="flex items-center gap-3">
             <div className="glass flex items-center gap-2 rounded-full px-3 py-1.5 text-xs">
               <Activity className="h-3.5 w-3.5 animate-pulse text-[oklch(0.72_0.18_155)]" />
-              Scanning <span className="mx-1 font-semibold text-foreground">4× daily</span>
+              Scanning{" "}
+              <span className="mx-1 font-semibold text-foreground">
+                4× daily
+              </span>
             </div>
           </div>
         </div>
@@ -669,7 +750,9 @@ function Jobs() {
 
         {/* Notification Channels */}
         <Card className="glass border-border p-5">
-          <p className="mb-3 text-xs uppercase tracking-widest text-muted-foreground">Notification Channels</p>
+          <p className="mb-3 text-xs uppercase tracking-widest text-muted-foreground">
+            Notification Channels
+          </p>
           <div className="grid gap-3 md:grid-cols-3">
             <ChannelRow
               icon={<Mail className="h-4 w-4" />}
@@ -722,7 +805,8 @@ function Jobs() {
           {/* Your Search — private to this user, grouped by keyword */}
           <TabsContent value="mine">
             <p className="mb-2 text-xs text-muted-foreground">
-              Jobs found by searches you've personally run. Each search shows its results below.
+              Jobs found by searches you've personally run. Each search shows
+              its results below.
             </p>
             <Card className="glass overflow-hidden border-border">
               {(myJobs as ScrapedJob[]).length === 0 ? (
@@ -735,19 +819,23 @@ function Jobs() {
                 <div className="divide-y divide-border">
                   {/* Group jobs by search_query */}
                   {Object.entries(
-                    (myJobs as ScrapedJob[]).reduce<Record<string, ScrapedJob[]>>((acc, job) => {
+                    (myJobs as ScrapedJob[]).reduce<
+                      Record<string, ScrapedJob[]>
+                    >((acc, job) => {
                       const key = job.search_query ?? "Unknown";
                       if (!acc[key]) acc[key] = [];
                       acc[key].push(job);
                       return acc;
-                    }, {})
+                    }, {}),
                   ).map(([searchKeyword, jobs]) => (
                     <div key={searchKeyword}>
                       {/* Search keyword header */}
                       <div className="bg-card/60 px-5 py-2.5">
                         <div className="flex items-center gap-2">
                           <Search className="h-3.5 w-3.5 text-primary" />
-                          <span className="text-sm font-semibold">"{searchKeyword}"</span>
+                          <span className="text-sm font-semibold">
+                            "{searchKeyword}"
+                          </span>
                           <Badge variant="outline" className="text-[10px]">
                             {jobs.length} job{jobs.length !== 1 ? "s" : ""}
                           </Badge>
@@ -770,9 +858,13 @@ function Jobs() {
                           className="grid grid-cols-[1fr_140px_120px_100px_40px] items-center gap-3 px-5 py-3.5 hover:bg-muted/20 transition-colors"
                         >
                           <div>
-                            <div className="text-sm font-medium">{j.job_title}</div>
+                            <div className="text-sm font-medium">
+                              {j.job_title}
+                            </div>
                             {j.salary_range && (
-                              <div className="text-xs text-[oklch(0.72_0.18_155)]">{j.salary_range}</div>
+                              <div className="text-xs text-[oklch(0.72_0.18_155)]">
+                                {j.salary_range}
+                              </div>
                             )}
                           </div>
                           <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -788,7 +880,11 @@ function Jobs() {
                             {relTime(j.created_at)}
                           </span>
                           {j.url ? (
-                            <a href={j.url} target="_blank" rel="noopener noreferrer">
+                            <a
+                              href={j.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
                               <Button variant="ghost" size="sm">
                                 <ExternalLink className="h-3.5 w-3.5" />
                               </Button>
@@ -810,7 +906,9 @@ function Jobs() {
             <Card className="glass overflow-hidden border-border">
               {(matches as JobMatch[]).length === 0 ? (
                 <EmptyState
-                  icon={<TrendingUp className="h-8 w-8 text-muted-foreground" />}
+                  icon={
+                    <TrendingUp className="h-8 w-8 text-muted-foreground" />
+                  }
                   title="No matches yet"
                   desc="Click 'Scan Jobs for Me' or 'Find My Matches' above to get started."
                 />
@@ -834,10 +932,14 @@ function Jobs() {
                         className="grid grid-cols-[1fr_140px_80px_120px_120px_40px] items-center gap-3 px-5 py-3.5 hover:bg-muted/20 transition-colors"
                       >
                         <div>
-                          <div className="text-sm font-medium">{job?.job_title}</div>
+                          <div className="text-sm font-medium">
+                            {job?.job_title}
+                          </div>
                           <div className="flex items-center gap-2 mt-0.5">
                             {job?.salary_range && (
-                              <span className="text-xs text-[oklch(0.72_0.18_155)]">{job.salary_range}</span>
+                              <span className="text-xs text-[oklch(0.72_0.18_155)]">
+                                {job.salary_range}
+                              </span>
                             )}
                           </div>
                           {m.tailor_suggestions && (
@@ -868,7 +970,11 @@ function Jobs() {
                           onApplied={handleApplied}
                         />
                         {job?.url ? (
-                          <a href={job.url} target="_blank" rel="noopener noreferrer">
+                          <a
+                            href={job.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
                             <Button variant="ghost" size="sm">
                               <ExternalLink className="h-3.5 w-3.5" />
                             </Button>
@@ -887,9 +993,9 @@ function Jobs() {
           {/* Discover — shared feed across everyone's searches */}
           <TabsContent value="all">
             <p className="mb-2 text-xs text-muted-foreground">
-              A shared feed of postings found across everyone's searches — not just yours. Some won't match
-              your profession; that's expected. Use "Find My Matches" above to see what's actually relevant to
-              you.
+              A shared feed of postings found across everyone's searches — not
+              just yours. Some won't match your profession; that's expected. Use
+              "Find My Matches" above to see what's actually relevant to you.
             </p>
             <Card className="glass overflow-hidden border-border">
               {(jobs as ScrapedJob[]).length === 0 ? (
@@ -915,7 +1021,9 @@ function Jobs() {
                       <div>
                         <div className="text-sm font-medium">{j.job_title}</div>
                         {j.salary_range && (
-                          <div className="text-xs text-[oklch(0.72_0.18_155)]">{j.salary_range}</div>
+                          <div className="text-xs text-[oklch(0.72_0.18_155)]">
+                            {j.salary_range}
+                          </div>
                         )}
                         {j.search_query && (
                           <div className="text-[10px] text-muted-foreground/70">
@@ -936,7 +1044,11 @@ function Jobs() {
                         {relTime(j.created_at)}
                       </span>
                       {j.url ? (
-                        <a href={j.url} target="_blank" rel="noopener noreferrer">
+                        <a
+                          href={j.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
                           <Button variant="ghost" size="sm">
                             <ExternalLink className="h-3.5 w-3.5" />
                           </Button>
@@ -956,10 +1068,20 @@ function Jobs() {
   );
 }
 
-function EmptyState({ icon, title, desc }: { icon: React.ReactNode; title: string; desc: string }) {
+function EmptyState({
+  icon,
+  title,
+  desc,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  desc: string;
+}) {
   return (
     <div className="flex flex-col items-center justify-center gap-4 p-16 text-center">
-      <div className="grid h-16 w-16 place-items-center rounded-2xl bg-muted">{icon}</div>
+      <div className="grid h-16 w-16 place-items-center rounded-2xl bg-muted">
+        {icon}
+      </div>
       <div>
         <h3 className="font-semibold">{title}</h3>
         <p className="mt-1 max-w-sm text-sm text-muted-foreground">{desc}</p>

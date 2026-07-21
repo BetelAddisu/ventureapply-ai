@@ -5,7 +5,13 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -35,7 +41,8 @@ function ResumeVault() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedResume, setSelectedResume] = useState<any | null>(null);
-  const [previewTemplate, setPreviewTemplate] = useState<TemplateId>("minimalist");
+  const [previewTemplate, setPreviewTemplate] =
+    useState<TemplateId>("minimalist");
   const [showPreview, setShowPreview] = useState(false);
 
   useEffect(() => {
@@ -44,7 +51,9 @@ function ResumeVault() {
 
   const fetchResumes = async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) {
         setError("User not authenticated");
         setLoading(false);
@@ -58,7 +67,7 @@ function ResumeVault() {
         .order("updated_at", { ascending: false });
 
       if (error) throw error;
-      
+
       // Normalize data with fallbacks for null/undefined values
       const normalizedData = (data || []).map((cv: any) => ({
         id: cv.id || crypto.randomUUID(),
@@ -67,7 +76,7 @@ function ResumeVault() {
         created_at: cv.created_at || new Date().toISOString(),
         updated_at: cv.updated_at || new Date().toISOString(),
       }));
-      
+
       setResumes(normalizedData);
     } catch (err: any) {
       console.error("Failed to load resumes:", err);
@@ -85,7 +94,7 @@ function ResumeVault() {
     if (error) {
       toast.error("Failed to delete resume");
     } else {
-      setResumes(resumes.filter(r => r.id !== id));
+      setResumes(resumes.filter((r) => r.id !== id));
       if (selectedResume?.id === id) {
         setSelectedResume(null);
         setShowPreview(false);
@@ -112,7 +121,8 @@ function ResumeVault() {
 
       // Create iframe for PDF generation
       const iframe = document.createElement("iframe");
-      iframe.style.cssText = "position:absolute;left:-9999px;top:0;width:794px;height:1123px;border:none;";
+      iframe.style.cssText =
+        "position:absolute;left:-9999px;top:0;width:794px;height:1123px;border:none;";
       document.body.appendChild(iframe);
 
       const iframeDoc = iframe.contentWindow?.document;
@@ -128,7 +138,7 @@ function ResumeVault() {
       `);
       iframeDoc.close();
 
-      await new Promise(resolve => setTimeout(resolve, 300));
+      await new Promise((resolve) => setTimeout(resolve, 300));
 
       const canvas = await html2canvas(iframeDoc.body, {
         scale: 2,
@@ -141,12 +151,26 @@ function ResumeVault() {
       document.body.removeChild(iframe);
 
       const imgData = canvas.toDataURL("image/png");
-      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      const pdf = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: "a4",
+      });
 
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
-      const ratio = Math.min(pdfWidth / canvas.width, pdfHeight / canvas.height);
-      pdf.addImage(imgData, "PNG", 0, 0, canvas.width * ratio, canvas.height * ratio);
+      const ratio = Math.min(
+        pdfWidth / canvas.width,
+        pdfHeight / canvas.height,
+      );
+      pdf.addImage(
+        imgData,
+        "PNG",
+        0,
+        0,
+        canvas.width * ratio,
+        canvas.height * ratio,
+      );
 
       const filename = `${resume.title.replace(/[^a-zA-Z0-9]/g, "_")}.pdf`;
       pdf.save(filename);
@@ -187,9 +211,13 @@ function ResumeVault() {
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs uppercase tracking-widest text-muted-foreground">Console</p>
+          <p className="text-xs uppercase tracking-widest text-muted-foreground">
+            Console
+          </p>
           <h1 className="text-3xl font-semibold">Resume Vault</h1>
-          <p className="text-sm text-muted-foreground">Manage and export your resume versions</p>
+          <p className="text-sm text-muted-foreground">
+            Manage and export your resume versions
+          </p>
         </div>
         <Link to="/dashboard/cv-builder">
           <Button>
@@ -223,9 +251,14 @@ function ResumeVault() {
                     <FileText className="h-5 w-5 text-primary" />
                   </div>
                   <div>
-                    <h3 className="font-medium">{resume.title || "Untitled Resume"}</h3>
+                    <h3 className="font-medium">
+                      {resume.title || "Untitled Resume"}
+                    </h3>
                     <p className="text-xs text-muted-foreground">
-                      Updated {resume.updated_at ? new Date(resume.updated_at).toLocaleDateString() : "Recently"}
+                      Updated{" "}
+                      {resume.updated_at
+                        ? new Date(resume.updated_at).toLocaleDateString()
+                        : "Recently"}
                     </p>
                   </div>
                 </div>
@@ -266,7 +299,10 @@ function ResumeVault() {
               </DialogTitle>
               <div className="flex items-center gap-2">
                 <LayoutTemplate className="h-4 w-4 text-muted-foreground" />
-                <Select value={previewTemplate} onValueChange={(v) => setPreviewTemplate(v as TemplateId)}>
+                <Select
+                  value={previewTemplate}
+                  onValueChange={(v) => setPreviewTemplate(v as TemplateId)}
+                >
                   <SelectTrigger className="w-[140px]">
                     <SelectValue />
                   </SelectTrigger>
@@ -279,10 +315,13 @@ function ResumeVault() {
               </div>
             </div>
           </DialogHeader>
-          
+
           <div className="flex-1 overflow-y-auto bg-gray-100 p-4 rounded-lg">
             {selectedResume && (
-              <div className="bg-white shadow-lg mx-auto" style={{ maxWidth: "794px" }}>
+              <div
+                className="bg-white shadow-lg mx-auto"
+                style={{ maxWidth: "794px" }}
+              >
                 <CVRenderer
                   templateId={previewTemplate}
                   resumeData={cvBuilderToResumeData(selectedResume.content)}
@@ -319,15 +358,53 @@ function buildCleanHTMLForExport(cv: any, templateId: TemplateId): string {
   const summary = basics?.summary || "";
 
   if (templateId === "executive") {
-    return buildExecutiveHTML({ name, label, email, phone, summary, work: work || [], education: education || [], skills: skills || [] });
+    return buildExecutiveHTML({
+      name,
+      label,
+      email,
+      phone,
+      summary,
+      work: work || [],
+      education: education || [],
+      skills: skills || [],
+    });
   } else if (templateId === "creative") {
-    return buildCreativeHTML({ name, label, email, phone, summary, work: work || [], education: education || [], skills: skills || [] });
+    return buildCreativeHTML({
+      name,
+      label,
+      email,
+      phone,
+      summary,
+      work: work || [],
+      education: education || [],
+      skills: skills || [],
+    });
   }
-  return buildMinimalistHTML({ name, label, email, phone, summary, work: work || [], education: education || [], skills: skills || [] });
+  return buildMinimalistHTML({
+    name,
+    label,
+    email,
+    phone,
+    summary,
+    work: work || [],
+    education: education || [],
+    skills: skills || [],
+  });
 }
 
-function buildMinimalistHTML({ name, label, email, phone, summary, work, education, skills }: any) {
-  const workHTML = work.map((job: any) => `
+function buildMinimalistHTML({
+  name,
+  label,
+  email,
+  phone,
+  summary,
+  work,
+  education,
+  skills,
+}: any) {
+  const workHTML = work
+    .map(
+      (job: any) => `
     <div style="margin-bottom: 16px;">
       <div style="display: flex; justify-content: space-between;">
         <strong>${job.position || job.name || ""}</strong>
@@ -336,20 +413,30 @@ function buildMinimalistHTML({ name, label, email, phone, summary, work, educati
       <div style="color: #666; font-size: 13px;">${job.company || ""}</div>
       ${job.highlights?.map((h: string) => `<li style="margin-left: 16px; color: #333; font-size: 13px;">${h}</li>`).join("") || ""}
     </div>
-  `).join("");
+  `,
+    )
+    .join("");
 
-  const eduHTML = education.map((edu: any) => `
+  const eduHTML = education
+    .map(
+      (edu: any) => `
     <div style="margin-bottom: 12px;">
       <strong>${edu.studyType || ""}${edu.area ? " in " + edu.area : ""}</strong>
       <div style="color: #666; font-size: 13px;">${edu.institution || ""} - ${edu.endDate || ""}</div>
     </div>
-  `).join("");
+  `,
+    )
+    .join("");
 
-  const skillsHTML = skills.map((s: any) => `
+  const skillsHTML = skills
+    .map(
+      (s: any) => `
     <span style="display: inline-block; padding: 2px 8px; background: #f0f0f0; color: #333; font-size: 12px; border-radius: 4px; margin: 2px;">
       ${typeof s === "string" ? s : s.name || ""}
     </span>
-  `).join("");
+  `,
+    )
+    .join("");
 
   return `
     <div style="font-family: Arial, sans-serif; font-size: 14px; color: #111; background: #fff; padding: 20px;">
@@ -366,14 +453,27 @@ function buildMinimalistHTML({ name, label, email, phone, summary, work, educati
   `;
 }
 
-function buildCreativeHTML({ name, label, email, phone, summary, work, education, skills }: any) {
-  const workHTML = work.map((job: any) => `
+function buildCreativeHTML({
+  name,
+  label,
+  email,
+  phone,
+  summary,
+  work,
+  education,
+  skills,
+}: any) {
+  const workHTML = work
+    .map(
+      (job: any) => `
     <div style="margin-bottom: 16px;">
       <strong>${job.position || job.name || ""}</strong> at ${job.company || ""}
       <div style="color: #666; font-size: 12px;">${job.startDate || ""} - ${job.endDate || ""}</div>
       ${job.highlights?.map((h: string) => `<div style="font-size: 12px; padding-left: 12px;">• ${h}</div>`).join("") || ""}
     </div>
-  `).join("");
+  `,
+    )
+    .join("");
 
   return `
     <div style="display: flex; font-family: Arial, sans-serif; background: #fff;">
@@ -394,8 +494,19 @@ function buildCreativeHTML({ name, label, email, phone, summary, work, education
   `;
 }
 
-function buildExecutiveHTML({ name, label, email, phone, summary, work, education, skills }: any) {
-  const workHTML = work.map((job: any) => `
+function buildExecutiveHTML({
+  name,
+  label,
+  email,
+  phone,
+  summary,
+  work,
+  education,
+  skills,
+}: any) {
+  const workHTML = work
+    .map(
+      (job: any) => `
     <div style="margin-bottom: 16px;">
       <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #e5e5e5; padding-bottom: 6px; margin-bottom: 6px;">
         <div><strong>${job.position || job.name || ""}</strong> - ${job.company || ""}</div>
@@ -403,7 +514,9 @@ function buildExecutiveHTML({ name, label, email, phone, summary, work, educatio
       </div>
       ${job.highlights?.map((h: string) => `<li style="font-size: 12px; margin-left: 20px; color: #333;">${h}</li>`).join("") || ""}
     </div>
-  `).join("");
+  `,
+    )
+    .join("");
 
   return `
     <div style="font-family: Georgia, serif; font-size: 14px; color: #222; background: #fff; padding: 30px;">

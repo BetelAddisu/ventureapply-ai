@@ -10,8 +10,15 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { TrialStatusBadge } from "@/components/trial-status-badge";
 import {
-  User, Briefcase, Zap, Bot, Sparkles, Check,
-  ChevronRight, ChevronLeft, Loader2,
+  User,
+  Briefcase,
+  Zap,
+  Bot,
+  Sparkles,
+  Check,
+  ChevronRight,
+  ChevronLeft,
+  Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -23,12 +30,14 @@ import { toast } from "sonner";
 
 const saveProfile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: {
-    full_name: string;
-    target_title: string;
-    experience_level: string;
-    search_urgency: string;
-  }) => d)
+  .inputValidator(
+    (d: {
+      full_name: string;
+      target_title: string;
+      experience_level: string;
+      search_urgency: string;
+    }) => d,
+  )
   .handler(async ({ data, context }) => {
     const { full_name, target_title, experience_level, search_urgency } = data;
     const { error } = await context.supabase
@@ -53,7 +62,12 @@ const TIERS = [
     icon: Sparkles,
     color: "border-border",
     badge: null,
-    perks: ["5 AI CV tailors/month", "1 CV stored", "AI CV parser", "Manual job search"],
+    perks: [
+      "5 AI CV tailors/month",
+      "1 CV stored",
+      "AI CV parser",
+      "Manual job search",
+    ],
   },
   {
     id: "pro",
@@ -62,7 +76,13 @@ const TIERS = [
     icon: Zap,
     color: "border-primary",
     badge: "Most Popular",
-    perks: ["Unlimited AI tailors", "10 CVs", "24/7 Job Scanner", "50 auto-applications/mo", "Telegram alerts"],
+    perks: [
+      "Unlimited AI tailors",
+      "10 CVs",
+      "24/7 Job Scanner",
+      "50 auto-applications/mo",
+      "Telegram alerts",
+    ],
   },
   {
     id: "scale",
@@ -71,7 +91,13 @@ const TIERS = [
     icon: Bot,
     color: "border-[oklch(0.70_0.20_295)]",
     badge: "Full Autonomy",
-    perks: ["Everything in Pro", "Unlimited applications", "Priority AI queue", "WhatsApp + Telegram", "Dedicated support"],
+    perks: [
+      "Everything in Pro",
+      "Unlimited applications",
+      "Priority AI queue",
+      "WhatsApp + Telegram",
+      "Dedicated support",
+    ],
   },
 ];
 
@@ -84,8 +110,16 @@ const EXPERIENCE_LEVELS = [
 ];
 
 const URGENCY_OPTIONS = [
-  { id: "active", label: "Actively Applying", sub: "Looking for something new now" },
-  { id: "open", label: "Open to Opportunities", sub: "Not urgent, but interested" },
+  {
+    id: "active",
+    label: "Actively Applying",
+    sub: "Looking for something new now",
+  },
+  {
+    id: "open",
+    label: "Open to Opportunities",
+    sub: "Not urgent, but interested",
+  },
   { id: "exploring", label: "Just Exploring", sub: "Researching the market" },
 ];
 
@@ -99,21 +133,27 @@ function StepIndicator({ current }: { current: number }) {
       {STEPS.map((label, i) => (
         <div key={label} className="flex items-center">
           <div className="flex flex-col items-center gap-1">
-            <div className={`grid h-8 w-8 place-items-center rounded-full text-xs font-semibold transition-all ${
-              i < current
-                ? "bg-[oklch(0.72_0.18_155)] text-white"
-                : i === current
-                  ? "bg-gradient-to-br from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground"
-                  : "bg-muted text-muted-foreground"
-            }`}>
+            <div
+              className={`grid h-8 w-8 place-items-center rounded-full text-xs font-semibold transition-all ${
+                i < current
+                  ? "bg-[oklch(0.72_0.18_155)] text-white"
+                  : i === current
+                    ? "bg-gradient-to-br from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground"
+                    : "bg-muted text-muted-foreground"
+              }`}
+            >
               {i < current ? <Check className="h-4 w-4" /> : i + 1}
             </div>
-            <span className={`hidden text-[10px] sm:block ${i === current ? "text-foreground font-medium" : "text-muted-foreground"}`}>
+            <span
+              className={`hidden text-[10px] sm:block ${i === current ? "text-foreground font-medium" : "text-muted-foreground"}`}
+            >
               {label}
             </span>
           </div>
           {i < STEPS.length - 1 && (
-            <div className={`mx-2 mb-4 h-px w-8 sm:w-12 ${i < current ? "bg-[oklch(0.72_0.18_155)]" : "bg-border"}`} />
+            <div
+              className={`mx-2 mb-4 h-px w-8 sm:w-12 ${i < current ? "bg-[oklch(0.72_0.18_155)]" : "bg-border"}`}
+            />
           )}
         </div>
       ))}
@@ -191,7 +231,9 @@ function Onboarding() {
         <div className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br from-primary to-[oklch(0.70_0.20_295)] glow">
           <Zap className="h-5 w-5 text-primary-foreground" />
         </div>
-        <span className="text-xl font-semibold tracking-tight">VentureApply</span>
+        <span className="text-xl font-semibold tracking-tight">
+          VentureApply
+        </span>
       </div>
 
       <div className="w-full max-w-2xl">
@@ -202,21 +244,29 @@ function Onboarding() {
           {step === 0 && (
             <div className="space-y-5">
               <div>
-                <h2 className="text-xl font-bold">Welcome — let's set up your profile</h2>
-                <p className="mt-1 text-sm text-muted-foreground">This helps our AI tailor your applications more accurately.</p>
+                <h2 className="text-xl font-bold">
+                  Welcome — let's set up your profile
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  This helps our AI tailor your applications more accurately.
+                </p>
               </div>
               <div className="space-y-1">
-                <Label>Full name <span className="text-destructive">*</span></Label>
+                <Label>
+                  Full name <span className="text-destructive">*</span>
+                </Label>
                 <div className="relative">
                   <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
-                    className={`pl-9 ${!isStep0Valid && fullName.length > 0 ? 'border-destructive' : ''}`}
+                    className={`pl-9 ${!isStep0Valid && fullName.length > 0 ? "border-destructive" : ""}`}
                     placeholder="Betel Asfaw"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                   />
                 </div>
-                <p className="text-xs text-muted-foreground">Required — used for your CV and cover letters.</p>
+                <p className="text-xs text-muted-foreground">
+                  Required — used for your CV and cover letters.
+                </p>
               </div>
               <div className="space-y-1">
                 <Label>Target job title(s)</Label>
@@ -229,7 +279,9 @@ function Onboarding() {
                     onChange={(e) => setTargetTitle(e.target.value)}
                   />
                 </div>
-                <p className="text-xs text-muted-foreground">Separate multiple titles with a comma.</p>
+                <p className="text-xs text-muted-foreground">
+                  Separate multiple titles with a comma.
+                </p>
               </div>
             </div>
           )}
@@ -238,8 +290,13 @@ function Onboarding() {
           {step === 1 && (
             <div className="space-y-5">
               <div>
-                <h2 className="text-xl font-bold">What's your experience level? <span className="text-destructive">*</span></h2>
-                <p className="mt-1 text-sm text-muted-foreground">This calibrates the language and tone of your tailored CVs.</p>
+                <h2 className="text-xl font-bold">
+                  What's your experience level?{" "}
+                  <span className="text-destructive">*</span>
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  This calibrates the language and tone of your tailored CVs.
+                </p>
               </div>
               <div className="grid gap-2">
                 {EXPERIENCE_LEVELS.map((lvl) => (
@@ -254,7 +311,9 @@ function Onboarding() {
                   >
                     <div>
                       <div className="text-sm font-medium">{lvl.label}</div>
-                      <div className="text-xs text-muted-foreground">{lvl.sub}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {lvl.sub}
+                      </div>
                     </div>
                     {experienceLevel === lvl.id && (
                       <div className="grid h-5 w-5 place-items-center rounded-full bg-primary">
@@ -271,9 +330,13 @@ function Onboarding() {
           {step === 2 && (
             <div className="space-y-5">
               <div>
-                <h2 className="text-xl font-bold">How urgently are you looking? <span className="text-destructive">*</span></h2>
+                <h2 className="text-xl font-bold">
+                  How urgently are you looking?{" "}
+                  <span className="text-destructive">*</span>
+                </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  This feeds the autonomous agent's matching criteria — active seekers get higher scan frequency.
+                  This feeds the autonomous agent's matching criteria — active
+                  seekers get higher scan frequency.
                 </p>
               </div>
               <div className="grid gap-2">
@@ -289,7 +352,9 @@ function Onboarding() {
                   >
                     <div>
                       <div className="text-sm font-medium">{opt.label}</div>
-                      <div className="text-xs text-muted-foreground">{opt.sub}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {opt.sub}
+                      </div>
                     </div>
                     {searchUrgency === opt.id && (
                       <div className="grid h-5 w-5 place-items-center rounded-full bg-primary">
@@ -314,7 +379,8 @@ function Onboarding() {
                 <div>
                   <h2 className="text-xl font-bold">Your plan</h2>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Every new account starts on a full-access trial automatically — no card, no setup.
+                    Every new account starts on a full-access trial
+                    automatically — no card, no setup.
                   </p>
                 </div>
                 <TrialStatusBadge />
@@ -339,12 +405,18 @@ function Onboarding() {
                         <div className="flex-1">
                           <div className="flex items-baseline gap-2">
                             <span className="font-semibold">{t.label}</span>
-                            <span className="text-sm text-muted-foreground">{t.price}</span>
+                            <span className="text-sm text-muted-foreground">
+                              {t.price}
+                            </span>
                           </div>
                           <ul className="mt-1.5 space-y-0.5">
                             {t.perks.map((p) => (
-                              <li key={p} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                                <Check className="h-3 w-3 shrink-0 text-[oklch(0.72_0.18_155)]" /> {p}
+                              <li
+                                key={p}
+                                className="flex items-center gap-1.5 text-xs text-muted-foreground"
+                              >
+                                <Check className="h-3 w-3 shrink-0 text-[oklch(0.72_0.18_155)]" />{" "}
+                                {p}
                               </li>
                             ))}
                           </ul>
@@ -355,8 +427,9 @@ function Onboarding() {
                 })}
               </div>
               <p className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-                ✨ You currently have full Premium Agent access as part of your trial. This list is just so you
-                know what each tier includes going forward.
+                ✨ You currently have full Premium Agent access as part of your
+                trial. This list is just so you know what each tier includes
+                going forward.
               </p>
             </div>
           )}
@@ -378,19 +451,29 @@ function Onboarding() {
             ) : (
               <Button
                 onClick={finish}
-                disabled={saving || !isStep0Valid || !isStep1Valid || !isStep2Valid}
+                disabled={
+                  saving || !isStep0Valid || !isStep1Valid || !isStep2Valid
+                }
                 className="bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground border-0 glow"
               >
-                {saving
-                  ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving…</>
-                  : <><Zap className="mr-2 h-4 w-4" /> Launch VentureApply</>}
+                {saving ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving…
+                  </>
+                ) : (
+                  <>
+                    <Zap className="mr-2 h-4 w-4" /> Launch VentureApply
+                  </>
+                )}
               </Button>
             )}
           </div>
         </Card>
 
         <p className="mt-4 text-center text-xs text-muted-foreground">
-          You can update all of these from your profile settings at any time. Fields marked with <span className="text-destructive">*</span> are required.
+          You can update all of these from your profile settings at any time.
+          Fields marked with <span className="text-destructive">*</span> are
+          required.
         </p>
       </div>
     </div>
