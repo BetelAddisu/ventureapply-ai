@@ -51,8 +51,11 @@ async function searchSerpApiJobs(
     .filter((r) => {
       if (locationType === "any") return true;
       const loc = (r.location ?? "").toLowerCase();
-      const detected = (r.detected_extensions?.schedule_type ?? "").toLowerCase();
-      if (locationType === "remote") return loc.includes("remote") || /work from home/.test(loc);
+      const detected = (
+        r.detected_extensions?.schedule_type ?? ""
+      ).toLowerCase();
+      if (locationType === "remote")
+        return loc.includes("remote") || /work from home/.test(loc);
       if (locationType === "hybrid") return loc.includes("hybrid");
       return !loc.includes("remote") && !loc.includes("hybrid");
     })
@@ -103,7 +106,7 @@ function deduplicateJobs(jobs: NormalizedJob[]): NormalizedJob[] {
     // Create a unique key based on URL (most reliable) or title+company combination
     const urlKey = job.url?.toLowerCase().trim() ?? "";
     const titleCompanyKey = `${job.job_title.toLowerCase().trim()}|${job.company.toLowerCase().trim()}`;
-    
+
     // Prefer jobs with URLs over those without
     if (urlKey) {
       if (seen.has(urlKey)) return false;
@@ -133,7 +136,9 @@ export const fetchJobs = createServerFn({ method: "POST" })
       try {
         const profile = await extractSearchProfileFromCV();
         if (profile) {
-          query = [profile.primary_title, ...profile.keywords.slice(0, 2)].join(" ");
+          query = [profile.primary_title, ...profile.keywords.slice(0, 2)].join(
+            " ",
+          );
           usedCvFallback = true;
         }
       } catch (e) {
@@ -170,8 +175,10 @@ export const fetchJobs = createServerFn({ method: "POST" })
     let jobs: NormalizedJob[] = [...serpApiJobs];
 
     // Add Jobicy results only if they add new unique jobs
-    const existingUrls = new Set(serpApiJobs.map(j => j.url?.toLowerCase()));
-    const existingKeys = new Set(serpApiJobs.map(j => `${j.job_title}|${j.company}`.toLowerCase()));
+    const existingUrls = new Set(serpApiJobs.map((j) => j.url?.toLowerCase()));
+    const existingKeys = new Set(
+      serpApiJobs.map((j) => `${j.job_title}|${j.company}`.toLowerCase()),
+    );
 
     for (const job of jobicyJobs) {
       const urlKey = job.url?.toLowerCase();
@@ -188,7 +195,10 @@ export const fetchJobs = createServerFn({ method: "POST" })
       try {
         const profile = await extractSearchProfileFromCV();
         if (profile) {
-          const fallbackQuery = [profile.primary_title, ...profile.keywords.slice(0, 2)].join(" ");
+          const fallbackQuery = [
+            profile.primary_title,
+            ...profile.keywords.slice(0, 2),
+          ].join(" ");
 
           const [fallbackSerpJobs, fallbackJobicyJobs] = await Promise.all([
             searchSerpApiJobs(fallbackQuery, locationType),
@@ -196,8 +206,14 @@ export const fetchJobs = createServerFn({ method: "POST" })
           ]);
 
           jobs = [...fallbackSerpJobs];
-          const fbUrls = new Set(fallbackSerpJobs.map(j => j.url?.toLowerCase()));
-          const fbKeys = new Set(fallbackSerpJobs.map(j => `${j.job_title}|${j.company}`.toLowerCase()));
+          const fbUrls = new Set(
+            fallbackSerpJobs.map((j) => j.url?.toLowerCase()),
+          );
+          const fbKeys = new Set(
+            fallbackSerpJobs.map((j) =>
+              `${j.job_title}|${j.company}`.toLowerCase(),
+            ),
+          );
 
           for (const job of fallbackJobicyJobs) {
             const urlKey = job.url?.toLowerCase();
@@ -253,8 +269,10 @@ export const fetchJobs = createServerFn({ method: "POST" })
 
     // IMPORTANT: Update searched_by_user_id for ALL jobs matching this query
     // This ensures YOUR user is associated with jobs even if they already existed
-    const urls = rows.map(r => r.url).filter((u): u is string => Boolean(u));
-    console.log(`[fetchJobs] User ${context.userId} searching "${query}" - ${urls.length} URLs to associate`);
+    const urls = rows.map((r) => r.url).filter((u): u is string => Boolean(u));
+    console.log(
+      `[fetchJobs] User ${context.userId} searching "${query}" - ${urls.length} URLs to associate`,
+    );
     if (urls.length > 0) {
       const { error: updateError } = await context.supabase
         .from("scraped_jobs")
@@ -264,9 +282,14 @@ export const fetchJobs = createServerFn({ method: "POST" })
         })
         .in("url", urls);
       if (updateError) {
-        console.error("[fetchJobs] Failed to update user associations:", updateError.message);
+        console.error(
+          "[fetchJobs] Failed to update user associations:",
+          updateError.message,
+        );
       } else {
-        console.log(`[fetchJobs] Successfully associated ${urls.length} jobs with user ${context.userId}`);
+        console.log(
+          `[fetchJobs] Successfully associated ${urls.length} jobs with user ${context.userId}`,
+        );
       }
     }
 
@@ -299,7 +322,9 @@ export const scrapeJob = createServerFn({ method: "POST" })
     try {
       parsed = new URL(url);
     } catch {
-      throw new Error("Invalid URL — please enter a full URL including https://");
+      throw new Error(
+        "Invalid URL — please enter a full URL including https://",
+      );
     }
     if (!["http:", "https:"].includes(parsed.protocol)) {
       throw new Error("Only http and https URLs are supported.");
@@ -309,7 +334,8 @@ export const scrapeJob = createServerFn({ method: "POST" })
     try {
       const res = await fetch(url, {
         headers: {
-          "User-Agent": "Mozilla/5.0 (compatible; VentureApplyBot/1.0; +https://ventureapply.ai)",
+          "User-Agent":
+            "Mozilla/5.0 (compatible; VentureApplyBot/1.0; +https://ventureapply.ai)",
           Accept: "text/html,application/xhtml+xml",
         },
         signal: AbortSignal.timeout(10_000),
@@ -324,7 +350,9 @@ export const scrapeJob = createServerFn({ method: "POST" })
     const $ = load(html);
 
     const jobTitle =
-      $("h1").first().text().trim() || $("title").first().text().trim() || "Untitled Job";
+      $("h1").first().text().trim() ||
+      $("title").first().text().trim() ||
+      "Untitled Job";
 
     $(
       "script, style, nav, header, footer, aside, [role='navigation'], [role='banner'], [role='complementary'], noscript, iframe, svg",
@@ -357,7 +385,13 @@ export const scrapeJob = createServerFn({ method: "POST" })
 
     if (error) {
       console.error("[scrapeJob] DB insert failed:", error.message);
-      return { id: null, title: jobTitle, description: jobDescription, url, company };
+      return {
+        id: null,
+        title: jobTitle,
+        description: jobDescription,
+        url,
+        company,
+      };
     }
 
     return {
@@ -372,9 +406,14 @@ export const scrapeJob = createServerFn({ method: "POST" })
 // ─── ATS detection ─────────────────────────────────────────────────────────
 type ATSEngineType = "ATS_Engine_Type_A" | "ATS_Engine_Type_B" | "unsupported";
 
-function detectAtsEngine(url: string): { engine: ATSEngineType; displayName: string } {
-  if (url.includes("greenhouse.io")) return { engine: "ATS_Engine_Type_A", displayName: "Greenhouse" };
-  if (url.includes("lever.co")) return { engine: "ATS_Engine_Type_B", displayName: "Lever" };
+function detectAtsEngine(url: string): {
+  engine: ATSEngineType;
+  displayName: string;
+} {
+  if (url.includes("greenhouse.io"))
+    return { engine: "ATS_Engine_Type_A", displayName: "Greenhouse" };
+  if (url.includes("lever.co"))
+    return { engine: "ATS_Engine_Type_B", displayName: "Lever" };
   return { engine: "unsupported", displayName: "Custom portal" };
 }
 
@@ -429,7 +468,8 @@ export const autoApply = createServerFn({ method: "POST" })
         success: true,
         application_id: existing?.id ?? null,
         status: "queued",
-        message: "Automated application queued for manual review — this portal requires custom browser agent mapping.",
+        message:
+          "Automated application queued for manual review — this portal requires custom browser agent mapping.",
       };
     }
 
@@ -455,7 +495,8 @@ export const autoApply = createServerFn({ method: "POST" })
         })
         .eq("id", existing.id);
 
-      if (error) throw new Error(`Failed to update application: ${error.message}`);
+      if (error)
+        throw new Error(`Failed to update application: ${error.message}`);
       applicationId = existing.id;
     } else {
       const { data: inserted, error } = await context.supabase
@@ -475,7 +516,8 @@ export const autoApply = createServerFn({ method: "POST" })
         .select("id")
         .single();
 
-      if (error) throw new Error(`Failed to create application: ${error.message}`);
+      if (error)
+        throw new Error(`Failed to create application: ${error.message}`);
       applicationId = inserted.id;
     }
 
@@ -501,16 +543,16 @@ export const autoApply = createServerFn({ method: "POST" })
 
 export const logUserSearch = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { keyword: string; location_type: string; results_count: number }) => d)
+  .inputValidator(
+    (d: { keyword: string; location_type: string; results_count: number }) => d,
+  )
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase
-      .from("search_history")
-      .insert({
-        user_id: context.userId,
-        keyword: data.keyword,
-        location_type: data.location_type,
-        results_count: data.results_count,
-      });
+    const { error } = await context.supabase.from("search_history").insert({
+      user_id: context.userId,
+      keyword: data.keyword,
+      location_type: data.location_type,
+      results_count: data.results_count,
+    });
 
     if (error) {
       console.warn("[logUserSearch] Failed to log search:", error.message);
@@ -532,13 +574,15 @@ export const getUserSearchHistory = createServerFn({ method: "GET" })
     if (error) throw new Error(error.message);
 
     // Get jobs for each unique keyword
-    const uniqueKeywords = [...new Set((data ?? []).map(s => s.keyword))];
+    const uniqueKeywords = [...new Set((data ?? []).map((s) => s.keyword))];
     const jobsByKeyword: Record<string, any[]> = {};
 
     for (const keyword of uniqueKeywords) {
       const { data: jobs } = await context.supabase
         .from("scraped_jobs")
-        .select("id, job_title, company, url, salary_range, location, created_at, search_query")
+        .select(
+          "id, job_title, company, url, salary_range, location, created_at, search_query",
+        )
         .eq("search_query", keyword)
         .eq("searched_by_user_id", context.userId)
         .order("created_at", { ascending: false })

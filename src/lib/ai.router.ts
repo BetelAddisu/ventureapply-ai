@@ -35,7 +35,9 @@ async function callGemini(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        systemInstruction: systemInstruction ? { parts: [{ text: systemInstruction }] } : undefined,
+        systemInstruction: systemInstruction
+          ? { parts: [{ text: systemInstruction }] }
+          : undefined,
         contents: [{ role: "user", parts: [{ text: prompt }] }],
         generationConfig: {
           temperature: options.temperature ?? 0.3,
@@ -76,7 +78,7 @@ async function callGroq(
   const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: {
-      "Authorization": "Bearer " + apiKey,
+      Authorization: "Bearer " + apiKey,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
@@ -118,7 +120,7 @@ async function callOpenRouter(
   const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: {
-      "Authorization": "Bearer " + apiKey,
+      Authorization: "Bearer " + apiKey,
       "Content-Type": "application/json",
       "HTTP-Referer": "https://ventureapply.ai",
       "X-Title": "VentureApply AI",
@@ -146,7 +148,10 @@ async function callOpenRouter(
 // ─── Router ───────────────────────────────────────────────────────────────────
 
 export class AIError extends Error {
-  constructor(message: string, public providersTried: string[] = []) {
+  constructor(
+    message: string,
+    public providersTried: string[] = [],
+  ) {
     super(message);
     this.name = "AIError";
   }
@@ -174,7 +179,10 @@ export async function callAI(
     }
   }
 
-  throw new AIError("All AI providers failed:\n" + errors.join("\n"), providers.map(p => p.name));
+  throw new AIError(
+    "All AI providers failed:\n" + errors.join("\n"),
+    providers.map((p) => p.name),
+  );
 }
 
 export async function callAIText(

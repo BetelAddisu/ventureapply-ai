@@ -27,7 +27,9 @@ function DashboardHome() {
   const [loading, setLoading] = useState(true);
 
   const fetchUserData = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
     if (!user) return;
 
     // Fetch user profile for name
@@ -39,12 +41,26 @@ function DashboardHome() {
     if (profile?.full_name) setName(profile.full_name);
 
     // Fetch all metrics in parallel
-    const [cvsResult, matchesResult, tailoredResult, applicationsResult] = await Promise.all([
-      supabase.from("cvs").select("id", { count: "exact" }).eq("user_id", user.id),
-      supabase.from("job_matches").select("id", { count: "exact" }).eq("user_id", user.id),
-      supabase.from("cvs").select("title").eq("user_id", user.id).ilike("title", "%tailored%"),
-      supabase.from("job_applications").select("id", { count: "exact" }).eq("user_id", user.id),
-    ]);
+    const [cvsResult, matchesResult, tailoredResult, applicationsResult] =
+      await Promise.all([
+        supabase
+          .from("cvs")
+          .select("id", { count: "exact" })
+          .eq("user_id", user.id),
+        supabase
+          .from("job_matches")
+          .select("id", { count: "exact" })
+          .eq("user_id", user.id),
+        supabase
+          .from("cvs")
+          .select("title")
+          .eq("user_id", user.id)
+          .ilike("title", "%tailored%"),
+        supabase
+          .from("job_applications")
+          .select("id", { count: "exact" })
+          .eq("user_id", user.id),
+      ]);
 
     setMetrics({
       totalCVs: cvsResult.count ?? 0,
@@ -60,10 +76,30 @@ function DashboardHome() {
   }, [fetchUserData]);
 
   const cards = [
-    { to: "/dashboard/cv-builder", icon: FileText, title: "CV Builder", desc: "Craft a beautiful, ATS-ready resume." },
-    { to: "/dashboard/tailor", icon: Sparkles, title: "AI Tailor", desc: "Adjust your CV for a specific job." },
-    { to: "/dashboard/jobs", icon: Search, title: "Job Tracker", desc: "Live scanner across hundreds of boards." },
-    { to: "/dashboard/agent", icon: Bot, title: "Agent Command", desc: "Watch your autonomous agent apply." },
+    {
+      to: "/dashboard/cv-builder",
+      icon: FileText,
+      title: "CV Builder",
+      desc: "Craft a beautiful, ATS-ready resume.",
+    },
+    {
+      to: "/dashboard/tailor",
+      icon: Sparkles,
+      title: "AI Tailor",
+      desc: "Adjust your CV for a specific job.",
+    },
+    {
+      to: "/dashboard/jobs",
+      icon: Search,
+      title: "Job Tracker",
+      desc: "Live scanner across hundreds of boards.",
+    },
+    {
+      to: "/dashboard/agent",
+      icon: Bot,
+      title: "Agent Command",
+      desc: "Watch your autonomous agent apply.",
+    },
   ];
 
   const statCards = [
@@ -76,9 +112,13 @@ function DashboardHome() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
-        <p className="text-xs uppercase tracking-widest text-muted-foreground">Console</p>
+        <p className="text-xs uppercase tracking-widest text-muted-foreground">
+          Console
+        </p>
         <div className="mt-1 flex flex-wrap items-center gap-3">
-          <h1 className="text-3xl font-semibold">Welcome back{name ? `, ${name.split(" ")[0]}` : ""}</h1>
+          <h1 className="text-3xl font-semibold">
+            Welcome back{name ? `, ${name.split(" ")[0]}` : ""}
+          </h1>
           <TrialStatusBadge showUpgradeCta />
         </div>
       </div>
@@ -86,7 +126,10 @@ function DashboardHome() {
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {loading
           ? statCards.map((s) => (
-              <Card key={s.label} className="glass border-border p-5 animate-pulse">
+              <Card
+                key={s.label}
+                className="glass border-border p-5 animate-pulse"
+              >
                 <p className="text-xs text-muted-foreground">{s.label}</p>
                 <div className="mt-2 h-8 w-12 rounded bg-muted" />
               </Card>

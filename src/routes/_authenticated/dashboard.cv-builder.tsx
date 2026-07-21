@@ -91,7 +91,14 @@ function CVBuilder() {
   const listFn = useServerFn(listCVs);
 
   // Use CV cache for persistent parsed data
-  const { cachedCV, cachedTitle, isLoading: cacheLoading, saveToCache, getCacheAge, hasValidCache } = useCVCache();
+  const {
+    cachedCV,
+    cachedTitle,
+    isLoading: cacheLoading,
+    saveToCache,
+    getCacheAge,
+    hasValidCache,
+  } = useCVCache();
 
   // Load saved CV on mount - prioritize cache, then Supabase
   useEffect(() => {
@@ -154,15 +161,15 @@ function CVBuilder() {
       .maybeSingle();
     setSaving(false);
     if (error) return toast.error(error.message);
-    
+
     // Store the CV ID after first save
     if (!currentCVId.current && data?.id) {
       currentCVId.current = data.id;
     }
-    
+
     // Update saved title
     setSavedTitle(title);
-    
+
     toast.success("CV saved");
     // Refresh list silently
     try {
@@ -247,7 +254,7 @@ function CVBuilder() {
   // ── Export as PDF using html2canvas + jspdf ─────────────────────────────────
   const handleExport = async () => {
     toast.info("Generating PDF…");
-    
+
     try {
       const { jsPDF } = await import("jspdf");
       const { default: html2canvas } = await import("html2canvas");
@@ -295,7 +302,7 @@ function CVBuilder() {
       iframeDoc.close();
 
       // Wait for content to render
-      await new Promise(resolve => setTimeout(resolve, 300));
+      await new Promise((resolve) => setTimeout(resolve, 300));
 
       // Capture just the body
       const canvas = await html2canvas(iframeDoc.body, {
@@ -325,13 +332,22 @@ function CVBuilder() {
       const imgX = (pdfWidth - imgWidth * ratio) / 2;
       const imgY = 0;
 
-      pdf.addImage(imgData, "PNG", imgX, imgY, imgWidth * ratio, imgHeight * ratio);
+      pdf.addImage(
+        imgData,
+        "PNG",
+        imgX,
+        imgY,
+        imgWidth * ratio,
+        imgHeight * ratio,
+      );
 
       // Add "Made by VentureApply" watermark footer
       const footerY = pdfHeight - 8; // 8mm from bottom
       pdf.setFontSize(8);
       pdf.setTextColor(150, 150, 150); // Light gray
-      pdf.text("Made by VentureApply", pdfWidth / 2, footerY, { align: "center" });
+      pdf.text("Made by VentureApply", pdfWidth / 2, footerY, {
+        align: "center",
+      });
 
       const filename = `${title.replace(/[^a-zA-Z0-9]/g, "_")}_CV.pdf`;
       pdf.save(filename);
@@ -350,7 +366,7 @@ function CVBuilder() {
   const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newTitle = e.target.value;
     setTitle(newTitle);
-    
+
     // Clear existing timer
     if (titleSaveTimer.current) {
       clearTimeout(titleSaveTimer.current);
@@ -367,7 +383,7 @@ function CVBuilder() {
   // Save title to database by ID
   const saveTitleToDb = async (titleToSave: string) => {
     if (!currentCVId.current) return;
-    
+
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -397,8 +413,8 @@ function CVBuilder() {
             </DialogTitle>
             <DialogDescription>
               Upload a <strong>.pdf</strong> or <strong>.txt</strong> file. Text
-              is extracted in your browser and then AI will structure it
-              into your CV fields.
+              is extracted in your browser and then AI will structure it into
+              your CV fields.
             </DialogDescription>
           </DialogHeader>
 
@@ -731,7 +747,10 @@ function CVBuilder() {
           <div className="no-print flex items-center justify-between border-b border-border px-6 py-3">
             <div className="flex items-center gap-2">
               <LayoutTemplate className="h-4 w-4 text-muted-foreground" />
-              <Select value={templateId} onValueChange={(v) => setTemplateId(v as TemplateId)}>
+              <Select
+                value={templateId}
+                onValueChange={(v) => setTemplateId(v as TemplateId)}
+              >
                 <SelectTrigger className="w-[140px] h-8 text-xs">
                   <SelectValue placeholder="Select template" />
                 </SelectTrigger>
@@ -767,7 +786,10 @@ function CVBuilder() {
 
           {/* CV Theme Preview */}
           <div id="cv-render-area" className="p-4 bg-white">
-            <CVRenderer templateId={templateId} resumeData={cvBuilderToResumeData(cv)} />
+            <CVRenderer
+              templateId={templateId}
+              resumeData={cvBuilderToResumeData(cv)}
+            />
           </div>
         </Card>
       </div>
@@ -811,7 +833,10 @@ function Section({
 
 // ── Clean HTML Generator for PDF Export ─────────────────────────────────────
 // Generates self-contained HTML with only hex/rgb colors to avoid oklch issues
-function buildCleanHTML(resumeData: ReturnType<typeof cvBuilderToResumeData>, templateId: TemplateId): string {
+function buildCleanHTML(
+  resumeData: ReturnType<typeof cvBuilderToResumeData>,
+  templateId: TemplateId,
+): string {
   const { basics, work, education, skills } = resumeData;
   const name = basics?.name || "Your Name";
   const label = basics?.label || "";
@@ -820,18 +845,62 @@ function buildCleanHTML(resumeData: ReturnType<typeof cvBuilderToResumeData>, te
   const summary = basics?.summary || "";
 
   if (templateId === "executive") {
-    return buildExecutiveHTML({ name, label, email, phone, summary, work: work || [], education: education || [], skills: skills || [] });
+    return buildExecutiveHTML({
+      name,
+      label,
+      email,
+      phone,
+      summary,
+      work: work || [],
+      education: education || [],
+      skills: skills || [],
+    });
   } else if (templateId === "creative") {
-    return buildCreativeHTML({ name, label, email, phone, summary, work: work || [], education: education || [], skills: skills || [] });
+    return buildCreativeHTML({
+      name,
+      label,
+      email,
+      phone,
+      summary,
+      work: work || [],
+      education: education || [],
+      skills: skills || [],
+    });
   }
-  return buildMinimalistHTML({ name, label, email, phone, summary, work: work || [], education: education || [], skills: skills || [] });
+  return buildMinimalistHTML({
+    name,
+    label,
+    email,
+    phone,
+    summary,
+    work: work || [],
+    education: education || [],
+    skills: skills || [],
+  });
 }
 
-function buildMinimalistHTML({ name, label, email, phone, summary, work, education, skills }: {
-  name: string; label: string; email: string; phone: string; summary: string;
-  work: any[]; education: any[]; skills: any[];
+function buildMinimalistHTML({
+  name,
+  label,
+  email,
+  phone,
+  summary,
+  work,
+  education,
+  skills,
+}: {
+  name: string;
+  label: string;
+  email: string;
+  phone: string;
+  summary: string;
+  work: any[];
+  education: any[];
+  skills: any[];
 }): string {
-  const workHTML = work.map(job => `
+  const workHTML = work
+    .map(
+      (job) => `
     <div style="margin-bottom: 16px;">
       <div style="display: flex; justify-content: space-between;">
         <strong>${job.position || job.name || ""}</strong>
@@ -840,9 +909,13 @@ function buildMinimalistHTML({ name, label, email, phone, summary, work, educati
       <div style="color: #666; font-size: 13px;">${job.company || ""}</div>
       ${job.highlights?.map((h: string) => `<li style="margin-left: 16px; color: #333; font-size: 13px;">${h}</li>`).join("") || ""}
     </div>
-  `).join("");
+  `,
+    )
+    .join("");
 
-  const eduHTML = education.map(edu => `
+  const eduHTML = education
+    .map(
+      (edu) => `
     <div style="margin-bottom: 12px;">
       <div style="display: flex; justify-content: space-between;">
         <strong>${edu.studyType || ""}${edu.area ? " in " + edu.area : ""}</strong>
@@ -850,13 +923,19 @@ function buildMinimalistHTML({ name, label, email, phone, summary, work, educati
       </div>
       <div style="color: #666; font-size: 13px;">${edu.institution || ""}</div>
     </div>
-  `).join("");
+  `,
+    )
+    .join("");
 
-  const skillsHTML = skills.map(s => `
+  const skillsHTML = skills
+    .map(
+      (s) => `
     <span style="display: inline-block; padding: 2px 8px; background: #f0f0f0; color: #333; font-size: 12px; border-radius: 4px; margin: 2px;">
       ${typeof s === "string" ? s : s.name || ""}
     </span>
-  `).join("");
+  `,
+    )
+    .join("");
 
   return `
     <div style="font-family: system-ui, sans-serif; font-size: 14px; color: #111; background: #fff; padding: 20px;">
@@ -875,25 +954,50 @@ function buildMinimalistHTML({ name, label, email, phone, summary, work, educati
   `;
 }
 
-function buildCreativeHTML({ name, label, email, phone, summary, work, education, skills }: {
-  name: string; label: string; email: string; phone: string; summary: string;
-  work: any[]; education: any[]; skills: any[];
+function buildCreativeHTML({
+  name,
+  label,
+  email,
+  phone,
+  summary,
+  work,
+  education,
+  skills,
+}: {
+  name: string;
+  label: string;
+  email: string;
+  phone: string;
+  summary: string;
+  work: any[];
+  education: any[];
+  skills: any[];
 }): string {
-  const skillsHTML = skills.map(s => `
+  const skillsHTML = skills
+    .map(
+      (s) => `
     <div style="margin-bottom: 12px;">
       <div style="color: #fff; font-size: 13px; font-weight: 500;">${typeof s === "string" ? s : s.name || ""}</div>
     </div>
-  `).join("");
+  `,
+    )
+    .join("");
 
-  const eduHTML = education.map(edu => `
+  const eduHTML = education
+    .map(
+      (edu) => `
     <div style="margin-bottom: 12px;">
       <div style="color: #fff; font-size: 13px; font-weight: 500;">${edu.studyType || ""}</div>
       <div style="color: #94a3b8; font-size: 11px;">${edu.institution || ""}</div>
       <div style="color: #64748b; font-size: 11px;">${edu.endDate || ""}</div>
     </div>
-  `).join("");
+  `,
+    )
+    .join("");
 
-  const workHTML = work.map(job => `
+  const workHTML = work
+    .map(
+      (job) => `
     <div style="margin-bottom: 16px;">
       <div style="display: flex; justify-content: space-between;">
         <strong style="color: #111;">${job.position || job.name || ""}</strong>
@@ -902,7 +1006,9 @@ function buildCreativeHTML({ name, label, email, phone, summary, work, education
       <div style="color: #d97706; font-size: 13px; font-weight: 500;">${job.company || ""}</div>
       ${job.highlights?.map((h: string) => `<div style="color: #333; font-size: 12px; padding-left: 12px; border-left: 2px solid #d97706; margin-top: 4px;">${h}</div>`).join("") || ""}
     </div>
-  `).join("");
+  `,
+    )
+    .join("");
 
   return `
     <div style="display: flex; font-family: system-ui, sans-serif; background: #fff;">
@@ -926,11 +1032,28 @@ function buildCreativeHTML({ name, label, email, phone, summary, work, education
   `;
 }
 
-function buildExecutiveHTML({ name, label, email, phone, summary, work, education, skills }: {
-  name: string; label: string; email: string; phone: string; summary: string;
-  work: any[]; education: any[]; skills: any[];
+function buildExecutiveHTML({
+  name,
+  label,
+  email,
+  phone,
+  summary,
+  work,
+  education,
+  skills,
+}: {
+  name: string;
+  label: string;
+  email: string;
+  phone: string;
+  summary: string;
+  work: any[];
+  education: any[];
+  skills: any[];
 }): string {
-  const workHTML = work.map(job => `
+  const workHTML = work
+    .map(
+      (job) => `
     <div style="margin-bottom: 20px;">
       <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #e5e5e5; padding-bottom: 8px; margin-bottom: 8px;">
         <div>
@@ -941,22 +1064,32 @@ function buildExecutiveHTML({ name, label, email, phone, summary, work, educatio
       </div>
       ${job.highlights?.map((h: string) => `<li style="color: #333; font-size: 12px; margin-left: 20px;">${h}</li>`).join("") || ""}
     </div>
-  `).join("");
+  `,
+    )
+    .join("");
 
-  const eduHTML = education.map(edu => `
+  const eduHTML = education
+    .map(
+      (edu) => `
     <div style="margin-bottom: 12px;">
       <strong style="color: #111; font-size: 13px;">${edu.studyType || ""}${edu.area ? " in " + edu.area : ""}</strong>
       <div style="color: #666; font-size: 12px; font-style: italic;">${edu.institution || ""}</div>
       <div style="color: #888; font-size: 11px;">${edu.endDate || ""}</div>
     </div>
-  `).join("");
+  `,
+    )
+    .join("");
 
-  const skillsHTML = skills.map(s => `
+  const skillsHTML = skills
+    .map(
+      (s) => `
     <div style="font-size: 12px; margin-bottom: 4px;">
       <strong style="color: #111;">${typeof s === "string" ? s : s.name || ""}</strong>
       ${s.keywords?.length ? `<div style="color: #666; font-size: 11px;">${s.keywords.join(" • ")}</div>` : ""}
     </div>
-  `).join("");
+  `,
+    )
+    .join("");
 
   return `
     <div style="font-family: Georgia, serif; font-size: 14px; color: #222; background: #fff; padding: 30px;">

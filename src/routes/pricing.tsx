@@ -1,16 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  Check, Zap, Sparkles, Bot, Globe, ArrowRight,
-} from "lucide-react";
+import { Check, Zap, Sparkles, Bot, Globe, ArrowRight } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
       { title: "Pricing — VentureApply AI" },
-      { name: "description", content: "Start free. Upgrade when you land the interview." },
+      {
+        name: "description",
+        content: "Start free. Upgrade when you land the interview.",
+      },
     ],
   }),
   component: Pricing,
@@ -108,13 +109,22 @@ function Pricing() {
           <div className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br from-primary to-[oklch(0.70_0.20_295)] glow">
             <Zap className="h-5 w-5 text-primary-foreground" />
           </div>
-          <span className="text-lg font-semibold tracking-tight">VentureApply</span>
+          <span className="text-lg font-semibold tracking-tight">
+            VentureApply
+          </span>
         </Link>
         <nav className="flex items-center gap-3">
           <ThemeToggle />
-          <Link to="/auth"><Button variant="ghost" size="sm">Sign in</Button></Link>
           <Link to="/auth">
-            <Button size="sm" className="bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground border-0 glow">
+            <Button variant="ghost" size="sm">
+              Sign in
+            </Button>
+          </Link>
+          <Link to="/auth">
+            <Button
+              size="sm"
+              className="bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground border-0 glow"
+            >
               Get started
             </Button>
           </Link>
@@ -125,11 +135,15 @@ function Pricing() {
         {/* Hero */}
         <section className="text-center">
           <h1 className="text-4xl font-bold tracking-tight md:text-5xl">
-            Start free. Upgrade when you<br />
-            <span className="bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] bg-clip-text text-transparent">land the interview.</span>
+            Start free. Upgrade when you
+            <br />
+            <span className="bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] bg-clip-text text-transparent">
+              land the interview.
+            </span>
           </h1>
           <p className="mx-auto mt-4 max-w-lg text-base text-muted-foreground">
-            Every tier includes AI-powered CV tools. Upgrade to let the autonomous agent apply while you sleep.
+            Every tier includes AI-powered CV tools. Upgrade to let the
+            autonomous agent apply while you sleep.
           </p>
         </section>
 
@@ -155,19 +169,25 @@ function Pricing() {
                 )}
 
                 <div className="mb-5">
-                  <div className={`mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl ${
-                    tier.highlight
-                      ? "bg-gradient-to-br from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground"
-                      : "bg-muted text-primary"
-                  }`}>
+                  <div
+                    className={`mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl ${
+                      tier.highlight
+                        ? "bg-gradient-to-br from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground"
+                        : "bg-muted text-primary"
+                    }`}
+                  >
                     <Icon className="h-5 w-5" />
                   </div>
                   <div className="flex items-baseline gap-1">
                     <span className="text-3xl font-bold">{tier.price}</span>
-                    <span className="text-sm text-muted-foreground">{tier.period}</span>
+                    <span className="text-sm text-muted-foreground">
+                      {tier.period}
+                    </span>
                   </div>
                   <div className="mt-0.5 font-semibold">{tier.name}</div>
-                  <p className="mt-1 text-sm text-muted-foreground">{tier.description}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {tier.description}
+                  </p>
                 </div>
 
                 <ul className="mb-7 flex-1 space-y-2.5">
@@ -205,14 +225,27 @@ function Pricing() {
             </div>
             <h2 className="text-2xl font-bold">A $45B+ market, and growing</h2>
             <p className="mx-auto mt-3 max-w-lg text-sm text-muted-foreground">
-              The global online recruitment market is projected to reach $45B+ by 2027. The average job seeker sends
-              25+ applications per role. VentureApply reduces that effort by 90%.
+              The global online recruitment market is projected to reach $45B+
+              by 2027. The average job seeker sends 25+ applications per role.
+              VentureApply reduces that effort by 90%.
             </p>
             <div className="mt-8 grid gap-6 md:grid-cols-3">
               {[
-                { value: "25+", label: "avg applications per job offer", sub: "Source: Glassdoor" },
-                { value: "6hrs", label: "average time spent applying per week", sub: "Source: LinkedIn" },
-                { value: "90%", label: "reduction in application time with VentureApply", sub: "Based on internal testing" },
+                {
+                  value: "25+",
+                  label: "avg applications per job offer",
+                  sub: "Source: Glassdoor",
+                },
+                {
+                  value: "6hrs",
+                  label: "average time spent applying per week",
+                  sub: "Source: LinkedIn",
+                },
+                {
+                  value: "90%",
+                  label: "reduction in application time with VentureApply",
+                  sub: "Based on internal testing",
+                },
               ].map((s) => (
                 <div key={s.value}>
                   <div className="bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] bg-clip-text text-4xl font-bold text-transparent">
@@ -228,10 +261,15 @@ function Pricing() {
 
         {/* FAQ */}
         <section className="mt-20">
-          <h2 className="mb-8 text-center text-2xl font-bold">Common questions</h2>
+          <h2 className="mb-8 text-center text-2xl font-bold">
+            Common questions
+          </h2>
           <div className="grid gap-4 md:grid-cols-2">
             {FAQ.map((item) => (
-              <div key={item.q} className="glass rounded-xl border border-border p-5">
+              <div
+                key={item.q}
+                className="glass rounded-xl border border-border p-5"
+              >
                 <h3 className="text-sm font-semibold">{item.q}</h3>
                 <p className="mt-2 text-sm text-muted-foreground">{item.a}</p>
               </div>
@@ -241,8 +279,12 @@ function Pricing() {
 
         {/* Final CTA */}
         <section className="mt-20 text-center">
-          <h2 className="text-3xl font-bold">Ready to apply at machine speed?</h2>
-          <p className="mt-3 text-muted-foreground">Join job seekers using VentureApply AI. No credit card required.</p>
+          <h2 className="text-3xl font-bold">
+            Ready to apply at machine speed?
+          </h2>
+          <p className="mt-3 text-muted-foreground">
+            Join job seekers using VentureApply AI. No credit card required.
+          </p>
           <Link to="/auth">
             <Button
               size="lg"

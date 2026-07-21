@@ -69,7 +69,10 @@ export function TrialStatusBadge({
 
   if (status.current_tier !== "free") {
     return (
-      <Badge variant="outline" className={`border-border ${compact ? "text-[10px]" : ""}`}>
+      <Badge
+        variant="outline"
+        className={`border-border ${compact ? "text-[10px]" : ""}`}
+      >
         <Clock className={compact ? "mr-1 h-2.5 w-2.5" : "mr-1 h-3 w-3"} />
         {TIER_LABEL[status.current_tier] ?? status.current_tier}
       </Badge>
@@ -82,7 +85,9 @@ export function TrialStatusBadge({
         variant="outline"
         className={`border-border text-muted-foreground ${compact ? "text-[10px]" : ""}`}
       >
-        <CircleDashed className={compact ? "mr-1 h-2.5 w-2.5" : "mr-1 h-3 w-3"} />
+        <CircleDashed
+          className={compact ? "mr-1 h-2.5 w-2.5" : "mr-1 h-3 w-3"}
+        />
         Free plan
       </Badge>
       {showUpgradeCta && (
@@ -92,7 +97,10 @@ export function TrialStatusBadge({
             variant="outline"
             className={`border-primary/40 text-primary hover:bg-primary/10 ${compact ? "h-6 px-2 text-[10px]" : ""}`}
           >
-            Upgrade <ArrowUpRight className={compact ? "ml-1 h-2.5 w-2.5" : "ml-1 h-3 w-3"} />
+            Upgrade{" "}
+            <ArrowUpRight
+              className={compact ? "ml-1 h-2.5 w-2.5" : "ml-1 h-3 w-3"}
+            />
           </Button>
         </Link>
       )}

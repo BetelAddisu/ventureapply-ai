@@ -202,7 +202,8 @@ function Index() {
             The Market Opportunity
           </h2>
           <p className="mb-8 text-center text-sm text-muted-foreground">
-            The global online recruitment market is booming — here's why automation matters now.
+            The global online recruitment market is booming — here's why
+            automation matters now.
           </p>
           <div className="grid gap-5 md:grid-cols-4">
             <div className="glass rounded-xl border-border p-5 text-center">
@@ -215,21 +216,27 @@ function Index() {
               <div className="text-3xl font-bold text-primary">25+</div>
               <div className="mt-1 text-xs text-muted-foreground">
                 Avg applications received per corporate job offer
-                <span className="mt-0.5 block text-[10px] text-muted-foreground/60">(Source: Glassdoor)</span>
+                <span className="mt-0.5 block text-[10px] text-muted-foreground/60">
+                  (Source: Glassdoor)
+                </span>
               </div>
             </div>
             <div className="glass rounded-xl border-border p-5 text-center">
               <div className="text-3xl font-bold text-primary">6hrs</div>
               <div className="mt-1 text-xs text-muted-foreground">
                 Average time spent applying per week
-                <span className="mt-0.5 block text-[10px] text-muted-foreground/60">(LinkedIn Data)</span>
+                <span className="mt-0.5 block text-[10px] text-muted-foreground/60">
+                  (LinkedIn Data)
+                </span>
               </div>
             </div>
             <div className="glass rounded-xl border-border p-5 text-center">
               <div className="text-3xl font-bold text-primary">90%</div>
               <div className="mt-1 text-xs text-muted-foreground">
                 Reduction in manual application overhead
-                <span className="mt-0.5 block text-[10px] text-muted-foreground/60">(Internal Testing)</span>
+                <span className="mt-0.5 block text-[10px] text-muted-foreground/60">
+                  (Internal Testing)
+                </span>
               </div>
             </div>
           </div>
