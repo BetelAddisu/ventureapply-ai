@@ -115,3 +115,28 @@ errors → cause 2 (the message says which).
 ### Next step (proposed, needs approval)
 Phase 1a: confirm Finding 2 against the live database, then write a short PRD for the
 job-search fix. No code changes until approved.
+
+## Phase 1 — Job search (2026-11-28)
+
+### Root cause (Verified via Vercel + Supabase, read-only)
+- Live DB is fine: `scraped_jobs` has a UNIQUE index on `url`, the `search_query` /
+  `searched_by_user_id` columns, and an UPDATE policy. (Repo migrations don't create these —
+  the live DB was changed by hand. Schema drift, to document.)
+- **Vercel env var is named `SerpAPI`; the code reads `SERPAPI_KEY`.** So SerpAPI was never
+  called and only Jobicy results appeared. Explains "only Jobicy, not relevant".
+- Production = commit `794660d` (main), deployed 2026-06-22. Vercel Hobby keeps runtime logs
+  1 hour only, so past errors can't be read.
+
+### Fix on branch `fix/serpapi-search` (not deployed)
+`src/lib/jobs.functions.ts`:
+- Log a warning when `SERPAPI_KEY` is missing; log SerpAPI's `error` field instead of
+  failing silently.
+- Remote filter also accepts "Anywhere" / "work from home" / `work_from_home` flag.
+  Hybrid looks in the description too (was: location only → nearly always empty).
+- Removed `num=20` (could not confirm it's supported; serpapi.com blocked from this sandbox).
+- Skip Jobicy (remote-only) for on-site / hybrid searches.
+Checks: build passes; no new type errors (pre-existing ones in this file unchanged).
+Not verified live yet — needs the env var renamed + a deploy.
+
+### Needed from Betel
+- Rename Vercel env var `SerpAPI` → `SERPAPI_KEY` (production + preview), then redeploy.
