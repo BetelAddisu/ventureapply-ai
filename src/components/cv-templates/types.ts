@@ -132,6 +132,9 @@ export interface CVBuilderData {
     email: string;
     phone: string;
     summary: string;
+    /** Optional (added 2026-11): city/country, links, for Europass & international CVs */
+    location?: string;
+    links?: string;
   };
   experiences: Array<{
     role: string;
@@ -145,6 +148,8 @@ export interface CVBuilderData {
     year: string;
   }>;
   skills: string;
+  /** Optional: "English (Fluent), Amharic (Native)" */
+  languages?: string;
 }
 
 /**
@@ -158,6 +163,12 @@ export function cvBuilderToResumeData(cv: CVBuilderData): ResumeData {
       email: cv.profile.email,
       phone: cv.profile.phone,
       summary: cv.profile.summary,
+      location: cv.profile.location ? { city: cv.profile.location } : undefined,
+      profiles: (cv.profile.links ?? "")
+        .split(/[\n,]+/)
+        .map((u) => u.trim())
+        .filter(Boolean)
+        .map((url) => ({ network: "", username: "", url })),
     },
     work: cv.experiences
       .filter((e) => e.role || e.company)
@@ -183,7 +194,33 @@ export function cvBuilderToResumeData(cv: CVBuilderData): ResumeData {
           .map((name) => ({ name }))
       : [],
     projects: [],
+    languages: (cv.languages ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((s) => {
+        const m = s.match(/^(.*?)\s*\((.*)\)\s*$/);
+        return m ? { language: m[1], fluency: m[2] } : { language: s };
+      }),
   };
 }
 
-export type TemplateId = "minimalist" | "creative" | "executive";
+export type TemplateId =
+  | "minimalist"
+  | "creative"
+  | "executive"
+  | "ats"
+  | "modern"
+  | "europass"
+  | "international";
+
+/** Template picker options, shared by CV Builder and Resume Vault. */
+export const TEMPLATES: { id: TemplateId; name: string; hint: string }[] = [
+  { id: "ats", name: "ATS Classic", hint: "Plain one column. Safest for application systems." },
+  { id: "minimalist", name: "Minimalist", hint: "Clean and modern, one column." },
+  { id: "modern", name: "Modern two-column", hint: "Sidebar for contact, skills and languages." },
+  { id: "executive", name: "Executive", hint: "Formal, for senior roles." },
+  { id: "creative", name: "Creative", hint: "Colour accent, for design and media." },
+  { id: "europass", name: "Europass-style", hint: "EU layout with languages. For EU applications." },
+  { id: "international", name: "International organisation", hint: "UN/AU style: languages, competencies, full dates." },
+];

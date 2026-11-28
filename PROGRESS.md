@@ -245,3 +245,26 @@ Checks: build passes; type errors unchanged (8).
    second pass only if <12 s used.
 4. Dedupe merged same-title jobs in different cities. **Fix:** key = URL, else title|company|location.
 Minor: default query "software engineer developer" → "software engineer".
+
+## Merge (2026-11-28)
+Betel tested #36 (both checks passed) and asked to merge. Merged #33 → #34 → #35 → #36 into
+`main` (retargeted each to main first). Production deploy of `2ce55e5` triggered.
+
+## M4 — CV templates (2026-11-28) — branch `feature/m4-cv-templates`
+Verified defects in the old export (code): PDF = html2canvas **screenshot** (text unreadable by
+ATS), fixed 1123 px height (**page 2+ cut off**), separate hand-written HTML per template (PDF ≠
+preview; projects/links missing). Same code copied in Resume Vault.
+Changes:
+- `cv-templates/print.ts`: export = copy the preview + app CSS into a hidden iframe → browser
+  "Save as PDF" (A4, real text, multi-page, identical to preview). Used by CV Builder + Vault.
+  ~200 lines of old HTML builders deleted.
+- Old `@media print` block in `styles.css` removed: it hid everything except `#cv-preview` and
+  made the new export print **blank** (caught by the render test below).
+- 4 new templates (`NewThemes.tsx`): ATS Classic, Modern two-column, Europass-style,
+  International organisation. Shared `TEMPLATES` list with hints for both pickers.
+- CV Builder: optional Location, Links, Languages fields (old CVs unaffected).
+Test (scratch harness: server-render each template with a 6-job CV + built CSS → Chromium
+screenshot + PDF): 7/7 render; PDFs have embedded fonts and selectable text; 1–3 pages.
+Preview image: `docs/templates-preview.png`. Old 3 templates don't show languages/location yet.
+Checks: build passes; type errors unchanged (8). Fresh-context review skipped for M4 (token
+budget); replaced by the render/PDF test above.

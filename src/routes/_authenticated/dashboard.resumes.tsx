@@ -23,7 +23,7 @@ import {
   LayoutTemplate,
 } from "lucide-react";
 import { toast } from "sonner";
-import { CVRenderer, cvBuilderToResumeData } from "@/components/cv-templates";
+import { CVRenderer, cvBuilderToResumeData, printCv, TEMPLATES } from "@/components/cv-templates";
 import type { TemplateId } from "@/components/cv-templates";
 
 export const Route = createFileRoute("/_authenticated/dashboard/resumes")({
@@ -94,66 +94,18 @@ function ResumeVault() {
     }
   };
 
-  const handleExportPDF = async (resume: any) => {
+  const handleExportPDF = (resume: any) => {
     if (!resume) {
       toast.error("No resume selected");
       return;
     }
-
-    const { jsPDF } = await import("jspdf");
-    const { default: html2canvas } = await import("html2canvas");
-
-    toast.info("Generating PDF...");
-
+    const area = document.getElementById("vault-cv-render-area");
+    if (!area) return toast.error("Open the preview first.");
     try {
-      // Build clean HTML for the selected template
-      const cvContent = resume.content || resume.raw_json_data || {};
-      const cleanHTML = buildCleanHTMLForExport(cvContent, previewTemplate);
-
-      // Create iframe for PDF generation
-      const iframe = document.createElement("iframe");
-      iframe.style.cssText = "position:absolute;left:-9999px;top:0;width:794px;height:1123px;border:none;";
-      document.body.appendChild(iframe);
-
-      const iframeDoc = iframe.contentWindow?.document;
-      if (!iframeDoc) throw new Error("Could not access iframe");
-
-      iframeDoc.open();
-      iframeDoc.write(`
-        <!DOCTYPE html>
-        <html><head><style>
-          * { margin: 0; padding: 0; box-sizing: border-box; }
-          body { width: 794px; height: 1123px; background: #fff; font-family: Arial, sans-serif; }
-        </style></head><body>${cleanHTML}</body></html>
-      `);
-      iframeDoc.close();
-
-      await new Promise(resolve => setTimeout(resolve, 300));
-
-      const canvas = await html2canvas(iframeDoc.body, {
-        scale: 2,
-        backgroundColor: "#ffffff",
-        width: 794,
-        height: 1123,
-        logging: false,
-      });
-
-      document.body.removeChild(iframe);
-
-      const imgData = canvas.toDataURL("image/png");
-      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-      const ratio = Math.min(pdfWidth / canvas.width, pdfHeight / canvas.height);
-      pdf.addImage(imgData, "PNG", 0, 0, canvas.width * ratio, canvas.height * ratio);
-
-      const filename = `${resume.title.replace(/[^a-zA-Z0-9]/g, "_")}.pdf`;
-      pdf.save(filename);
-      toast.success("PDF exported!");
-    } catch (err: any) {
-      console.error("Export error:", err);
-      toast.error(`Export failed: ${err.message}`);
+      printCv(area, String(resume.title ?? "CV").replace(/[^a-zA-Z0-9 _-]/g, ""), { footer: true });
+      toast.info('In the print window, choose "Save as PDF" as the destination.');
+    } catch (e: any) {
+      toast.error(`Export failed: ${e.message}`);
     }
   };
 
@@ -271,9 +223,11 @@ function ResumeVault() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="minimalist">Minimalist</SelectItem>
-                    <SelectItem value="creative">Creative</SelectItem>
-                    <SelectItem value="executive">Executive</SelectItem>
+                    {TEMPLATES.map((t) => (
+                      <SelectItem key={t.id} value={t.id}>
+                        {t.name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -282,7 +236,7 @@ function ResumeVault() {
           
           <div className="flex-1 overflow-y-auto bg-gray-100 p-4 rounded-lg">
             {selectedResume && (
-              <div className="bg-white shadow-lg mx-auto" style={{ maxWidth: "794px" }}>
+              <div id="vault-cv-render-area" className="bg-white shadow-lg mx-auto p-8" style={{ maxWidth: "794px" }}>
                 <CVRenderer
                   templateId={previewTemplate}
                   resumeData={cvBuilderToResumeData(selectedResume.content)}
@@ -309,115 +263,3 @@ function ResumeVault() {
 }
 
 // Simplified HTML generator for export (matching cv-builder.tsx patterns)
-function buildCleanHTMLForExport(cv: any, templateId: TemplateId): string {
-  const data = cvBuilderToResumeData(cv || {});
-  const { basics, work, education, skills } = data;
-  const name = basics?.name || "Your Name";
-  const label = basics?.label || "";
-  const email = basics?.email || "";
-  const phone = basics?.phone || "";
-  const summary = basics?.summary || "";
-
-  if (templateId === "executive") {
-    return buildExecutiveHTML({ name, label, email, phone, summary, work: work || [], education: education || [], skills: skills || [] });
-  } else if (templateId === "creative") {
-    return buildCreativeHTML({ name, label, email, phone, summary, work: work || [], education: education || [], skills: skills || [] });
-  }
-  return buildMinimalistHTML({ name, label, email, phone, summary, work: work || [], education: education || [], skills: skills || [] });
-}
-
-function buildMinimalistHTML({ name, label, email, phone, summary, work, education, skills }: any) {
-  const workHTML = work.map((job: any) => `
-    <div style="margin-bottom: 16px;">
-      <div style="display: flex; justify-content: space-between;">
-        <strong>${job.position || job.name || ""}</strong>
-        <span style="color: #666; font-size: 12px;">${job.startDate || ""}${job.endDate ? " – " + job.endDate : ""}</span>
-      </div>
-      <div style="color: #666; font-size: 13px;">${job.company || ""}</div>
-      ${job.highlights?.map((h: string) => `<li style="margin-left: 16px; color: #333; font-size: 13px;">${h}</li>`).join("") || ""}
-    </div>
-  `).join("");
-
-  const eduHTML = education.map((edu: any) => `
-    <div style="margin-bottom: 12px;">
-      <strong>${edu.studyType || ""}${edu.area ? " in " + edu.area : ""}</strong>
-      <div style="color: #666; font-size: 13px;">${edu.institution || ""} - ${edu.endDate || ""}</div>
-    </div>
-  `).join("");
-
-  const skillsHTML = skills.map((s: any) => `
-    <span style="display: inline-block; padding: 2px 8px; background: #f0f0f0; color: #333; font-size: 12px; border-radius: 4px; margin: 2px;">
-      ${typeof s === "string" ? s : s.name || ""}
-    </span>
-  `).join("");
-
-  return `
-    <div style="font-family: Arial, sans-serif; font-size: 14px; color: #111; background: #fff; padding: 20px;">
-      <header style="border-bottom: 2px solid #111; padding-bottom: 16px; margin-bottom: 20px;">
-        <h1 style="font-size: 28px; font-weight: bold; margin: 0;">${name}</h1>
-        ${label ? `<p style="font-size: 16px; color: #444; margin: 4px 0;">${label}</p>` : ""}
-        <div style="font-size: 13px; color: #555; margin-top: 8px;">${email}${phone ? " • " + phone : ""}</div>
-      </header>
-      ${summary ? `<section style="margin-bottom: 20px;"><h2 style="font-size: 11px; text-transform: uppercase; color: #666; border-bottom: 1px solid #ddd; padding-bottom: 4px;">Summary</h2><p style="color: #333; font-size: 13px; line-height: 1.5;">${summary}</p></section>` : ""}
-      ${workHTML ? `<section style="margin-bottom: 20px;"><h2 style="font-size: 11px; text-transform: uppercase; color: #666; border-bottom: 1px solid #ddd; padding-bottom: 4px;">Experience</h2>${workHTML}</section>` : ""}
-      ${eduHTML ? `<section style="margin-bottom: 20px;"><h2 style="font-size: 11px; text-transform: uppercase; color: #666; border-bottom: 1px solid #ddd; padding-bottom: 4px;">Education</h2>${eduHTML}</section>` : ""}
-      ${skillsHTML ? `<section><h2 style="font-size: 11px; text-transform: uppercase; color: #666; border-bottom: 1px solid #ddd; padding-bottom: 4px;">Skills</h2><div style="margin-top: 8px;">${skillsHTML}</div></section>` : ""}
-    </div>
-  `;
-}
-
-function buildCreativeHTML({ name, label, email, phone, summary, work, education, skills }: any) {
-  const workHTML = work.map((job: any) => `
-    <div style="margin-bottom: 16px;">
-      <strong>${job.position || job.name || ""}</strong> at ${job.company || ""}
-      <div style="color: #666; font-size: 12px;">${job.startDate || ""} - ${job.endDate || ""}</div>
-      ${job.highlights?.map((h: string) => `<div style="font-size: 12px; padding-left: 12px;">• ${h}</div>`).join("") || ""}
-    </div>
-  `).join("");
-
-  return `
-    <div style="display: flex; font-family: Arial, sans-serif; background: #fff;">
-      <aside style="width: 200px; background: #1e293b; color: #fff; padding: 24px;">
-        <h1 style="font-size: 20px; font-weight: bold;">${name}</h1>
-        ${label ? `<p style="font-size: 11px; color: #94a3b8;">${label}</p>` : ""}
-        <div style="margin-top: 20px; font-size: 11px;">
-          <div>${email}</div>
-          <div>${phone}</div>
-        </div>
-        ${skills?.length ? `<div style="margin-top: 20px;"><h3 style="font-size: 10px; text-transform: uppercase; color: #64748b; border-bottom: 1px solid #334155; padding-bottom: 4px;">Skills</h3><div style="margin-top: 8px; font-size: 11px;">${skills.map((s: any) => `<div>${typeof s === "string" ? s : s.name || ""}</div>`).join("")}</div></div>` : ""}
-      </aside>
-      <main style="flex: 1; padding: 24px;">
-        ${summary ? `<section style="margin-bottom: 20px;"><h2 style="font-size: 10px; text-transform: uppercase; color: #666; border-bottom: 2px solid #d97706; padding-bottom: 4px; display: inline-block;">Profile</h2><p style="color: #333; font-size: 12px;">${summary}</p></section>` : ""}
-        ${workHTML ? `<section><h2 style="font-size: 10px; text-transform: uppercase; color: #666; border-bottom: 2px solid #d97706; padding-bottom: 4px; display: inline-block;">Experience</h2>${workHTML}</section>` : ""}
-      </main>
-    </div>
-  `;
-}
-
-function buildExecutiveHTML({ name, label, email, phone, summary, work, education, skills }: any) {
-  const workHTML = work.map((job: any) => `
-    <div style="margin-bottom: 16px;">
-      <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #e5e5e5; padding-bottom: 6px; margin-bottom: 6px;">
-        <div><strong>${job.position || job.name || ""}</strong> - ${job.company || ""}</div>
-        <span style="color: #666; font-size: 12px;">${job.startDate || ""} - ${job.endDate || ""}</span>
-      </div>
-      ${job.highlights?.map((h: string) => `<li style="font-size: 12px; margin-left: 20px; color: #333;">${h}</li>`).join("") || ""}
-    </div>
-  `).join("");
-
-  return `
-    <div style="font-family: Georgia, serif; font-size: 14px; color: #222; background: #fff; padding: 30px;">
-      <header style="text-align: center; border-bottom: 2px solid #111; padding-bottom: 20px; margin-bottom: 24px;">
-        <h1 style="font-size: 32px; font-weight: bold; letter-spacing: 2px; margin: 0;">${name}</h1>
-        ${label ? `<p style="font-size: 16px; color: #555; font-style: italic; margin: 8px 0;">${label}</p>` : ""}
-        <div style="color: #555; font-size: 12px; margin-top: 12px;">${email}${phone ? " | " + phone : ""}</div>
-      </header>
-      ${summary ? `<section style="text-align: center; margin-bottom: 24px;"><p style="color: #444; max-width: 600px; margin: 0 auto; line-height: 1.6; font-size: 13px;">${summary}</p></section>` : ""}
-      ${workHTML ? `<section style="margin-bottom: 24px;"><h2 style="font-size: 14px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid #111; padding-bottom: 4px; margin-bottom: 16px;">Professional Experience</h2>${workHTML}</section>` : ""}
-      <div style="display: flex; gap: 30px;">
-        ${education?.length ? `<section style="flex: 1;"><h2 style="font-size: 14px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid #111; padding-bottom: 4px; margin-bottom: 12px;">Education</h2>${education.map((e: any) => `<div style="margin-bottom: 8px;"><strong>${e.studyType || ""}</strong><div style="color: #666; font-size: 12px; font-style: italic;">${e.institution || ""}</div></div>`).join("")}</section>` : ""}
-        ${skills?.length ? `<section style="flex: 1;"><h2 style="font-size: 14px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid #111; padding-bottom: 4px; margin-bottom: 12px;">Core Competencies</h2>${skills.map((s: any) => `<div style="font-size: 12px; margin-bottom: 4px;"><strong>${typeof s === "string" ? s : s.name || ""}</strong></div>`).join("")}</section>` : ""}
-      </div>
-    </div>
-  `;
-}
