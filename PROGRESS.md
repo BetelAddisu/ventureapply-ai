@@ -311,3 +311,47 @@ Changes:
 Test: render harness with 3 extra sections → all 7 PDFs contain them (2–3 pages).
 Checks: build passes; type errors 3 (unchanged).
 Not verified: the sign-up flow end to end (needs a new account on the preview).
+
+## M5b — Extension v0.1 (2026-11-28) — branch `feature/m5b-extension`
+Inspira (UN Careers) under maintenance → Betel: start with UNDP. Uploaded UNDP application page 1.
+- **Finding:** UNDP uses **Oracle Recruiting Cloud** (estm.fa.em2.oraclecloud.com, CandidateExperience)
+  → reusable adapter. Map in `docs/forms/oracle-recruiting-undp.md`.
+- Profile fields added: middle name, title, marital status (sensitive), address line 2, region.
+- `extension/` (MV3): popup (sign in with VentureApply account via public key + RLS; Fill this page;
+  Needs-you answers saved to `saved_answers`; "I submitted" → job_applications status submitted),
+  content script (label-based matcher, Oracle pill Yes/No buttons, never submits/ticks/signs).
+  Build: `npm run build:extension` → `extension/dist`. README with Brave install steps.
+- **Test on Betel's saved UNDP page (offline, Playwright):** 21 fields filled (name, title, middle,
+  phone, DOB, country, address, UN index "N/A", years, education, memberships, publications,
+  nationality, summary); saved answer "No" applied to the disciplinary Yes/No pill.
+  Test caught and fixed: **conflict-of-interest questions were being filled with memberships**
+  (label contained "membership") → legal questions now only from the applicant's saved answer
+  to that exact question; phone went into country-code picker; whitespace summary skipped.
+- Not verified: popup in a real browser (headless extension loading failed 3 times → stopped);
+  Oracle comboboxes accepting typed values (flagged "Check"); live (non-saved) Oracle page.
+
+### M5b round 2 — Betel's live UNDP test → fixes A, B, D (2026-11-28)
+Betel (live UNDP, Brave): sign-in and fill work, but **5 of 45** filled. Phone: full "+251…" typed
+into the number box while the code picker stayed "+263" → "Enter a valid number". Country stayed
+"Zimbabwe" (job country) while City = Addis Ababa. Her profile had only 8 fields.
+- **A. Inference (no AI)** `extension/src/infer.ts`: country from city / "City, Country" / phone
+  code; phone split into code + local number; years of experience from CV periods (overlaps
+  merged); highest education from CV degrees; names/contact from CV; city↔country conflict check.
+- **B. Dropdowns**: `pickOption()` opens ARIA/Oracle comboboxes, types, clicks the best option,
+  confirms; preselected country that disagrees with the profile is replaced; phone code picker
+  gets "+251", number box gets the local number. Fill is now async.
+- **D. Missing from your profile**: report lists the profile fields a form needed but the profile
+  lacked; popup lets the user add them and saves to `applicant_profiles`; plus "Worked out for
+  you" notes and "Check your details" conflicts.
+Tests: mock UNDP-style form (code +263, country Zimbabwe preselected) → Ethiopia (+251), 941147708,
+Ethiopia, Bachelor's Degree picked. Saved UNDP page (static, dropdowns can't open) → 5 filled +
+exact "Check: choose …" items + correct missing list.
+Not verified: Oracle's live dropdown markup (needs Betel's live test). Next: C (AI suggestions).
+- **C. AI suggestions**: new API route `POST /api/extension/suggest` (src/routes/api.extension.suggest.ts):
+  Bearer = extension's Supabase token (verified with Supabase), reads the user's latest CV, drops
+  legal/sensitive questions server-side too, ONE AI call (existing Gemini→Groq→OpenRouter) → JSON
+  [{answer, reason}]; "Not sure" when the CV doesn't show it. Popup: "Suggest answers with AI" fills
+  the answer boxes with reasons; user reviews and saves; nothing filled silently. Manifest v0.2.0
+  adds host permission for ventureapply-ai.vercel.app.
+  Local check of the built server: OPTIONS 204 + CORS; no token → 401; bad token → 401.
+  Needs merge to production before the AI button works (extension calls the live URL).

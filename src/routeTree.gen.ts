@@ -24,6 +24,7 @@ import { Route as AuthenticatedDashboardMatchesRouteImport } from './routes/_aut
 import { Route as AuthenticatedDashboardResumesRouteImport } from './routes/_authenticated/dashboard.resumes'
 import { Route as AuthenticatedDashboardSettingsRouteImport } from './routes/_authenticated/dashboard.settings'
 import { Route as AuthenticatedDashboardTailorRouteImport } from './routes/_authenticated/dashboard.tailor'
+import { Route as ApiExtensionSuggestRouteImport } from './routes/api.extension.suggest'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -108,6 +109,11 @@ const AuthenticatedDashboardTailorRoute =
     path: '/tailor',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const ApiExtensionSuggestRoute = ApiExtensionSuggestRouteImport.update({
+  id: '/api/extension/suggest',
+  path: '/api/extension/suggest',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -123,6 +129,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/resumes': typeof AuthenticatedDashboardResumesRoute
   '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/dashboard/tailor': typeof AuthenticatedDashboardTailorRoute
+  '/api/extension/suggest': typeof ApiExtensionSuggestRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
 }
 export interface FileRoutesByTo {
@@ -138,6 +145,7 @@ export interface FileRoutesByTo {
   '/dashboard/resumes': typeof AuthenticatedDashboardResumesRoute
   '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/dashboard/tailor': typeof AuthenticatedDashboardTailorRoute
+  '/api/extension/suggest': typeof ApiExtensionSuggestRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
 }
 export interface FileRoutesById {
@@ -156,6 +164,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/resumes': typeof AuthenticatedDashboardResumesRoute
   '/_authenticated/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/_authenticated/dashboard/tailor': typeof AuthenticatedDashboardTailorRoute
+  '/api/extension/suggest': typeof ApiExtensionSuggestRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
 }
 export interface FileRouteTypes {
@@ -174,6 +183,7 @@ export interface FileRouteTypes {
     | '/dashboard/resumes'
     | '/dashboard/settings'
     | '/dashboard/tailor'
+    | '/api/extension/suggest'
     | '/dashboard/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -189,6 +199,7 @@ export interface FileRouteTypes {
     | '/dashboard/resumes'
     | '/dashboard/settings'
     | '/dashboard/tailor'
+    | '/api/extension/suggest'
     | '/dashboard'
   id:
     | '__root__'
@@ -206,6 +217,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/resumes'
     | '/_authenticated/dashboard/settings'
     | '/_authenticated/dashboard/tailor'
+    | '/api/extension/suggest'
     | '/_authenticated/dashboard/'
   fileRoutesById: FileRoutesById
 }
@@ -214,6 +226,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   PricingRoute: typeof PricingRoute
+  ApiExtensionSuggestRoute: typeof ApiExtensionSuggestRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -323,6 +336,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardTailorRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/api/extension/suggest': {
+      id: '/api/extension/suggest'
+      path: '/api/extension/suggest'
+      fullPath: '/api/extension/suggest'
+      preLoaderRoute: typeof ApiExtensionSuggestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -374,6 +394,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   PricingRoute: PricingRoute,
+  ApiExtensionSuggestRoute: ApiExtensionSuggestRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
