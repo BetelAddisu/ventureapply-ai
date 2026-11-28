@@ -236,3 +236,12 @@ Changes: `src/lib/job-sources.ts` (new); `fetchJobs` gathers UN → ReliefWeb �
 Jobicy, dedupes, logs per-source counts; `source` filter (all / intl / companies / general) in
 UI and cache key; readable "via …" labels.
 Checks: build passes; type errors unchanged (8).
+### M3 review (fresh-context agent, 1 round) → fixed
+1+2. Country filter was a literal substring → "United States" dropped "San Francisco, CA",
+   "United Kingdom" dropped "London"; UN station regex was case-sensitive. **Fix:**
+   `locationInCountry()` with names, abbreviations, main cities, US state codes; used by all sources.
+   Live check: UN "officer"+US → 25 (New York); boards "engineer"+US → 40; 1.9 s.
+3. Worst-case time ~65 s. **Fix:** UN 9 s, ReliefWeb 7 s, retry ≤5 s, SerpAPI 18 s, CV fallback
+   second pass only if <12 s used.
+4. Dedupe merged same-title jobs in different cities. **Fix:** key = URL, else title|company|location.
+Minor: default query "software engineer developer" → "software engineer".

@@ -26,8 +26,8 @@ async function getText(url: string, ms = 12_000, retry = true): Promise<string |
     });
     // ReliefWeb occasionally answers 406/429 to back-to-back requests: retry once.
     if ((res.status === 406 || res.status === 429) && retry) {
-      await new Promise((r) => setTimeout(r, 2000));
-      return getText(url, ms, false);
+      await new Promise((r) => setTimeout(r, 1500));
+      return getText(url, Math.min(ms, 5_000), false);
     }
     if (!res.ok) {
       console.error(`[sources] ${url} → HTTP ${res.status}`);
@@ -63,6 +63,41 @@ function matchesQuery(text: string, query: string) {
     .every((w) => t.includes(w));
 }
 
+// Location text rarely names the country ("San Francisco, CA", "London"), so match
+// a country by its common names and main cities. Keys are lower-case country names.
+const COUNTRY_ALIASES: Record<string, string[]> = {
+  "united states": ["united states", "usa", "u.s.", " us", "us-", "us ", "san francisco", "new york", "seattle", "austin", "boston", "chicago", "los angeles", "denver", "washington", "atlanta", "miami", "remote - us", "remote, us"],
+  "united kingdom": ["united kingdom", " uk", "uk ", "u.k.", "england", "london", "manchester", "edinburgh", "scotland"],
+  germany: ["germany", "deutschland", "berlin", "munich", "hamburg", "frankfurt", "bonn"],
+  netherlands: ["netherlands", "amsterdam", "the hague", "rotterdam"],
+  france: ["france", "paris", "lyon"],
+  ireland: ["ireland", "dublin"],
+  spain: ["spain", "madrid", "barcelona"],
+  sweden: ["sweden", "stockholm"],
+  switzerland: ["switzerland", "zurich", "geneva", "lausanne"],
+  canada: ["canada", "toronto", "vancouver", "montreal", "ottawa"],
+  australia: ["australia", "sydney", "melbourne"],
+  india: ["india", "bangalore", "bengaluru", "mumbai", "delhi", "hyderabad", "pune"],
+  "united arab emirates": ["united arab emirates", "uae", "dubai", "abu dhabi"],
+  "south africa": ["south africa", "cape town", "johannesburg", "pretoria"],
+  kenya: ["kenya", "nairobi"],
+  nigeria: ["nigeria", "lagos", "abuja"],
+  ethiopia: ["ethiopia", "addis ababa"],
+  rwanda: ["rwanda", "kigali"],
+  egypt: ["egypt", "cairo"],
+  ghana: ["ghana", "accra"],
+  uganda: ["uganda", "kampala", "entebbe"],
+};
+
+/** True when the location text points to the country (names, abbreviations, main cities, US state codes). */
+export function locationInCountry(loc: string, country: string) {
+  const l = ` ${loc.toLowerCase()} `;
+  const c = country.toLowerCase();
+  if (l.includes(c)) return true;
+  if (c === "united states" && /,\s*[A-Z]{2}\b/.test(loc)) return true; // "Austin, TX"
+  return (COUNTRY_ALIASES[c] ?? []).some((a) => l.includes(a));
+}
+
 const looksRemote = (s: string) => /\b(remote|home[- ]based|anywhere|work from home)\b/i.test(s);
 
 function workTypeOk(workType: WorkType, locationText: string) {
@@ -75,7 +110,7 @@ function workTypeOk(workType: WorkType, locationText: string) {
 
 export async function searchReliefWeb(query: string, country?: string, workType: WorkType = "any") {
   const q = country ? `${query} ${country}` : query;
-  const xml = await getText(`https://reliefweb.int/jobs/rss.xml?search=${encodeURIComponent(q)}`);
+  const xml = await getText(`https://reliefweb.int/jobs/rss.xml?search=${encodeURIComponent(q)}`, 7_000);
   if (!xml) return [];
   const jobs: NormalizedJob[] = [];
   for (const item of tag(xml, "item")) {
@@ -86,7 +121,7 @@ export async function searchReliefWeb(query: string, country?: string, workType:
     const org = cats[1] ?? "ReliefWeb";
     const desc = stripTags(tag(item, "description")[0] ?? "");
     if (!title || !link) continue;
-    if (country && jobCountry && !jobCountry.toLowerCase().includes(country.toLowerCase())) continue;
+    if (country && jobCountry && !locationInCountry(jobCountry, country)) continue;
     if (!workTypeOk(workType, `${jobCountry ?? ""} ${desc.slice(0, 400)}`)) continue;
     jobs.push({
       job_title: title.slice(0, 255),
@@ -119,7 +154,7 @@ const DUTY_STATIONS: Record<string, string> = {
 const titleCase = (s: string) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 
 export async function searchUnCareers(query: string, country?: string, workType: WorkType = "any") {
-  const xml = await getText("https://careers.un.org/jobfeed", 15_000);
+  const xml = await getText("https://careers.un.org/jobfeed", 9_000);
   if (!xml) return [];
   const jobs: NormalizedJob[] = [];
   for (const item of tag(xml, "item")) {
@@ -127,11 +162,11 @@ export async function searchUnCareers(query: string, country?: string, workType:
     const link = tag(item, "link")[0];
     const desc = stripTags(tag(item, "description")[0] ?? "");
     if (!title || !link || !matchesQuery(`${title} ${desc}`, query)) continue;
-    const station = desc.match(/Duty Station\s*:\s*([A-Z ,.'-]+?)\s+Staffing/)?.[1]?.trim() ?? "";
+    const station = desc.match(/Duty Station\s*:\s*([A-Za-z ,.'-]+?)\s+Staffing/i)?.[1]?.trim() ?? "";
     const office = desc.match(/Department\/Office\s*:\s*(.+?)\s+Duty Station/)?.[1]?.trim() ?? "United Nations";
     const deadline = desc.match(/Deadline\s*:\s*([0-9/]+)/)?.[1];
     const stationCountry = DUTY_STATIONS[station.toUpperCase()];
-    if (country && stationCountry !== country) continue;
+    if (country && !locationInCountry(`${station} ${stationCountry ?? ""}`, country)) continue;
     if (!workTypeOk(workType, `${station} ${desc.slice(0, 400)}`)) continue;
     const loc = station ? `${titleCase(station)}${stationCountry ? `, ${stationCountry}` : ""}` : null;
     const niceTitle = title === title.toUpperCase() ? titleCase(title) : title;
@@ -162,8 +197,7 @@ function boardLocationOk(loc: string, remote: boolean, country?: string, workTyp
   if (workType === "remote" && !remote) return false;
   if (workType === "onsite" && remote) return false;
   if (!country) return true;
-  const l = loc.toLowerCase();
-  return l.includes(country.toLowerCase()) || (remote && /\b(anywhere|worldwide|global)\b/.test(l));
+  return locationInCountry(loc, country) || (remote && /\b(anywhere|worldwide|global)\b/i.test(loc));
 }
 
 export async function searchCompanyBoards(query: string, country?: string, workType: WorkType = "any") {

@@ -44,7 +44,7 @@ async function searchSerpApiJobs(
   let res: Response;
   try {
     res = await fetch(`https://serpapi.com/search.json?${params.toString()}`, {
-      signal: AbortSignal.timeout(25_000),
+      signal: AbortSignal.timeout(18_000),
     });
   } catch (e: any) {
     console.error("[fetchJobs] SerpAPI request failed:", e.message);
@@ -201,7 +201,7 @@ export const fetchJobs = createServerFn({ method: "POST" })
           query = cvRow.raw_json_data.profile.title;
         } else {
           // Ultimate fallback: generic software jobs
-          query = "software engineer developer";
+          query = "software engineer";
         }
       }
     }
@@ -246,9 +246,10 @@ export const fetchJobs = createServerFn({ method: "POST" })
       const seen = new Set<string>();
       const out: NormalizedJob[] = [];
       for (const job of lists.flat()) {
-        const keys = [job.url?.toLowerCase(), `${job.job_title}|${job.company}`.toLowerCase()].filter(Boolean) as string[];
-        if (keys.some((k) => seen.has(k))) continue;
-        keys.forEach((k) => seen.add(k));
+        // Same title at the same company in another city is a different opening.
+        const key = (job.url ?? `${job.job_title}|${job.company}|${job.location ?? ""}`).toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
         out.push(job);
       }
       console.log(
@@ -257,10 +258,12 @@ export const fetchJobs = createServerFn({ method: "POST" })
       return out;
     };
 
+    const startedAt = Date.now();
     let jobs = await gatherJobs(query);
 
-    // Nothing found for a typed keyword: try the CV's job title once.
-    if (jobs.length === 0 && !usedCvFallback) {
+    // Nothing found for a typed keyword: try the CV's job title once, but only if
+    // there is time left (keeps the request well under the platform time limit).
+    if (jobs.length === 0 && !usedCvFallback && Date.now() - startedAt < 12_000) {
       try {
         const profile = await extractSearchProfileFromCV({ data: { cv_id: data.cv_id } });
         if (profile?.primary_title) {
