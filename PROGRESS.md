@@ -268,3 +268,10 @@ screenshot + PDF): 7/7 render; PDFs have embedded fonts and selectable text; 1�
 Preview image: `docs/templates-preview.png`. Old 3 templates don't show languages/location yet.
 Checks: build passes; type errors unchanged (8). Fresh-context review skipped for M4 (token
 budget); replaced by the render/PDF test above.
+
+## M4 merged (2026-11-28)
+Betel tested #37 on the preview (Amharic language, Save as PDF): passed. Merged → `b4d6c75`.
+
+## M5 — Assisted apply: plan
+`docs/prd/02-assisted-apply.md` drafted (browser extension, applicant profile, ask-and-remember,
+never auto-submit). Awaiting Betel's approval incl. two new tables.

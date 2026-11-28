@@ -16,4 +16,4 @@ Rules:
 - Live DB has schema not in repo migrations — check Supabase before schema changes.
 - Local Node fetch needs `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt` in this sandbox.
 - ReliefWeb RSS has bot protection: keep requests rare (24 h cache), never loop.
-Current status: PRs #33→#34→#35 open; M3 (free sources) on feature/m3-free-sources. Assisted apply = browser extension (approved).
+Current status: M1–M4 merged and live. PRD 02 (assisted apply, browser extension) awaiting approval.
