@@ -23,4 +23,5 @@ export type {
   TemplateId,
 } from "./types";
 
-export { cvBuilderToResumeData } from "./types";
+export { cvBuilderToResumeData, TEMPLATES } from "./types";
+export { printCv } from "./print";
