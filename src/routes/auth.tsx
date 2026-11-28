@@ -66,12 +66,12 @@ function AuthPage() {
     <div className="grid min-h-screen lg:grid-cols-2">
       {/* Left brand panel */}
       <div className="relative hidden overflow-hidden lg:block">
-        <div className="absolute inset-0 bg-gradient-to-br from-[oklch(0.22_0.10_280)] via-[oklch(0.18_0.08_265)] to-[oklch(0.20_0.12_195)]" />
+        <div className="absolute inset-0 bg-background" />
         <div className="absolute -left-20 top-20 h-72 w-72 rounded-full bg-primary/30 blur-3xl" />
-        <div className="absolute bottom-10 right-0 h-80 w-80 rounded-full bg-[oklch(0.70_0.20_295)]/30 blur-3xl" />
+        <div className="absolute bottom-10 right-0 h-80 w-80 rounded-full bg-[var(--primary)]/30 blur-3xl" />
         <div className="relative z-10 flex h-full flex-col justify-between p-12">
           <Link to="/" className="flex items-center gap-2">
-            <div className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br from-primary to-[oklch(0.70_0.20_295)]">
+            <div className="grid h-9 w-9 place-items-center rounded-lg bg-primary">
               <Zap className="h-5 w-5 text-primary-foreground" />
             </div>
             <span className="text-lg font-semibold">VentureApply</span>
@@ -112,7 +112,7 @@ function AuthPage() {
                 <Field id="si-pass" label="Password" icon={<Lock className="h-4 w-4" />}>
                   <Input id="si-pass" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="••••••••" />
                 </Field>
-                <Button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground border-0">
+                <Button type="submit" disabled={loading} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground border-0">
                   {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Sign in"}
                 </Button>
                 <div className="relative my-2 flex items-center"><span className="flex-1 border-t border-border" /><span className="px-3 text-xs text-muted-foreground">or</span><span className="flex-1 border-t border-border" /></div>
@@ -133,7 +133,7 @@ function AuthPage() {
                 <Field id="su-pass" label="Password" icon={<Lock className="h-4 w-4" />}>
                   <Input id="su-pass" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
                 </Field>
-                <Button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground border-0">
+                <Button type="submit" disabled={loading} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground border-0">
                   {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Create account"}
                 </Button>
               </form>

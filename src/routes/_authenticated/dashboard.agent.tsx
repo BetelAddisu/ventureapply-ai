@@ -1,353 +1,158 @@
-// src/routes/_authenticated/dashboard.agent.tsx
-import { createFileRoute, useRouter } from "@tanstack/react-router";
-import {
-  queryOptions,
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { queryOptions, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { toast } from "sonner";
+import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Sparkles,
-  Loader2,
-  Briefcase,
-  Building2,
-  MapPin,
-  DollarSign,
-  Clock,
-  ExternalLink,
-  RefreshCw,
-} from "lucide-react";
-import { useState, useCallback, useEffect } from "react";
-import { matchJobsToCV } from "@/lib/match.functions";
-import { fetchJobs } from "@/lib/jobs.functions";
-import { supabase } from "@/integrations/supabase/client";
+import { Building2, CheckCircle2, ExternalLink, Inbox, Search, Wand2, XCircle } from "lucide-react";
+import { toast } from "sonner";
+import { listMyApplications, setApplicationStatus, type Application } from "@/lib/job-lists.functions";
+import { ApplicationStatus, EmptyState, relTime } from "@/components/jobs/shared";
 
-// ─── Types ─────────────────────────────────────────────────────────────────
-
-type CVOption = { id: string; title: string };
-
-type ScrapedJob = {
-  id: string;
-  job_title: string;
-  company: string;
-  job_description: string | null;
-  salary_range: string | null;
-  location: string | null;
-  url: string | null;
-  source: string | null;
-  created_at: string;
-};
-
-// ─── Queries ────────────────────────────────────────────────────────────────
-
-const cvsQO = queryOptions({
-  queryKey: ["cvs", "list"],
-  queryFn: async (): Promise<CVOption[]> => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return [];
-    const { data, error } = await supabase
-      .from("cvs")
-      .select("id, title")
-      .eq("user_id", user.id)
-      .order("updated_at", { ascending: false });
-    if (error) {
-      console.error("[cvsQO] Failed to fetch CVs:", error.message);
-      return [];
-    }
-    return (data ?? []).map((c) => ({ id: c.id, title: c.title }));
-  },
-});
-
-const scrapedJobsQO = queryOptions({
-  queryKey: ["scraped-jobs"],
-  queryFn: async (): Promise<ScrapedJob[]> => {
-    const { data, error } = await supabase
-      .from("scraped_jobs")
-      .select("id, job_title, company, job_description, salary_range, location, url, source, created_at")
-      .order("created_at", { ascending: false })
-      .limit(100);
-    if (error) {
-      console.error("[scrapedJobsQO] Failed to fetch jobs:", error.message);
-      return [];
-    }
-    return data ?? [];
-  },
-});
-
-// ─── Route ────────────────────────────────────────────────────────────────
+// Route path kept as /dashboard/agent so existing links keep working.
+const appsQO = queryOptions({ queryKey: ["my-applications"], queryFn: () => listMyApplications() });
 
 export const Route = createFileRoute("/_authenticated/dashboard/agent")({
-  loader: ({ context }) => {
-    context.queryClient.ensureQueryData(cvsQO);
-    context.queryClient.ensureQueryData(scrapedJobsQO);
-  },
-  component: Jobs,
+  loader: ({ context }) => context.queryClient.ensureQueryData(appsQO),
+  errorComponent: ({ error }) => (
+    <div className="p-8 text-center text-sm text-muted-foreground">{(error as Error).message}</div>
+  ),
+  component: Applications,
 });
 
-// ─── ScanJobsPanel (existing component) ──────────────────────────────────
+const FILTERS = [
+  { key: "all", label: "All" },
+  { key: "queued", label: "Saved" },
+  { key: "submitted", label: "Applied" },
+  { key: "failed", label: "Not moving forward" },
+] as const;
 
-function ScanJobsPanel({ onSuccess }: { onSuccess: () => void }) {
-  const [scanning, setScanning] = useState(false);
-  // Pass fetchJobs directly to useServerFn for proper hash registration
-  const scanJobsFn = useServerFn(fetchJobs);
-
-  const handleScan = useCallback(async () => {
-    setScanning(true);
-    try {
-      const result = await scanJobsFn({ data: {} });
-      toast.success(result.message || "Scan completed!");
-      onSuccess();
-    } catch (e: any) {
-      toast.error(e.message || "Scan failed.");
-    } finally {
-      setScanning(false);
-    }
-  }, [onSuccess, scanJobsFn]);
-
+function Row({ a, onStatus }: { a: Application; onStatus: (s: "queued" | "submitted" | "failed") => void }) {
   return (
-    <Card className="glass border-border p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-sm font-semibold">Scan Jobs for Me</h2>
-          <p className="text-xs text-muted-foreground">
-            Find fresh job postings matching your profile.
-          </p>
+    <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center">
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="truncate text-sm font-medium">{a.title}</p>
+          <ApplicationStatus status={a.status} />
         </div>
-        <Button
-          onClick={handleScan}
-          disabled={scanning}
-          className="bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground border-0"
-        >
-          {scanning ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Scanning…
-            </>
-          ) : (
-            <>
-              <RefreshCw className="mr-2 h-4 w-4" /> Scan Jobs
-            </>
-          )}
-        </Button>
+        <div className="mt-1 flex flex-wrap gap-x-4 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1">
+            <Building2 className="h-3.5 w-3.5" /> {a.company}
+          </span>
+          <span>
+            {a.status === "submitted" && a.applied_at ? `Applied ${relTime(a.applied_at)}` : `Saved ${relTime(a.created_at)}`}
+          </span>
+        </div>
       </div>
-    </Card>
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        {a.url && (
+          <Button size="sm" variant="outline" asChild>
+            <a href={a.url} target="_blank" rel="noopener noreferrer">
+              <ExternalLink className="mr-1.5 h-3.5 w-3.5" /> Open posting
+            </a>
+          </Button>
+        )}
+        {a.status !== "submitted" ? (
+          <Button size="sm" onClick={() => onStatus("submitted")}>
+            <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" /> Mark applied
+          </Button>
+        ) : (
+          <Button size="sm" variant="ghost" onClick={() => onStatus("failed")}>
+            <XCircle className="mr-1.5 h-3.5 w-3.5" /> Not moving forward
+          </Button>
+        )}
+      </div>
+    </div>
   );
 }
 
-// ─── MatchPanel (NEW) ────────────────────────────────────────────────────
+function Applications() {
+  const queryClient = useQueryClient();
+  const { data: apps } = useSuspenseQuery(appsQO);
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("all");
+  const statusFn = useServerFn(setApplicationStatus);
 
-function MatchPanel({
-  cvs,
-  onSuccess,
-}: {
-  cvs: CVOption[];
-  onSuccess: () => void;
-}) {
-  const [cvId, setCvId] = useState(cvs[0]?.id ?? "");
-  const [matching, setMatching] = useState(false);
-  const matchFn = useServerFn(matchJobsToCV);
+  const counts = useMemo(() => {
+    const c: Record<string, number> = { all: apps.length };
+    for (const a of apps) c[a.status] = (c[a.status] ?? 0) + 1;
+    return c;
+  }, [apps]);
+  const shown = filter === "all" ? apps : apps.filter((a) => a.status === filter);
 
-  const handleMatch = async () => {
-    if (!cvId) {
-      toast.error(
-        "Select a CV first — build one in the CV Builder if you haven't."
-      );
-      return;
-    }
-    setMatching(true);
+  const setStatus = async (id: string, status: "queued" | "submitted" | "failed") => {
     try {
-      const result = await matchFn({ data: { cv_id: cvId } });
-      if (result.scored > 0) {
-        toast.success(result.message);
-        onSuccess();
-      } else {
-        toast.info(result.message);
-      }
+      await statusFn({ data: { id, status } });
+      queryClient.invalidateQueries({ queryKey: ["my-applications"] });
     } catch (e: any) {
-      toast.error(e.message ?? "Matching failed — please try again.");
-    } finally {
-      setMatching(false);
+      toast.error(e.message ?? "Could not update");
     }
   };
 
-  if (cvs.length === 0) {
-    return (
-      <Card className="glass border-border p-5">
-        <p className="text-sm text-muted-foreground">
-          Build a CV in the{" "}
-          <a href="/dashboard/cv-builder" className="text-primary underline">
-            CV Builder
-          </a>{" "}
-          first, then come back here to find your matches.
-        </p>
-      </Card>
-    );
-  }
-
   return (
-    <Card className="glass border-border p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-sm font-semibold">Find My Matches</h2>
-          <p className="text-xs text-muted-foreground">
-            Score scanned jobs against a CV using AI. Already-scored jobs are
-            skipped.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Select value={cvId} onValueChange={setCvId} disabled={matching}>
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Select a CV…" />
-            </SelectTrigger>
-            <SelectContent>
-              {cvs.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  {c.title}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button
-            onClick={handleMatch}
-            disabled={matching || !cvId}
-            className="bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground border-0"
-          >
-            {matching ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Matching…
-              </>
-            ) : (
-              <>
-                <Sparkles className="mr-2 h-4 w-4" /> Find My Matches
-              </>
-            )}
-          </Button>
-        </div>
-      </div>
-    </Card>
-  );
-}
-
-// ─── Main Jobs Component ─────────────────────────────────────────────────
-
-function Jobs() {
-  const router = useRouter();
-  const queryClient = useQueryClient();
-
-  // Load CVs and jobs from Supabase (persisted state)
-  const { data: cvs } = useSuspenseQuery(cvsQO);
-  const { data: jobs } = useSuspenseQuery(scrapedJobsQO);
-
-  const matchFn = useServerFn(matchJobsToCV);
-
-  // Handle scan success: invalidate jobs query and auto-match against the most recent CV
-  const handleScanSuccess = useCallback(async () => {
-    await queryClient.invalidateQueries({ queryKey: ["scraped-jobs"] });
-    const defaultCvId = (cvs as CVOption[])[0]?.id;
-    if (defaultCvId) {
-      try {
-        await matchFn({ data: { cv_id: defaultCvId } });
-        queryClient.invalidateQueries({ queryKey: ["job-matches"] });
-      } catch {
-        // Non-critical — user can always click "Find My Matches" manually.
-      }
-    }
-  }, [cvs, matchFn, queryClient]);
-
-  const handleMatchSuccess = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ["job-matches"] });
-  }, [queryClient]);
-
-  return (
-    <div className="mx-auto max-w-6xl space-y-5">
+    <div className="mx-auto max-w-5xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Job Tracker</h1>
-        <p className="text-sm text-muted-foreground">
-          Discover and manage job opportunities.
-        </p>
+        <h1 className="text-2xl font-semibold tracking-tight">Applications</h1>
+        <p className="text-sm text-muted-foreground">Jobs you saved, and where each application stands.</p>
       </div>
 
-      {/* Scan panel */}
-      <ScanJobsPanel onSuccess={handleScanSuccess} />
+      <div className="grid gap-3 sm:grid-cols-3">
+        {[
+          { label: "Saved", value: counts.queued ?? 0 },
+          { label: "Applied", value: counts.submitted ?? 0 },
+          { label: "Not moving forward", value: counts.failed ?? 0 },
+        ].map((s) => (
+          <Card key={s.label} className="border-border p-4">
+            <p className="text-xs text-muted-foreground">{s.label}</p>
+            <p className="mt-1 text-2xl font-semibold">{s.value}</p>
+          </Card>
+        ))}
+      </div>
 
-      {/* Match panel */}
-      <MatchPanel cvs={cvs as CVOption[]} onSuccess={handleMatchSuccess} />
-
-      {/* Job list (persisted from Supabase) */}
-      <Card className="glass border-border p-0">
-        <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <div>
-            <h2 className="text-sm font-semibold">Scanned Jobs</h2>
-            <p className="text-xs text-muted-foreground">
-              All jobs found by the scanner (persisted in database).
+      <Card className="border-border p-4">
+        <div className="flex items-start gap-3">
+          <Wand2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+          <div className="text-sm">
+            <p className="font-medium">Assisted apply is coming</p>
+            <p className="text-muted-foreground">
+              Soon VentureApply will fill in application forms for you while you stay logged in to the job site. It
+              will ask you for anything it doesn't know, and you check and submit.
             </p>
           </div>
-          <Badge variant="outline">{jobs.length} jobs</Badge>
         </div>
-        {jobs.length === 0 ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">
-            No jobs scanned yet. Hit "Scan Jobs" to get started.
+      </Card>
+
+      <div className="flex flex-wrap gap-2">
+        {FILTERS.map((f) => (
+          <Button
+            key={f.key}
+            size="sm"
+            variant={filter === f.key ? "default" : "outline"}
+            onClick={() => setFilter(f.key)}
+          >
+            {f.label}
+            <span className="ml-1.5 text-xs opacity-70">{counts[f.key] ?? 0}</span>
+          </Button>
+        ))}
+      </div>
+
+      <Card className="divide-y divide-border border-border">
+        {shown.length === 0 ? (
+          <div>
+            <EmptyState
+              icon={<Inbox className="h-7 w-7" />}
+              title="Nothing here yet"
+              desc="Save jobs from Find Jobs or Jobs for my CV. They appear here so you can track them."
+            />
+            <div className="flex justify-center pb-8">
+              <Button variant="outline" asChild>
+                <Link to="/dashboard/jobs">
+                  <Search className="mr-1.5 h-3.5 w-3.5" /> Find jobs
+                </Link>
+              </Button>
+            </div>
           </div>
         ) : (
-          <ul className="divide-y divide-border">
-            {jobs.map((j: ScrapedJob) => (
-              <li
-                key={j.id}
-                className="flex flex-col gap-3 p-4 transition hover:bg-card/40 md:flex-row md:items-center md:justify-between"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="truncate font-medium">{j.job_title}</span>
-                    <Badge variant="outline" className="text-[10px] font-normal">
-                      {j.source ?? "New"}
-                    </Badge>
-                  </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                    <span className="inline-flex items-center gap-1">
-                      <Building2 className="h-3 w-3" />
-                      {j.company || "Unknown"}
-                    </span>
-                    {j.location && (
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-3 w-3" />
-                        {j.location}
-                      </span>
-                    )}
-                    {j.salary_range && (
-                      <span className="inline-flex items-center gap-1">
-                        <DollarSign className="h-3 w-3" />
-                        {j.salary_range}
-                      </span>
-                    )}
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="h-3 w-3" />
-                      {new Date(j.created_at).toLocaleDateString()}
-                    </span>
-                  </div>
-                </div>
-                {j.url && (
-                  <div className="shrink-0">
-                    <a href={j.url} target="_blank" rel="noopener noreferrer">
-                      <Button variant="outline" size="sm">
-                        <ExternalLink className="mr-1.5 h-3.5 w-3.5" /> View
-                      </Button>
-                    </a>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
+          shown.map((a) => <Row key={a.id} a={a} onStatus={(s) => setStatus(a.id, s)} />)
         )}
       </Card>
     </div>

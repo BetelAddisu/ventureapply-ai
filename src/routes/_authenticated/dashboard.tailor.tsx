@@ -123,7 +123,7 @@ function Tailor() {
           <Button
             onClick={generate}
             disabled={tailoring || !jd.trim() || !cvId}
-            className="bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground border-0 glow"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground border-0 glow"
           >
             {tailoring
               ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Tailoring with AI…</>
@@ -153,7 +153,7 @@ function Tailor() {
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <Badge className="bg-[oklch(0.72_0.18_155)]/15 text-[oklch(0.78_0.16_155)] border-[oklch(0.72_0.18_155)]/30">
+                <Badge className="bg-[var(--success)]/15 text-[var(--success)] border-[var(--success)]/30">
                   <CheckCircle2 className="mr-1 h-3 w-3" /> Tailored Successfully
                 </Badge>
               </div>
@@ -164,8 +164,8 @@ function Tailor() {
             </Button>
           </div>
 
-          <Alert className="border-[oklch(0.72_0.18_155)]/40 bg-[oklch(0.72_0.18_155)]/10">
-            <CheckCircle2 className="h-4 w-4 text-[oklch(0.72_0.18_155)]" />
+          <Alert className="border-[var(--success)]/40 bg-[var(--success)]/10">
+            <CheckCircle2 className="h-4 w-4 text-[var(--success)]" />
             <AlertDescription className="text-sm leading-relaxed">
               <strong>What changed:</strong> {result.changes_summary}
             </AlertDescription>

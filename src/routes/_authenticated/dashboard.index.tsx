@@ -60,10 +60,10 @@ function DashboardHome() {
   }, [fetchUserData]);
 
   const cards = [
-    { to: "/dashboard/cv-builder", icon: FileText, title: "CV Builder", desc: "Craft a beautiful, ATS-ready resume." },
-    { to: "/dashboard/tailor", icon: Sparkles, title: "AI Tailor", desc: "Adjust your CV for a specific job." },
-    { to: "/dashboard/jobs", icon: Search, title: "Job Tracker", desc: "Live scanner across hundreds of boards." },
-    { to: "/dashboard/agent", icon: Bot, title: "Agent Command", desc: "Watch your autonomous agent apply." },
+    { to: "/dashboard/jobs", icon: Search, title: "Find Jobs", desc: "Search by job title, country and work type." },
+    { to: "/dashboard/matches", icon: Sparkles, title: "Jobs for my CV", desc: "Jobs ranked by fit, with what to add to your CV." },
+    { to: "/dashboard/agent", icon: Bot, title: "Applications", desc: "Track saved jobs and applications." },
+    { to: "/dashboard/cv-builder", icon: FileText, title: "CV Builder", desc: "Create an ATS-ready CV." },
   ];
 
   const statCards = [
@@ -103,7 +103,7 @@ function DashboardHome() {
         {cards.map((c) => (
           <Link key={c.to} to={c.to} className="group">
             <Card className="glass flex items-center gap-4 border-border p-5 transition hover:border-primary/50 hover:glow">
-              <div className="grid h-11 w-11 place-items-center rounded-lg bg-gradient-to-br from-primary/30 to-[oklch(0.70_0.20_295)]/30 text-primary">
+              <div className="grid h-11 w-11 place-items-center rounded-lg bg-transparent text-primary">
                 <c.icon className="h-5 w-5" />
               </div>
               <div className="flex-1">

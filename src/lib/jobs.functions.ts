@@ -29,7 +29,11 @@ async function searchSerpApiJobs(
 
   const params = new URLSearchParams({
     engine: "google_jobs",
-    q: locationType === "remote" || locationType === "hybrid" ? `${query} ${locationType}` : query,
+    // For remote + country, name the country in the query so Google favours roles open there.
+    q:
+      locationType === "remote" || locationType === "hybrid"
+        ? `${query} ${locationType}${country && locationType === "remote" ? ` ${country}` : ""}`
+        : query,
     api_key: apiKey,
   });
   if (country) params.set("location", country);
@@ -60,7 +64,13 @@ async function searchSerpApiJobs(
       const isRemote =
         r.detected_extensions?.work_from_home === true ||
         /\b(remote|anywhere|work from home)\b/.test((r.location ?? "").toLowerCase());
-      if (locationType === "remote") return isRemote;
+      if (locationType === "remote") {
+        if (!isRemote) return false;
+        // Remote + country: keep jobs naming the country or open worldwide.
+        if (!country) return true;
+        const loc = (r.location ?? "").toLowerCase();
+        return loc.includes(country.toLowerCase()) || /\b(anywhere|worldwide|global)\b/.test(loc) || loc === "remote";
+      }
       // Google rarely puts "hybrid" in the location, so also look in the description.
       if (locationType === "hybrid") return text.includes("hybrid");
       return !isRemote;
@@ -129,7 +139,7 @@ async function linkJobsToUser(
   supabase: any,
   userId: string,
   jobIds: string[],
-  searchQuery: string,
+  searchQuery: string | null,
 ): Promise<string | null> {
   if (jobIds.length === 0) return null;
   const now = new Date().toISOString();
@@ -144,7 +154,7 @@ async function linkJobsToUser(
 export const fetchJobs = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (d: { target_role?: string; location_type?: LocationType; country?: string }) => d,
+    (d: { target_role?: string; location_type?: LocationType; country?: string; cv_id?: string }) => d,
   )
   .handler(async ({ data, context }) => {
     const locationType: LocationType = data.location_type ?? "any";
@@ -157,7 +167,7 @@ export const fetchJobs = createServerFn({ method: "POST" })
     if (!query) {
       // No keyword provided - use AI to extract from CV
       try {
-        const profile = await extractSearchProfileFromCV();
+        const profile = await extractSearchProfileFromCV({ data: { cv_id: data.cv_id } });
         if (profile) {
           // Job title only: long keyword lists made SerpAPI time out or return nothing.
           query = profile.primary_title;
@@ -241,7 +251,7 @@ export const fetchJobs = createServerFn({ method: "POST" })
     // If combined results are empty, try AI fallback
     if (jobs.length === 0 && !usedCvFallback) {
       try {
-        const profile = await extractSearchProfileFromCV();
+        const profile = await extractSearchProfileFromCV({ data: { cv_id: data.cv_id } });
         if (profile) {
           const fallbackQuery = profile.primary_title;
 
@@ -415,6 +425,10 @@ export const scrapeJob = createServerFn({ method: "POST" })
       console.error("[scrapeJob] DB insert failed:", error.message);
       return { id: null, title: jobTitle, description: jobDescription, url, company };
     }
+
+    // Show it in this user's Find Jobs list ("Added by link").
+    const linkError = await linkJobsToUser(context.supabase, context.userId, [inserted.id], null);
+    if (linkError) console.error("[scrapeJob] Link failed:", linkError);
 
     return {
       id: inserted.id,
