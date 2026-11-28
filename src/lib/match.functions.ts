@@ -128,14 +128,19 @@ export const matchJobsToCV = createServerFn({ method: "POST" })
 
     const alreadyMatchedJobIds = new Set((existingMatches ?? []).map((m) => m.job_id));
 
-    const { data: jobs, error: jobsErr } = await context.supabase
-      .from("scraped_jobs")
-      .select("id, job_title, job_description")
-      // Score only this user's own search results, not the shared table.
-      .eq("searched_by_user_id", context.userId)
+    // Score only this user's own search results, not the shared table.
+    const { data: links, error: jobsErr } = await context.supabase
+      .from("user_scraped_jobs")
+      .select("created_at, job:scraped_jobs(id, job_title, job_description)")
+      .eq("user_id", context.userId)
       .order("created_at", { ascending: false })
       .limit(100);
     if (jobsErr) throw new Error(jobsErr.message);
+    const jobs = (links ?? []).map((l: any) => l.job).filter(Boolean) as {
+      id: string;
+      job_title: string;
+      job_description: string | null;
+    }[];
 
     const candidates = (jobs ?? [])
       .filter((j) => !alreadyMatchedJobIds.has(j.id))

@@ -124,6 +124,22 @@ function deduplicateJobs(jobs: NormalizedJob[]): NormalizedJob[] {
   });
 }
 
+// ─── Link jobs to the user who searched for them (many users per job) ─────
+async function linkJobsToUser(
+  supabase: any,
+  userId: string,
+  jobIds: string[],
+  searchQuery: string,
+): Promise<string | null> {
+  if (jobIds.length === 0) return null;
+  const now = new Date().toISOString();
+  const { error } = await supabase.from("user_scraped_jobs").upsert(
+    jobIds.map((job_id) => ({ user_id: userId, job_id, search_query: searchQuery, created_at: now })),
+    { onConflict: "user_id,job_id" },
+  );
+  return error?.message ?? null;
+}
+
 // ─── Fetch Jobs ─────────────────────────────────────────────────────────────
 export const fetchJobs = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -171,7 +187,7 @@ export const fetchJobs = createServerFn({ method: "POST" })
     }
 
     // ── Cache: reuse results anyone found for the same search in the last 24 h ──
-    const searchKey = `${query.toLowerCase()}|${locationType}|${(country ?? "any").toLowerCase()}`;
+    const searchKey = `${query.toLowerCase().replace(/\s+/g, " ").trim()}|${locationType}|${(country ?? "any").toLowerCase()}`;
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const { data: cached } = await context.supabase
       .from("scraped_jobs")
@@ -181,23 +197,25 @@ export const fetchJobs = createServerFn({ method: "POST" })
       .limit(50);
     if (cached && cached.length >= 5) {
       const ids = cached.map((r) => r.id);
-      await context.supabase
-        .from("scraped_jobs")
-        .update({ search_query: query, searched_by_user_id: context.userId })
-        .in("id", ids);
-      console.log(`[fetchJobs] Cache hit "${searchKey}" — ${ids.length} jobs, no API call`);
-      return {
-        inserted: 0,
-        total_found: ids.length,
-        message: `Found ${ids.length} recent jobs for "${query}" (cached, refreshed every 24 h).`,
-        used_cv_fallback: usedCvFallback,
-      };
+      const linkError = await linkJobsToUser(context.supabase, context.userId, ids, query);
+      if (linkError) {
+        console.error("[fetchJobs] Cache link failed, fetching fresh:", linkError);
+      } else {
+        console.log(`[fetchJobs] Cache hit "${searchKey}" — ${ids.length} jobs, no API call`);
+        return {
+          inserted: 0,
+          total_found: ids.length,
+          message: `Found ${ids.length} recent jobs for "${query}" (cached, refreshed every 24 h).`,
+          used_cv_fallback: usedCvFallback,
+        };
+      }
     }
 
     // Fetch from BOTH sources in parallel for maximum coverage
     // SerpAPI results will be prioritized (placed first in results)
-    // Jobicy only lists remote jobs, so skip it for on-site / hybrid searches.
-    const useJobicy = locationType === "any" || locationType === "remote";
+    // Jobicy only lists remote jobs and has no country filter, so skip it for
+    // on-site / hybrid searches and whenever a country is chosen.
+    const useJobicy = !country && (locationType === "any" || locationType === "remote");
     const [serpApiJobs, jobicyJobs] = await Promise.all([
       searchSerpApiJobs(query, locationType, country),
       useJobicy ? searchJobicyFallback(query) : Promise.resolve([] as NormalizedJob[]),
@@ -289,23 +307,22 @@ export const fetchJobs = createServerFn({ method: "POST" })
       };
     }
 
-    // IMPORTANT: Update searched_by_user_id for ALL jobs matching this query
-    // This ensures YOUR user is associated with jobs even if they already existed
+    // Link ALL found jobs (new and already-saved) to this user, without taking them
+    // away from other users who found them too.
     const urls = rows.map(r => r.url).filter((u): u is string => Boolean(u));
     console.log(`[fetchJobs] User ${context.userId} searching "${query}" - ${urls.length} URLs to associate`);
     if (urls.length > 0) {
-      const { error: updateError } = await context.supabase
+      const { data: found, error: findError } = await context.supabase
         .from("scraped_jobs")
-        .update({
-          search_query: query,
-          search_key: searchKey,
-          searched_by_user_id: context.userId,
-        })
+        .select("id")
         .in("url", urls);
-      if (updateError) {
-        console.error("[fetchJobs] Failed to update user associations:", updateError.message);
+      const linkError =
+        findError?.message ??
+        (await linkJobsToUser(context.supabase, context.userId, (found ?? []).map((r) => r.id), query));
+      if (linkError) {
+        console.error("[fetchJobs] Failed to link jobs to user:", linkError);
       } else {
-        console.log(`[fetchJobs] Successfully associated ${urls.length} jobs with user ${context.userId}`);
+        console.log(`[fetchJobs] Successfully associated ${found?.length ?? 0} jobs with user ${context.userId}`);
       }
     }
 
@@ -575,13 +592,16 @@ export const getUserSearchHistory = createServerFn({ method: "GET" })
     const jobsByKeyword: Record<string, any[]> = {};
 
     for (const keyword of uniqueKeywords) {
-      const { data: jobs } = await context.supabase
-        .from("scraped_jobs")
-        .select("id, job_title, company, url, salary_range, location, created_at, search_query")
+      const { data: links } = await context.supabase
+        .from("user_scraped_jobs")
+        .select("search_query, created_at, job:scraped_jobs(id, job_title, company, url, salary_range, location)")
+        .eq("user_id", context.userId)
         .eq("search_query", keyword)
-        .eq("searched_by_user_id", context.userId)
         .order("created_at", { ascending: false })
         .limit(20);
+      const jobs = (links ?? [])
+        .filter((l: any) => l.job)
+        .map((l: any) => ({ ...l.job, created_at: l.created_at, search_query: l.search_query }));
 
       if (jobs && jobs.length > 0) {
         jobsByKeyword[keyword] = jobs;

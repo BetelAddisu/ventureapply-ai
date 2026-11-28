@@ -173,3 +173,15 @@ Known limitation: `searched_by_user_id` holds one user, so a shared/cached job m
 latest searcher's "My searches". Fix later with a user↔job link table.
 To verify on preview: country search returns local jobs; resume search returns SerpAPI jobs;
 repeat search logs "Cache hit".
+
+### M1 review (fresh-context agent, 1 round) → fixed
+1. Cache + single-owner `searched_by_user_id` let user B "take" user A's jobs; new match filter
+   made A's matches vanish. **Fix:** new table `user_scraped_jobs(user_id, job_id, search_query)`,
+   RLS own-rows only, backfilled (98 links = 98 owned rows). "My searches", search history and
+   Find My Matches now read it. Old column kept but no longer reassigned.
+2. Cache path ignored update errors. **Fix:** on link failure, fall through to a fresh fetch.
+3. Jobicy has no country filter but was cached under country keys. **Fix:** skip Jobicy when a
+   country is chosen.
+4. Cache key now collapses repeated spaces.
+Checks: build passes; same 9 pre-existing type errors; Supabase security advisor: no new issues
+(only existing "leaked password protection disabled" — Auth setting, Betel's call).

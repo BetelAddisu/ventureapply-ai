@@ -66,12 +66,20 @@ const listMyScannedJobs = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     console.log(`[listMyScannedJobs] Fetching jobs for user ${context.userId}`);
-    const { data, error } = await context.supabase
-      .from("scraped_jobs")
-      .select("id, job_title, company, url, salary_range, location, created_at, search_query, source, searched_by_user_id")
-      .eq("searched_by_user_id", context.userId)
+    const { data: links, error } = await context.supabase
+      .from("user_scraped_jobs")
+      .select("search_query, created_at, job:scraped_jobs(id, job_title, company, url, salary_range, location, source)")
+      .eq("user_id", context.userId)
       .order("created_at", { ascending: false })
       .limit(50);
+    const data = (links ?? [])
+      .filter((l: any) => l.job)
+      .map((l: any) => ({
+        ...l.job,
+        created_at: l.created_at,
+        search_query: l.search_query,
+        searched_by_user_id: context.userId,
+      }));
     if (error) {
       console.error("[listMyScannedJobs] Error:", error.message);
       throw new Error(error.message);

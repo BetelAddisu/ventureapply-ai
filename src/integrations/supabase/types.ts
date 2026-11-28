@@ -149,6 +149,35 @@ export type Database = {
           },
         ]
       }
+      user_scraped_jobs: {
+        Row: {
+          created_at: string
+          job_id: string
+          search_query: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          job_id: string
+          search_query?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          job_id?: string
+          search_query?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_scraped_jobs_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "scraped_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_matches: {
         Row: {
           created_at: string
