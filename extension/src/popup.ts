@@ -56,8 +56,29 @@ async function runFill() {
   }
 }
 
+async function saveProfileFields(values: Record<string, string>) {
+  const { data: u } = await sb.auth.getUser();
+  const { data: row } = await sb.from("applicant_profiles").select("fields").eq("user_id", u.user!.id).maybeSingle();
+  const fields = { ...((row?.fields as Record<string, unknown>) ?? {}), ...values };
+  return sb.from("applicant_profiles").upsert({ user_id: u.user!.id, fields, updated_at: new Date().toISOString() });
+}
+
 function render(r: Report) {
   const needs = r.needsYou;
+  const missingHtml = r.missing.length
+    ? `<div class="item"><span class="tag check">Missing from your profile</span>
+        <p class="muted">Add these once to fill ${r.missing.length} more field(s) here and on future applications.</p>
+        ${r.missing
+          .map(
+            (m) =>
+              `<label class="muted">${esc(m.label)}</label><input data-missing="${esc(m.key)}" ${m.key === "date_of_birth" ? 'type="date"' : ""} />`,
+          )
+          .join("")}
+        <button id="saveMissing">Save to my profile</button></div>`
+    : "";
+  const notes =
+    (r.conflicts.length ? r.conflicts.map((c) => `<div class="item"><span class="tag legal">Check your details</span><div>${esc(c)}</div></div>`).join("") : "") +
+    (r.inferred.length ? `<p class="muted">Worked out for you: ${r.inferred.map(esc).join(" · ")}</p>` : "");
   const items = needs
     .map((n: NeedsYou, i: number) => {
       const tag = n.kind === "legal" ? "Declaration: your answer" : n.kind === "check" ? "Check" : "Needs your answer";
@@ -70,8 +91,20 @@ function render(r: Report) {
     .join("");
   $("result").innerHTML =
     `<p><span class="ok">Filled ${r.filled.length} field${r.filled.length === 1 ? "" : "s"}</span> <span class="muted">· ${esc(r.platform)}</span></p>` +
+    notes +
+    missingHtml +
     (needs.length ? `<p class="muted">${needs.length} item(s) need you. Answers you save here are reused next time.</p>${items}` : "") +
-    (needs.some((n) => n.kind !== "check") ? `<button id="refill" class="primary">Fill again with my answers</button>` : "");
+    (needs.some((n) => n.kind !== "check") || r.missing.length ? `<button id="refill" class="primary">Fill again with my answers</button>` : "");
+  document.getElementById("saveMissing")?.addEventListener("click", async (ev) => {
+    const btn = ev.currentTarget as HTMLButtonElement;
+    const values: Record<string, string> = {};
+    $("result").querySelectorAll<HTMLInputElement>("input[data-missing]").forEach((i) => {
+      if (i.value.trim()) values[i.dataset.missing!] = i.value.trim();
+    });
+    if (!Object.keys(values).length) return;
+    const { error } = await saveProfileFields(values);
+    btn.textContent = error ? "Error: " + error.message : "Saved ✓ — click Fill again";
+  });
   $("result").querySelectorAll<HTMLButtonElement>("button[data-save]").forEach((b) =>
     b.addEventListener("click", async () => {
       const i = Number(b.dataset.save);

@@ -329,3 +329,21 @@ Inspira (UN Careers) under maintenance → Betel: start with UNDP. Uploaded UNDP
   to that exact question; phone went into country-code picker; whitespace summary skipped.
 - Not verified: popup in a real browser (headless extension loading failed 3 times → stopped);
   Oracle comboboxes accepting typed values (flagged "Check"); live (non-saved) Oracle page.
+
+### M5b round 2 — Betel's live UNDP test → fixes A, B, D (2026-11-28)
+Betel (live UNDP, Brave): sign-in and fill work, but **5 of 45** filled. Phone: full "+251…" typed
+into the number box while the code picker stayed "+263" → "Enter a valid number". Country stayed
+"Zimbabwe" (job country) while City = Addis Ababa. Her profile had only 8 fields.
+- **A. Inference (no AI)** `extension/src/infer.ts`: country from city / "City, Country" / phone
+  code; phone split into code + local number; years of experience from CV periods (overlaps
+  merged); highest education from CV degrees; names/contact from CV; city↔country conflict check.
+- **B. Dropdowns**: `pickOption()` opens ARIA/Oracle comboboxes, types, clicks the best option,
+  confirms; preselected country that disagrees with the profile is replaced; phone code picker
+  gets "+251", number box gets the local number. Fill is now async.
+- **D. Missing from your profile**: report lists the profile fields a form needed but the profile
+  lacked; popup lets the user add them and saves to `applicant_profiles`; plus "Worked out for
+  you" notes and "Check your details" conflicts.
+Tests: mock UNDP-style form (code +263, country Zimbabwe preselected) → Ethiopia (+251), 941147708,
+Ethiopia, Bachelor's Degree picked. Saved UNDP page (static, dropdowns can't open) → 5 filled +
+exact "Check: choose …" items + correct missing list.
+Not verified: Oracle's live dropdown markup (needs Betel's live test). Next: C (AI suggestions).
