@@ -196,6 +196,18 @@ export type Database = {
         Update: { id?: string; user_id?: string; keyword?: string; location_type?: string | null; results_count?: number | null; created_at?: string }
         Relationships: []
       }
+      job_alerts: {
+        Row: { id: string; user_id: string; query: string; country: string | null; work_type: string; source: string; active: boolean; created_at: string; last_run_at: string | null }
+        Insert: { id?: string; user_id: string; query: string; country?: string | null; work_type?: string; source?: string; active?: boolean; created_at?: string; last_run_at?: string | null }
+        Update: { id?: string; user_id?: string; query?: string; country?: string | null; work_type?: string; source?: string; active?: boolean; created_at?: string; last_run_at?: string | null }
+        Relationships: []
+      }
+      alert_sent_jobs: {
+        Row: { user_id: string; job_url: string; sent_at: string }
+        Insert: { user_id: string; job_url: string; sent_at?: string }
+        Update: { user_id?: string; job_url?: string; sent_at?: string }
+        Relationships: []
+      }
       job_matches: {
         Row: {
           created_at: string
@@ -262,6 +274,13 @@ export type Database = {
           trial_ends_at: string | null
           trial_tier: string | null
           updated_at: string
+          notify_email: boolean | null
+          notify_telegram: boolean | null
+          notify_whatsapp: boolean | null
+          target_role: string | null
+          avatar_url: string | null
+          telegram_link_code: string | null
+          telegram_link_created_at: string | null
         }
         Insert: {
           agent_active?: boolean
@@ -280,6 +299,13 @@ export type Database = {
           trial_ends_at?: string | null
           trial_tier?: string | null
           updated_at?: string
+          notify_email?: boolean | null
+          notify_telegram?: boolean | null
+          notify_whatsapp?: boolean | null
+          target_role?: string | null
+          avatar_url?: string | null
+          telegram_link_code?: string | null
+          telegram_link_created_at?: string | null
         }
         Update: {
           agent_active?: boolean
@@ -298,6 +324,13 @@ export type Database = {
           trial_ends_at?: string | null
           trial_tier?: string | null
           updated_at?: string
+          notify_email?: boolean | null
+          notify_telegram?: boolean | null
+          notify_whatsapp?: boolean | null
+          target_role?: string | null
+          avatar_url?: string | null
+          telegram_link_code?: string | null
+          telegram_link_created_at?: string | null
         }
         Relationships: []
       }

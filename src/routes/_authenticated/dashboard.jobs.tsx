@@ -12,7 +12,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Bookmark, Building2, ExternalLink, Link2, Loader2, MapPin, Search, Sparkles } from "lucide-react";
+import { Bell, Bookmark, Building2, ExternalLink, Link2, Loader2, MapPin, Search, Sparkles, Trash2 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { createAlert, deleteAlert, getTelegramStatus, listAlerts, MAX_ALERTS } from "@/lib/alerts.functions";
+import { TelegramConnect } from "@/components/telegram-connect";
 import { toast } from "sonner";
 import { fetchJobs, logUserSearch, scrapeJob } from "@/lib/jobs.functions";
 import {
@@ -56,6 +59,21 @@ function SearchBar({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const fetchJobsFn = useServerFn(fetchJobs);
   const logSearchFn = useServerFn(logUserSearch);
+  const createAlertFn = useServerFn(createAlert);
+  const queryClient = useQueryClient();
+
+  const saveAlert = async () => {
+    if (!keyword.trim()) return toast.error("Type a job title or skill first.");
+    try {
+      await createAlertFn({
+        data: { query: keyword.trim(), country: country === "anywhere" ? undefined : country, work_type: workType, source },
+      });
+      queryClient.invalidateQueries({ queryKey: ["job-alerts"] });
+      toast.success("Daily alert saved. New jobs will be sent to Telegram each morning.");
+    } catch (e: any) {
+      toast.error(e.message ?? "Could not save the alert.");
+    }
+  };
 
   const run = async () => {
     if (!keyword.trim()) return toast.error("Type a job title or skill to search.");
@@ -107,8 +125,53 @@ function SearchBar({ onDone }: { onDone: () => void }) {
         <Button onClick={run} disabled={busy} className="sm:w-[120px]">
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Search"}
         </Button>
+        <Button variant="outline" onClick={saveAlert} disabled={busy} title="Get this search every morning on Telegram">
+          <Bell className="mr-1.5 h-4 w-4" /> Daily alert
+        </Button>
       </div>
       <p className="mt-2 text-xs text-muted-foreground">{filterHint(country, workType)}</p>
+    </Card>
+  );
+}
+
+// ─── Daily alerts (Telegram) ───────────────────────────────────────────────
+
+function AlertsPanel() {
+  const queryClient = useQueryClient();
+  const listFn = useServerFn(listAlerts);
+  const statusFn = useServerFn(getTelegramStatus);
+  const delFn = useServerFn(deleteAlert);
+  const { data: alerts = [] } = useQuery({ queryKey: ["job-alerts"], queryFn: () => listFn() });
+  const { data: tgStatus } = useQuery({ queryKey: ["telegram-status"], queryFn: () => statusFn() });
+  if (!alerts.length) return null;
+  return (
+    <Card className="space-y-3 border-border p-4">
+      <div className="flex items-center justify-between">
+        <h2 className="flex items-center gap-2 text-sm font-semibold">
+          <Bell className="h-4 w-4" /> Daily alerts ({alerts.length}/{MAX_ALERTS})
+        </h2>
+        <span className="text-xs text-muted-foreground">Sent every morning around 8:00 (East Africa Time)</span>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {alerts.map((a) => (
+          <span key={a.id} className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs">
+            {a.query}
+            {a.country ? ` · ${a.country}` : ""}
+            {a.work_type !== "any" ? ` · ${a.work_type}` : ""}
+            <button
+              aria-label={`Delete alert ${a.query}`}
+              className="text-muted-foreground hover:text-destructive"
+              onClick={async () => {
+                await delFn({ data: { id: a.id } });
+                queryClient.invalidateQueries({ queryKey: ["job-alerts"] });
+              }}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          </span>
+        ))}
+      </div>
+      {tgStatus && !tgStatus.connected && <TelegramConnect compact />}
     </Card>
   );
 }
@@ -266,6 +329,7 @@ function FindJobs() {
       </div>
 
       <SearchBar onDone={refresh} />
+      <AlertsPanel />
       <AddByLink open={linkOpen} onClose={() => setLinkOpen(false)} onDone={refresh} />
 
       {groups.length === 0 ? (

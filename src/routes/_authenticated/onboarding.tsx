@@ -15,6 +15,7 @@ import { parseCV } from "@/lib/cv.functions";
 import { extractCvText } from "@/lib/cv-file-text";
 import { LANGUAGE_LEVELS, type LanguageRow } from "@/lib/applicant-fields";
 import { COUNTRIES } from "@/components/jobs/shared";
+import { TelegramConnect } from "@/components/telegram-connect";
 
 // Sign-up wizard ("Build your profile"). Only the name is required; every other step can be
 // skipped and finished later in Applicant profile / CV Builder. On finish it fills the
@@ -396,6 +397,10 @@ function Onboarding() {
                       ))}
                     </SelectContent>
                   </Select>
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <p className="text-sm font-medium">Daily job alerts (optional)</p>
+                  <TelegramConnect compact />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="ob-sal">Salary expectation</Label>

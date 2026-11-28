@@ -355,3 +355,28 @@ Not verified: Oracle's live dropdown markup (needs Betel's live test). Next: C (
   adds host permission for ventureapply-ai.vercel.app.
   Local check of the built server: OPTIONS 204 + CORS; no token → 401; bad token → 401.
   Needs merge to production before the AI button works (extension calls the live URL).
+
+## #40 merged (2026-11-28) — extension v0.2 (Betel: fills page + missing list, "much better")
+
+## Telegram daily alerts (2026-11-28) — branch `feature/telegram-alerts`
+Betel: daily job search → Telegram; user starts the bot (bots can't message first); email later
+(needs domain); WhatsApp after grant. She added `SUPABASE_SERVICE_ROLE_KEY` to Vercel.
+Found: email + WhatsApp senders were placeholders that returned "sent" (now return false);
+Telegram webhook handler existed but nothing called it; daily scan was a stub; Settings asked users to
+find their chat ID via @userinfobot; **Settings save wrote non-existent columns (phone, title, summary,
+location) → every save failed** (fixed: only real columns; Telegram fields no longer overwritten).
+Changes:
+- DB (applied): profiles.telegram_link_code/_created_at; `job_alerts` (≤3 per user); `alert_sent_jobs`
+  (no repeats). RLS own rows.
+- `lib/telegram.server.ts` (send, getMe, webhook secret derived from bot token, ensureWebhook → always
+  production URL, service client). `lib/alerts.functions.ts` (status, one-time link, disconnect, alerts CRUD).
+- `POST /api/telegram/webhook`: `/start <code>` links (code valid 24 h), `/alerts`, `/stop`, `/resume`.
+- `GET /api/cron/daily-alerts` + vercel.json cron `0 5 * * *` (08:00 EAT): per alert search all chosen
+  sources (`searchAllSources`, extracted from fetchJobs), send top 5 new jobs, remember them; 50 s budget.
+  `CRON_SECRET` created in Vercel (sensitive) by Claude.
+- UI: `TelegramConnect` (Settings, sign-up step 4, Find Jobs alerts panel; polls until connected);
+  Find Jobs "Daily alert" button + alerts list; Email/WhatsApp shown as coming soon.
+Checks: build passes; type errors 3 (unchanged; types.ts gained alert tables + real profile columns).
+Local: webhook without/wrong secret → 403; cron without secret → 401; without service key → clear error.
+Not verified: linking + sending end to end (needs production: previews are access-protected and Vercel
+Cron runs on production only).

@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { extractSearchProfileFromCV } from "@/lib/cv-extract.functions";
 
-type LocationType = "any" | "remote" | "hybrid" | "onsite";
+export type LocationType = "any" | "remote" | "hybrid" | "onsite";
 /** Which job sources to search. intl = UN Careers + ReliefWeb; companies = curated boards; general = Google Jobs (+Jobicy). */
 export type JobSource = "all" | "intl" | "companies" | "general";
 
@@ -137,6 +137,39 @@ function deduplicateJobs(jobs: NormalizedJob[]): NormalizedJob[] {
   });
 }
 
+// ─── Search every chosen source in parallel, best sources first, de-duplicated ──
+// Used by Find Jobs (fetchJobs) and the daily Telegram alerts.
+export async function searchAllSources(
+  q: string,
+  locationType: LocationType,
+  country: string | undefined,
+  source: JobSource,
+): Promise<NormalizedJob[]> {
+  const want = (s: JobSource) => source === "all" || source === s;
+  // Jobicy only lists remote jobs and has no country filter.
+  const useJobicy = want("general") && !country && (locationType === "any" || locationType === "remote");
+  const lists = await Promise.all([
+    want("intl") ? searchUnCareers(q, country, locationType) : [],
+    want("intl") ? searchReliefWeb(q, country, locationType) : [],
+    want("general") ? searchSerpApiJobs(q, locationType, country) : [],
+    want("companies") ? searchCompanyBoards(q, country, locationType) : [],
+    useJobicy ? searchJobicyFallback(q) : [],
+  ]);
+  const seen = new Set<string>();
+  const out: NormalizedJob[] = [];
+  for (const job of lists.flat()) {
+    // Same title at the same company in another city is a different opening.
+    const key = (job.url ?? `${job.job_title}|${job.company}|${job.location ?? ""}`).toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(job);
+  }
+  console.log(
+    `[search] "${q}" sources=${source}: un=${lists[0].length} reliefweb=${lists[1].length} google=${lists[2].length} companies=${lists[3].length} jobicy=${lists[4].length}`,
+  );
+  return out;
+}
+
 // ─── Link jobs to the user who searched for them (many users per job) ─────
 async function linkJobsToUser(
   supabase: any,
@@ -232,31 +265,7 @@ export const fetchJobs = createServerFn({ method: "POST" })
     }
 
     // ── Gather from the chosen sources in parallel, best sources first ──
-    const gatherJobs = async (q: string): Promise<NormalizedJob[]> => {
-      const want = (s: JobSource) => source === "all" || source === s;
-      // Jobicy only lists remote jobs and has no country filter.
-      const useJobicy = want("general") && !country && (locationType === "any" || locationType === "remote");
-      const lists = await Promise.all([
-        want("intl") ? searchUnCareers(q, country, locationType) : [],
-        want("intl") ? searchReliefWeb(q, country, locationType) : [],
-        want("general") ? searchSerpApiJobs(q, locationType, country) : [],
-        want("companies") ? searchCompanyBoards(q, country, locationType) : [],
-        useJobicy ? searchJobicyFallback(q) : [],
-      ]);
-      const seen = new Set<string>();
-      const out: NormalizedJob[] = [];
-      for (const job of lists.flat()) {
-        // Same title at the same company in another city is a different opening.
-        const key = (job.url ?? `${job.job_title}|${job.company}|${job.location ?? ""}`).toLowerCase();
-        if (seen.has(key)) continue;
-        seen.add(key);
-        out.push(job);
-      }
-      console.log(
-        `[fetchJobs] "${q}" sources=${source}: un=${lists[0].length} reliefweb=${lists[1].length} google=${lists[2].length} companies=${lists[3].length} jobicy=${lists[4].length}`,
-      );
-      return out;
-    };
+    const gatherJobs = (q: string) => searchAllSources(q, locationType, country, source);
 
     const startedAt = Date.now();
     let jobs = await gatherJobs(query);
