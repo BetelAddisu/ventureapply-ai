@@ -347,3 +347,11 @@ Tests: mock UNDP-style form (code +263, country Zimbabwe preselected) → Ethiop
 Ethiopia, Bachelor's Degree picked. Saved UNDP page (static, dropdowns can't open) → 5 filled +
 exact "Check: choose …" items + correct missing list.
 Not verified: Oracle's live dropdown markup (needs Betel's live test). Next: C (AI suggestions).
+- **C. AI suggestions**: new API route `POST /api/extension/suggest` (src/routes/api.extension.suggest.ts):
+  Bearer = extension's Supabase token (verified with Supabase), reads the user's latest CV, drops
+  legal/sensitive questions server-side too, ONE AI call (existing Gemini→Groq→OpenRouter) → JSON
+  [{answer, reason}]; "Not sure" when the CV doesn't show it. Popup: "Suggest answers with AI" fills
+  the answer boxes with reasons; user reviews and saves; nothing filled silently. Manifest v0.2.0
+  adds host permission for ventureapply-ai.vercel.app.
+  Local check of the built server: OPTIONS 204 + CORS; no token → 401; bad token → 401.
+  Needs merge to production before the AI button works (extension calls the live URL).

@@ -1,4 +1,4 @@
-# VentureApply Assistant (browser extension) — v0.1
+# VentureApply Assistant (browser extension) — v0.2
 
 Fills job application forms from your VentureApply Applicant profile, latest CV and saved
 answers. **It never submits, never ticks declarations, never signs.** You review and submit.
@@ -17,6 +17,9 @@ answers. **It never submits, never ticks declarations, never signs.** You review
 2. Open a job application form (e.g. a UNDP application page) → **Fill this page**.
 3. Check the blue-outlined fields. Answer the "Needs you" items in the popup → **Save answer**
    → **Fill again with my answers**. Saved answers are reused on later applications.
+   - **Missing from your profile**: type the listed details once → **Save to my profile**.
+   - **Suggest answers with AI**: for job-specific questions (not declarations) the AI drafts an
+     answer from your CV with a reason. Check each, then **Save answer**. One AI call per page.
 4. Submit on the site yourself, then click **I submitted this application** → it appears in
    VentureApply → Applications as Applied.
 
@@ -25,6 +28,9 @@ answers. **It never submits, never ticks declarations, never signs.** You review
   UN index number, experience years, education, memberships/publications, summary, saved
   Yes/No answers. Dropdowns are flagged "Check" (pick the value if the site didn't take it).
 - Other sites (Greenhouse, Lever, Ashby, Workday, …): generic matching by field labels.
+- Worked out automatically (no AI): country from city/phone, phone split into country code + local
+  number, years of experience and highest education from your CV; city/country mismatches flagged.
+- Dropdowns: opens the list and picks the option; if it can't, shows "Check: choose …".
 - Not yet: "Add" dialogs (work history, languages, licences), file uploads, logins, batch apply.
 
 ## Privacy

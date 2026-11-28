@@ -8,6 +8,7 @@ declare const chrome: any;
 
 const SUPABASE_URL = "https://kbnyuzkaqojydujotars.supabase.co";
 const SUPABASE_KEY = "sb_publishable_5OfsCi8OhSTNQKDXt7Mp7Q_Bt3fhz9J"; // public by design
+const APP_URL = "https://ventureapply-ai.vercel.app";
 
 // Keep the session in extension storage (not shared with websites).
 const storage = {
@@ -94,7 +95,41 @@ function render(r: Report) {
     notes +
     missingHtml +
     (needs.length ? `<p class="muted">${needs.length} item(s) need you. Answers you save here are reused next time.</p>${items}` : "") +
+    (needs.some((n) => n.kind === "question")
+      ? `<button id="suggestAI">Suggest answers with AI (from your CV)</button><span id="aiMsg" class="muted"></span>`
+      : "") +
     (needs.some((n) => n.kind !== "check") || r.missing.length ? `<button id="refill" class="primary">Fill again with my answers</button>` : "");
+  document.getElementById("suggestAI")?.addEventListener("click", async (ev) => {
+    const btn = ev.currentTarget as HTMLButtonElement;
+    const msg = $("aiMsg");
+    btn.disabled = true;
+    msg.textContent = " Thinking…";
+    try {
+      const { data: s } = await sb.auth.getSession();
+      const tab = await activeTab();
+      const idx = needs.map((n, i) => (n.kind === "question" ? i : -1)).filter((i) => i >= 0);
+      const res = await fetch(`${APP_URL}/api/extension/suggest`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${s.session?.access_token ?? ""}` },
+        body: JSON.stringify({ questions: idx.map((i) => needs[i].label), job: tab.title ?? "" }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+      let n = 0;
+      for (const sug of data.suggestions as { question: string; answer: string; reason: string }[]) {
+        const i = needs.findIndex((x) => x.label === sug.question);
+        const ta = $("result").querySelector<HTMLTextAreaElement>(`textarea[data-i="${i}"]`);
+        if (!ta || /^not sure$/i.test(sug.answer)) continue;
+        ta.value = sug.answer;
+        ta.insertAdjacentHTML("afterend", `<p class="muted">AI suggestion: ${esc(sug.reason)}. Check it, then Save.</p>`);
+        n++;
+      }
+      msg.textContent = ` ${n} suggestion(s) added. Review each and click Save answer.`;
+    } catch (e: any) {
+      msg.textContent = ` ${e.message ?? e}`;
+      btn.disabled = false;
+    }
+  });
   document.getElementById("saveMissing")?.addEventListener("click", async (ev) => {
     const btn = ev.currentTarget as HTMLButtonElement;
     const values: Record<string, string> = {};
