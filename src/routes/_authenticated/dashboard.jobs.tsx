@@ -24,8 +24,11 @@ import {
 import {
   EmptyState,
   LocationFilters,
+  SourceSelect,
   filterHint,
   relTime,
+  sourceLabel,
+  type JobSource,
   type WorkType,
 } from "@/components/jobs/shared";
 
@@ -49,6 +52,7 @@ function SearchBar({ onDone }: { onDone: () => void }) {
   const [keyword, setKeyword] = useState("");
   const [country, setCountry] = useState("anywhere");
   const [workType, setWorkType] = useState<WorkType>("any");
+  const [source, setSource] = useState<JobSource>("all");
   const [busy, setBusy] = useState(false);
   const fetchJobsFn = useServerFn(fetchJobs);
   const logSearchFn = useServerFn(logUserSearch);
@@ -62,6 +66,7 @@ function SearchBar({ onDone }: { onDone: () => void }) {
           target_role: keyword.trim(),
           location_type: workType,
           country: country === "anywhere" ? undefined : country,
+          source,
         },
       });
       logSearchFn({
@@ -78,7 +83,7 @@ function SearchBar({ onDone }: { onDone: () => void }) {
 
   return (
     <Card className="border-border p-4 sm:p-5">
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex flex-col gap-2 lg:flex-row">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -98,6 +103,7 @@ function SearchBar({ onDone }: { onDone: () => void }) {
           onWorkType={setWorkType}
           disabled={busy}
         />
+        <SourceSelect value={source} onChange={setSource} disabled={busy} />
         <Button onClick={run} disabled={busy} className="sm:w-[120px]">
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Search"}
         </Button>
@@ -181,7 +187,7 @@ export function JobRow({
             </span>
           )}
           {job.salary_range && <span>{job.salary_range}</span>}
-          {job.source && <span className="capitalize">via {job.source === "serpapi" ? "Google Jobs" : job.source}</span>}
+          {job.source && <span>via {sourceLabel(job.source)}</span>}
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2">

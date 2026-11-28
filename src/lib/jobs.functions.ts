@@ -1,8 +1,11 @@
+import { searchCompanyBoards, searchReliefWeb, searchUnCareers } from "@/lib/job-sources";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { extractSearchProfileFromCV } from "@/lib/cv-extract.functions";
 
 type LocationType = "any" | "remote" | "hybrid" | "onsite";
+/** Which job sources to search. intl = UN Careers + ReliefWeb; companies = curated boards; general = Google Jobs (+Jobicy). */
+export type JobSource = "all" | "intl" | "companies" | "general";
 
 type NormalizedJob = {
   job_title: string;
@@ -154,11 +157,18 @@ async function linkJobsToUser(
 export const fetchJobs = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (d: { target_role?: string; location_type?: LocationType; country?: string; cv_id?: string }) => d,
+    (d: {
+      target_role?: string;
+      location_type?: LocationType;
+      country?: string;
+      cv_id?: string;
+      source?: JobSource;
+    }) => d,
   )
   .handler(async ({ data, context }) => {
     const locationType: LocationType = data.location_type ?? "any";
     const country = data.country?.trim() || undefined;
+    const source: JobSource = data.source ?? "all";
     let query = data.target_role?.trim() ?? "";
     let usedCvFallback = false;
 
@@ -197,7 +207,7 @@ export const fetchJobs = createServerFn({ method: "POST" })
     }
 
     // ── Cache: reuse results anyone found for the same search in the last 24 h ──
-    const searchKey = `${query.toLowerCase().replace(/\s+/g, " ").trim()}|${locationType}|${(country ?? "any").toLowerCase()}`;
+    const searchKey = `${query.toLowerCase().replace(/\s+/g, " ").trim()}|${locationType}|${(country ?? "any").toLowerCase()}|${source}`;
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const { data: cached } = await context.supabase
       .from("scraped_jobs")
@@ -221,57 +231,40 @@ export const fetchJobs = createServerFn({ method: "POST" })
       }
     }
 
-    // Fetch from BOTH sources in parallel for maximum coverage
-    // SerpAPI results will be prioritized (placed first in results)
-    // Jobicy only lists remote jobs and has no country filter, so skip it for
-    // on-site / hybrid searches and whenever a country is chosen.
-    const useJobicy = !country && (locationType === "any" || locationType === "remote");
-    const [serpApiJobs, jobicyJobs] = await Promise.all([
-      searchSerpApiJobs(query, locationType, country),
-      useJobicy ? searchJobicyFallback(query) : Promise.resolve([] as NormalizedJob[]),
-    ]);
-
-    // Combine results: SerpAPI first, then add unique Jobicy results
-    let jobs: NormalizedJob[] = [...serpApiJobs];
-
-    // Add Jobicy results only if they add new unique jobs
-    const existingUrls = new Set(serpApiJobs.map(j => j.url?.toLowerCase()));
-    const existingKeys = new Set(serpApiJobs.map(j => `${j.job_title}|${j.company}`.toLowerCase()));
-
-    for (const job of jobicyJobs) {
-      const urlKey = job.url?.toLowerCase();
-      const key = `${job.job_title}|${job.company}`.toLowerCase();
-      if ((urlKey && !existingUrls.has(urlKey)) || !existingKeys.has(key)) {
-        jobs.push(job);
-        if (urlKey) existingUrls.add(urlKey);
-        existingKeys.add(key);
+    // ── Gather from the chosen sources in parallel, best sources first ──
+    const gatherJobs = async (q: string): Promise<NormalizedJob[]> => {
+      const want = (s: JobSource) => source === "all" || source === s;
+      // Jobicy only lists remote jobs and has no country filter.
+      const useJobicy = want("general") && !country && (locationType === "any" || locationType === "remote");
+      const lists = await Promise.all([
+        want("intl") ? searchUnCareers(q, country, locationType) : [],
+        want("intl") ? searchReliefWeb(q, country, locationType) : [],
+        want("general") ? searchSerpApiJobs(q, locationType, country) : [],
+        want("companies") ? searchCompanyBoards(q, country, locationType) : [],
+        useJobicy ? searchJobicyFallback(q) : [],
+      ]);
+      const seen = new Set<string>();
+      const out: NormalizedJob[] = [];
+      for (const job of lists.flat()) {
+        const keys = [job.url?.toLowerCase(), `${job.job_title}|${job.company}`.toLowerCase()].filter(Boolean) as string[];
+        if (keys.some((k) => seen.has(k))) continue;
+        keys.forEach((k) => seen.add(k));
+        out.push(job);
       }
-    }
+      console.log(
+        `[fetchJobs] "${q}" sources=${source}: un=${lists[0].length} reliefweb=${lists[1].length} google=${lists[2].length} companies=${lists[3].length} jobicy=${lists[4].length}`,
+      );
+      return out;
+    };
 
-    // If combined results are empty, try AI fallback
+    let jobs = await gatherJobs(query);
+
+    // Nothing found for a typed keyword: try the CV's job title once.
     if (jobs.length === 0 && !usedCvFallback) {
       try {
         const profile = await extractSearchProfileFromCV({ data: { cv_id: data.cv_id } });
-        if (profile) {
-          const fallbackQuery = profile.primary_title;
-
-          const [fallbackSerpJobs, fallbackJobicyJobs] = await Promise.all([
-            searchSerpApiJobs(fallbackQuery, locationType, country),
-            searchJobicyFallback(fallbackQuery),
-          ]);
-
-          jobs = [...fallbackSerpJobs];
-          const fbUrls = new Set(fallbackSerpJobs.map(j => j.url?.toLowerCase()));
-          const fbKeys = new Set(fallbackSerpJobs.map(j => `${j.job_title}|${j.company}`.toLowerCase()));
-
-          for (const job of fallbackJobicyJobs) {
-            const urlKey = job.url?.toLowerCase();
-            const key = `${job.job_title}|${job.company}`.toLowerCase();
-            if ((urlKey && !fbUrls.has(urlKey)) || !fbKeys.has(key)) {
-              jobs.push(job);
-            }
-          }
-
+        if (profile?.primary_title) {
+          jobs = await gatherJobs(profile.primary_title);
           usedCvFallback = jobs.length > 0;
         }
       } catch (e) {

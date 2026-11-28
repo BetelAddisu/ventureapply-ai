@@ -47,6 +47,14 @@ Rules: "Anywhere" means no country. *Remote + country* means remote jobs open to
 is gone.
 
 ## 3. Job sources
+**Update 2026-11-28 (Betel):** no paid APIs before the grant; ReliefWeb appname needs an
+organisation email. Replaced with free, key-less feeds verified from this sandbox:
+UN Careers RSS (~440 jobs), ReliefWeb **RSS** (keyword; country + organisation per job; bot
+protection → best-effort), Greenhouse + Ashby boards (19 + 4 companies incl. Moniepoint, Jumia,
+Andela). Adzuna dropped. Himalayas needs a free key for real use (rate-limited without).
+Assisted apply: **browser extension** approved.
+
+Original plan:
 | Source | Covers | Access | Action |
 |---|---|---|---|
 | Google Jobs (SerpAPI) | Broad | Key (have) | Keep as main |

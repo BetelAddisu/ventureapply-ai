@@ -221,3 +221,18 @@ commands handed to Betel.
 3. Duplicate saves: `.limit(1)` on the existence check + Save disabled while saving.
 4. Unscored matches sorted first: `nullsFirst: false`.
 Checks: build passes; type errors unchanged (8).
+
+## M3 — Free job sources (2026-11-28) — branch `feature/m3-free-sources`
+Betel: no paid APIs before the grant; ReliefWeb appname needs an org email. Extension approved.
+Sandbox network extended (new personal environment `ventureapply-ai`) to test sources.
+Verified live (Node, through proxy):
+- UN Careers RSS: 444 jobs; "officer" → 25, "officer"+Kenya → 6 (Nairobi). Needs a User-Agent.
+- ReliefWeb RSS: "data analyst"+Kenya → 4. **Bot protection** answers 406 "Blocked due to bot
+  activity" intermittently → best-effort, one retry, other sources still return.
+- Greenhouse (19 boards) + Ashby (4): "engineer" → 40; "engineer"+Nigeria → 6 (Moniepoint Lagos,
+  Canonical worldwide). ~0.5 MB per Greenhouse board → 8 s timeout each, parallel.
+- Not usable: The Muse (403), Lever (per-company, none on list), Himalayas (rate limit w/o key).
+Changes: `src/lib/job-sources.ts` (new); `fetchJobs` gathers UN → ReliefWeb → Google → companies →
+Jobicy, dedupes, logs per-source counts; `source` filter (all / intl / companies / general) in
+UI and cache key; readable "via …" labels.
+Checks: build passes; type errors unchanged (8).

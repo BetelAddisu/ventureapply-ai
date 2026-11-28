@@ -109,3 +109,40 @@ export function EmptyState({ icon, title, desc }: { icon: ReactNode; title: stri
     </div>
   );
 }
+
+export type JobSource = "all" | "intl" | "companies" | "general";
+
+export function SourceSelect({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: JobSource;
+  onChange: (v: JobSource) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Select value={value} onValueChange={(v) => onChange(v as JobSource)} disabled={disabled}>
+      <SelectTrigger className="w-full sm:w-[200px]" aria-label="Source">
+        <SelectValue placeholder="Source" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="all">All sources</SelectItem>
+        <SelectItem value="intl">UN &amp; international orgs</SelectItem>
+        <SelectItem value="companies">Top companies</SelectItem>
+        <SelectItem value="general">General job boards</SelectItem>
+      </SelectContent>
+    </Select>
+  );
+}
+
+const SOURCE_LABEL: Record<string, string> = {
+  serpapi: "Google Jobs",
+  jobicy: "Jobicy",
+  reliefweb: "ReliefWeb",
+  un_careers: "UN Careers",
+  greenhouse: "company careers site",
+  ashby: "company careers site",
+  manual: "added by link",
+};
+export const sourceLabel = (s: string | null) => (s ? (SOURCE_LABEL[s] ?? s) : "");
