@@ -18,6 +18,7 @@ type NormalizedJob = {
 async function searchSerpApiJobs(
   query: string,
   locationType: LocationType,
+  country?: string,
 ): Promise<NormalizedJob[]> {
   // Vercel currently stores the key as "SerpAPI" (Sensitive vars cannot be renamed).
   const apiKey = process.env.SERPAPI_KEY ?? process.env.SerpAPI;
@@ -31,11 +32,12 @@ async function searchSerpApiJobs(
     q: locationType === "remote" || locationType === "hybrid" ? `${query} ${locationType}` : query,
     api_key: apiKey,
   });
+  if (country) params.set("location", country);
 
   let res: Response;
   try {
     res = await fetch(`https://serpapi.com/search.json?${params.toString()}`, {
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(25_000),
     });
   } catch (e: any) {
     console.error("[fetchJobs] SerpAPI request failed:", e.message);
@@ -126,10 +128,11 @@ function deduplicateJobs(jobs: NormalizedJob[]): NormalizedJob[] {
 export const fetchJobs = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (d: { target_role?: string; location_type?: LocationType }) => d,
+    (d: { target_role?: string; location_type?: LocationType; country?: string }) => d,
   )
   .handler(async ({ data, context }) => {
     const locationType: LocationType = data.location_type ?? "any";
+    const country = data.country?.trim() || undefined;
     let query = data.target_role?.trim() ?? "";
     let usedCvFallback = false;
 
@@ -140,7 +143,8 @@ export const fetchJobs = createServerFn({ method: "POST" })
       try {
         const profile = await extractSearchProfileFromCV();
         if (profile) {
-          query = [profile.primary_title, ...profile.keywords.slice(0, 2)].join(" ");
+          // Job title only: long keyword lists made SerpAPI time out or return nothing.
+          query = profile.primary_title;
           usedCvFallback = true;
         }
       } catch (e) {
@@ -166,12 +170,36 @@ export const fetchJobs = createServerFn({ method: "POST" })
       }
     }
 
+    // ── Cache: reuse results anyone found for the same search in the last 24 h ──
+    const searchKey = `${query.toLowerCase()}|${locationType}|${(country ?? "any").toLowerCase()}`;
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const { data: cached } = await context.supabase
+      .from("scraped_jobs")
+      .select("id")
+      .eq("search_key", searchKey)
+      .gte("created_at", since)
+      .limit(50);
+    if (cached && cached.length >= 5) {
+      const ids = cached.map((r) => r.id);
+      await context.supabase
+        .from("scraped_jobs")
+        .update({ search_query: query, searched_by_user_id: context.userId })
+        .in("id", ids);
+      console.log(`[fetchJobs] Cache hit "${searchKey}" — ${ids.length} jobs, no API call`);
+      return {
+        inserted: 0,
+        total_found: ids.length,
+        message: `Found ${ids.length} recent jobs for "${query}" (cached, refreshed every 24 h).`,
+        used_cv_fallback: usedCvFallback,
+      };
+    }
+
     // Fetch from BOTH sources in parallel for maximum coverage
     // SerpAPI results will be prioritized (placed first in results)
     // Jobicy only lists remote jobs, so skip it for on-site / hybrid searches.
     const useJobicy = locationType === "any" || locationType === "remote";
     const [serpApiJobs, jobicyJobs] = await Promise.all([
-      searchSerpApiJobs(query, locationType),
+      searchSerpApiJobs(query, locationType, country),
       useJobicy ? searchJobicyFallback(query) : Promise.resolve([] as NormalizedJob[]),
     ]);
 
@@ -197,10 +225,10 @@ export const fetchJobs = createServerFn({ method: "POST" })
       try {
         const profile = await extractSearchProfileFromCV();
         if (profile) {
-          const fallbackQuery = [profile.primary_title, ...profile.keywords.slice(0, 2)].join(" ");
+          const fallbackQuery = profile.primary_title;
 
           const [fallbackSerpJobs, fallbackJobicyJobs] = await Promise.all([
-            searchSerpApiJobs(fallbackQuery, locationType),
+            searchSerpApiJobs(fallbackQuery, locationType, country),
             searchJobicyFallback(fallbackQuery),
           ]);
 
@@ -242,6 +270,7 @@ export const fetchJobs = createServerFn({ method: "POST" })
       location: j.location,
       source: j.source,
       search_query: query,
+      search_key: searchKey,
       searched_by_user_id: context.userId,
     }));
 
@@ -269,6 +298,7 @@ export const fetchJobs = createServerFn({ method: "POST" })
         .from("scraped_jobs")
         .update({
           search_query: query,
+          search_key: searchKey,
           searched_by_user_id: context.userId,
         })
         .in("url", urls);

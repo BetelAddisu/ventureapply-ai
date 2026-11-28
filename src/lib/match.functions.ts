@@ -131,6 +131,8 @@ export const matchJobsToCV = createServerFn({ method: "POST" })
     const { data: jobs, error: jobsErr } = await context.supabase
       .from("scraped_jobs")
       .select("id, job_title, job_description")
+      // Score only this user's own search results, not the shared table.
+      .eq("searched_by_user_id", context.userId)
       .order("created_at", { ascending: false })
       .limit(100);
     if (jobsErr) throw new Error(jobsErr.message);

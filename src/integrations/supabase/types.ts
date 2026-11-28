@@ -267,6 +267,7 @@ export type Database = {
           url: string | null
           search_query: string | null
           searched_by_user_id: string | null
+          search_key: string | null
         }
         Insert: {
           company: string
@@ -280,6 +281,7 @@ export type Database = {
           url?: string | null
           search_query?: string | null
           searched_by_user_id?: string | null
+          search_key?: string | null
         }
         Update: {
           company?: string
@@ -293,6 +295,7 @@ export type Database = {
           url?: string | null
           search_query?: string | null
           searched_by_user_id?: string | null
+          search_key?: string | null
         }
         Relationships: []
       }

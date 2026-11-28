@@ -143,6 +143,13 @@ const setNotifPrefs = createServerFn({ method: "POST" })
     return data;
   });
 
+// Countries offered in the search filter (passed to Google Jobs as `location`).
+const COUNTRIES = [
+  "United States", "United Kingdom", "Canada", "Germany", "Netherlands", "France", "Ireland",
+  "Spain", "Sweden", "Australia", "India", "United Arab Emirates", "South Africa", "Kenya",
+  "Nigeria", "Ethiopia", "Rwanda", "Egypt",
+];
+
 // ─── Query options ─────────────────────────────────────────────────────────────
 
 const jobsQO = queryOptions({
@@ -264,6 +271,7 @@ function ScoreBadge({ score }: { score: number }) {
 function ScanJobsPanel({ onSuccess }: { onSuccess: () => void }) {
   const [keyword, setKeyword] = useState("");
   const [locationType, setLocationType] = useState<LocationType>("any");
+  const [country, setCountry] = useState<string>("any");
   const [scanning, setScanning] = useState(false);
   const fetchJobsFn = useServerFn(fetchJobs);
   const logSearchFn = useServerFn(logUserSearch);
@@ -273,7 +281,11 @@ function ScanJobsPanel({ onSuccess }: { onSuccess: () => void }) {
     try {
       const searchKeyword = keyword.trim() || "CV-based search";
       const result = await fetchJobsFn({
-        data: { target_role: keyword.trim() || undefined, location_type: locationType },
+        data: {
+          target_role: keyword.trim() || undefined,
+          location_type: locationType,
+          country: country === "any" ? undefined : country,
+        },
       });
       // Log this search to history (show warning if it fails - helps debug missing table)
       const logResult = await logSearchFn({
@@ -327,6 +339,19 @@ function ScanJobsPanel({ onSuccess }: { onSuccess: () => void }) {
               <SelectItem value="remote">Remote</SelectItem>
               <SelectItem value="hybrid">Hybrid</SelectItem>
               <SelectItem value="onsite">On-site</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={country} onValueChange={setCountry} disabled={scanning}>
+            <SelectTrigger className="w-full sm:w-[170px]">
+              <SelectValue placeholder="Country" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="any">Any country</SelectItem>
+              {COUNTRIES.map((c) => (
+                <SelectItem key={c} value={c}>
+                  {c}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
