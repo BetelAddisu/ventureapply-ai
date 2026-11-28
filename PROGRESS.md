@@ -185,3 +185,7 @@ repeat search logs "Cache hit".
 4. Cache key now collapses repeated spaces.
 Checks: build passes; same 9 pre-existing type errors; Supabase security advisor: no new issues
 (only existing "leaked password protection disabled" — Auth setting, Betel's call).
+
+## Planning (2026-11-28)
+Betel asked for one full plan before more code. Written as `docs/ROADMAP.md` (awaiting approval).
+Country finding: remote + "United States" returned only "Anywhere" jobs (DB rows). Branch audit done.

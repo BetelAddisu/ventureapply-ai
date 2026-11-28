@@ -13,4 +13,4 @@ Rules:
 - Pin TanStack versions; Vercel blocks vulnerable ones. 1.169+ needs Vite 8.
 - SerpAPI key lives in Vercel as `SerpAPI` (code also accepts `SERPAPI_KEY`).
 - Live DB has schema not in repo migrations — check Supabase before schema changes.
-Current status: job search fixed on PR #33 (not merged). PRD 01 (job discovery) awaiting approval.
+Current status: #33 + #34 open (not merged). docs/ROADMAP.md awaiting approval.
