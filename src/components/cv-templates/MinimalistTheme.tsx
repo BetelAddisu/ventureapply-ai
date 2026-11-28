@@ -1,5 +1,6 @@
 import React from "react";
 import type { ResumeData } from "./types";
+import { ExtraSections } from "./sections";
 
 interface MinimalistThemeProps {
   data: ResumeData;
@@ -143,6 +144,13 @@ export function MinimalistTheme({ data }: MinimalistThemeProps) {
           ))}
         </section>
       )}
+
+      <ExtraSections
+        sections={data.sections}
+        heading={(t) => (
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500 border-b border-gray-200 pb-1 mb-3">{t}</h2>
+        )}
+      />
     </div>
   );
 }

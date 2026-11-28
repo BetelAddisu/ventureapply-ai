@@ -103,6 +103,8 @@ export interface ResumePublication {
  * Full JSON Resume document structure
  */
 export interface ResumeData {
+  /** Optional extra sections added in the CV Builder (certifications, volunteering, …). */
+  sections?: import("./sections").CvSection[];
   basics?: ResumeBasics;
   work?: ResumeWork[];
   education?: ResumeEducation[];
@@ -150,6 +152,8 @@ export interface CVBuilderData {
   skills: string;
   /** Optional: "English (Fluent), Amharic (Native)" */
   languages?: string;
+  /** Optional extra sections ("+ Add section"). */
+  sections?: import("./sections").CvSection[];
 }
 
 /**
@@ -194,6 +198,7 @@ export function cvBuilderToResumeData(cv: CVBuilderData): ResumeData {
           .map((name) => ({ name }))
       : [],
     projects: [],
+    sections: cv.sections ?? [],
     languages: (cv.languages ?? "")
       .split(",")
       .map((s) => s.trim())

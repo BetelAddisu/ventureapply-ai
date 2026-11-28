@@ -73,3 +73,53 @@ export const deleteAnswer = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+/** Finish sign-up: save basics, merge the applicant profile, and create the first CV if none exists. */
+export const completeOnboarding = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (d: {
+      full_name: string;
+      target_title: string;
+      experience_level: string;
+      search_urgency: string;
+      fields: ApplicantFields;
+      cv: Record<string, unknown>;
+    }) => d,
+  )
+  .handler(async ({ data, context }) => {
+    const { error: pErr } = await context.supabase
+      .from("profiles")
+      .update({
+        full_name: data.full_name,
+        target_title: data.target_title,
+        experience_level: data.experience_level || null,
+        search_urgency: data.search_urgency || null,
+      })
+      .eq("id", context.userId);
+    if (pErr) throw new Error(pErr.message);
+
+    const { data: existing } = await context.supabase
+      .from("applicant_profiles")
+      .select("fields")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    const merged = { ...((existing?.fields as ApplicantFields) ?? {}), ...data.fields };
+    const { error: aErr } = await context.supabase
+      .from("applicant_profiles")
+      .upsert({ user_id: context.userId, fields: merged as any, updated_at: new Date().toISOString() });
+    if (aErr) throw new Error(aErr.message);
+
+    // First CV only: later edits to the CV and the profile stay independent.
+    const { count } = await context.supabase
+      .from("cvs")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", context.userId);
+    if (!count) {
+      const { error: cErr } = await context.supabase
+        .from("cvs")
+        .insert({ user_id: context.userId, title: "My CV", raw_json_data: data.cv as any });
+      if (cErr) throw new Error(cErr.message);
+    }
+    return { ok: true, createdCv: !count };
+  });

@@ -226,7 +226,7 @@ function ApplicantProfile() {
   const [saving, setSaving] = useState(false);
   const saveFn = useServerFn(saveApplicantProfile);
 
-  const set = (k: string, v: unknown) => {
+  const set = (k: string, v: string | LanguageRow[]) => {
     setFields((f) => ({ ...f, [k]: v }));
     setDirty(true);
   };

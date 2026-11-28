@@ -90,7 +90,7 @@ export const PROFILE_SECTIONS: Section[] = [
   },
 ];
 
-export type ApplicantFields = Record<string, string> & { languages?: LanguageRow[] } & { [k: string]: any };
+export type ApplicantFields = { [key: string]: string | LanguageRow[] | undefined; languages?: LanguageRow[] };
 
 /** Stable key for a free-text question, so the same question asked by different sites matches. */
 export function questionKey(text: string) {

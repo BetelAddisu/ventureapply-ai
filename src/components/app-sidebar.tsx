@@ -5,20 +5,34 @@ import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent,
   SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar,
 } from "@/components/ui/sidebar";
-import { Badge } from "@/components/ui/badge";
-import { TrialStatusBadge } from "@/components/trial-status-badge";
 import { toast } from "sonner";
 import { useCVCache } from "@/hooks/use-cv-cache";
 
-// Order follows the job-hunt flow: find → match → track, then CV tools.
-const items = [
-  { title: "Find Jobs", url: "/dashboard/jobs", icon: Search, tier: "Paid" },
-  { title: "Jobs for my CV", url: "/dashboard/matches", icon: Target, tier: "Paid" },
-  { title: "Applications", url: "/dashboard/agent", icon: ClipboardList, tier: "Premium" },
-  { title: "Applicant profile", url: "/dashboard/applicant", icon: UserRound, tier: "Free" },
-  { title: "CV Builder", url: "/dashboard/cv-builder", icon: FileText, tier: "Free" },
-  { title: "AI Tailor", url: "/dashboard/tailor", icon: Sparkles, tier: "Free" },
-  { title: "Resume Vault", url: "/dashboard/resumes", icon: FolderOpen, tier: "Free" },
+// Sidebar follows the user journey, which also runs Free → Paid → Premium.
+// `tier` is kept for future pricing but not shown: everything is free during the beta.
+type NavItem = { title: string; url: string; icon: typeof Home; tier: "Free" | "Paid" | "Premium" };
+const groups: { label: string; items: NavItem[] }[] = [
+  {
+    label: "Get started",
+    items: [
+      { title: "Dashboard", url: "/dashboard", icon: Home, tier: "Free" },
+      { title: "Applicant profile", url: "/dashboard/applicant", icon: UserRound, tier: "Free" },
+      { title: "CV Builder", url: "/dashboard/cv-builder", icon: FileText, tier: "Free" },
+      { title: "AI Tailor", url: "/dashboard/tailor", icon: Sparkles, tier: "Free" },
+      { title: "Resume Vault", url: "/dashboard/resumes", icon: FolderOpen, tier: "Free" },
+    ],
+  },
+  {
+    label: "Find work",
+    items: [
+      { title: "Find Jobs", url: "/dashboard/jobs", icon: Search, tier: "Paid" },
+      { title: "Jobs for my CV", url: "/dashboard/matches", icon: Target, tier: "Paid" },
+    ],
+  },
+  {
+    label: "Apply",
+    items: [{ title: "Applications", url: "/dashboard/agent", icon: ClipboardList, tier: "Premium" }],
+  },
 ];
 
 export function AppSidebar() {
@@ -61,50 +75,38 @@ export function AppSidebar() {
         </div>
         {!collapsed && (
           <div className="px-2 pb-1.5">
-            <TrialStatusBadge compact showUpgradeCta />
+            <p className="rounded-md border border-sidebar-border px-2 py-1 text-xs text-muted-foreground">
+              All features free during beta
+            </p>
           </div>
         )}
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Console</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {/* Dashboard / Home Button */}
-              <SidebarMenuItem key="dashboard-home">
-                <SidebarMenuButton asChild isActive={path === "/dashboard" || path === "/dashboard/"}>
-                  <Link to="/dashboard" className="flex items-center gap-2">
-                    <Home className="h-4 w-4" />
-                    {!collapsed && (
-                      <>
-                        <span className="flex-1 font-medium">Dashboard</span>
-                        <Badge variant="outline" className="h-5 border-border/60 text-[10px] font-normal text-muted-foreground">Home</Badge>
-                      </>
-                    )}
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              {items.map((item) => {
-                const active = path === item.url || path.startsWith(item.url + "/");
-                return (
-                  <SidebarMenuItem key={item.url}>
-                    <SidebarMenuButton asChild isActive={active}>
-                      <Link to={item.url} className="flex items-center gap-2">
-                        <item.icon className="h-4 w-4" />
-                        {!collapsed && (
-                          <>
-                            <span className="flex-1">{item.title}</span>
-                            <Badge variant="outline" className="h-5 border-border/60 text-[10px] font-normal text-muted-foreground">{item.tier}</Badge>
-                          </>
-                        )}
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {groups.map((g) => (
+          <SidebarGroup key={g.label}>
+            <SidebarGroupLabel>{g.label}</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {g.items.map((item) => {
+                  const active =
+                    item.url === "/dashboard"
+                      ? path === "/dashboard" || path === "/dashboard/"
+                      : path === item.url || path.startsWith(item.url + "/");
+                  return (
+                    <SidebarMenuItem key={item.url}>
+                      <SidebarMenuButton asChild isActive={active} tooltip={item.title}>
+                        <Link to={item.url} className="flex items-center gap-2">
+                          <item.icon className="h-4 w-4" />
+                          {!collapsed && <span className="flex-1">{item.title}</span>}
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
       </SidebarContent>
       <SidebarFooter className="border-t border-sidebar-border">
         <SidebarMenu>

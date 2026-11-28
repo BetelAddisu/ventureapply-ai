@@ -2,7 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
-import { TrialStatusBadge } from "@/components/trial-status-badge";
 import { FileText, Sparkles, Search, Bot, ArrowRight } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
@@ -60,10 +59,10 @@ function DashboardHome() {
   }, [fetchUserData]);
 
   const cards = [
+    { to: "/dashboard/cv-builder", icon: FileText, title: "CV Builder", desc: "Create an ATS-ready CV." },
     { to: "/dashboard/jobs", icon: Search, title: "Find Jobs", desc: "Search by job title, country and work type." },
     { to: "/dashboard/matches", icon: Sparkles, title: "Jobs for my CV", desc: "Jobs ranked by fit, with what to add to your CV." },
     { to: "/dashboard/agent", icon: Bot, title: "Applications", desc: "Track saved jobs and applications." },
-    { to: "/dashboard/cv-builder", icon: FileText, title: "CV Builder", desc: "Create an ATS-ready CV." },
   ];
 
   const statCards = [
@@ -79,7 +78,7 @@ function DashboardHome() {
         <p className="text-xs uppercase tracking-widest text-muted-foreground">Console</p>
         <div className="mt-1 flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-semibold">Welcome back{name ? `, ${name.split(" ")[0]}` : ""}</h1>
-          <TrialStatusBadge showUpgradeCta />
+          <span className="rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground">All features free during beta</span>
         </div>
       </div>
 

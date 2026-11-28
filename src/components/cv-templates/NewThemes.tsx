@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { ResumeData, ResumeWork } from "./types";
+import { ExtraSections } from "./sections";
 
 // Four templates added 2026-11: ATS Classic, Modern two-column, Europass-style,
 // International organisation. All use explicit print-safe colours and keep each
@@ -89,6 +90,7 @@ export function AtsClassicTheme({ data }: Props) {
           <p>{data.languages.map((l) => (l.fluency ? `${l.language} (${l.fluency})` : l.language)).join(", ")}</p>
         </>
       )}
+      <ExtraSections sections={data.sections} heading={(t) => <H>{t}</H>} compact muted="text-black" />
     </div>
   );
 }
@@ -178,6 +180,13 @@ export function ModernTwoColumnTheme({ data }: Props) {
             ))}
           </Main>
         )}
+        <ExtraSections
+          sections={data.sections}
+          heading={(t) => (
+            <h2 className="mb-2 border-b border-slate-200 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-700">{t}</h2>
+          )}
+          muted="text-slate-500"
+        />
       </main>
     </div>
   );
@@ -251,6 +260,13 @@ export function EuropassTheme({ data }: Props) {
           <p>{data.skills.map((s) => s.name).join(" · ")}</p>
         </Row>
       )}
+      {(data.sections ?? [])
+        .filter((sec) => sec.items.some((i) => i.title?.trim()))
+        .map((sec) => (
+          <Row key={sec.id} label={sec.title}>
+            <ExtraSections sections={[{ ...sec, title: "" }]} heading={() => null} />
+          </Row>
+        ))}
     </div>
   );
 }
@@ -327,6 +343,7 @@ export function InternationalOrgTheme({ data }: Props) {
           <p>{data.skills.map((s) => s.name).join(" • ")}</p>
         </>
       )}
+      <ExtraSections sections={data.sections} heading={(t) => <H>{t}</H>} />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import React from "react";
 import type { ResumeData } from "./types";
+import { ExtraSections } from "./sections";
 
 interface ExecutiveThemeProps {
   data: ResumeData;
@@ -172,6 +173,8 @@ export function ExecutiveTheme({ data }: ExecutiveThemeProps) {
           ))}
         </section>
       )}
+
+      <ExtraSections sections={data.sections} heading={(t) => <SectionHeader title={t} />} />
     </div>
   );
 }
