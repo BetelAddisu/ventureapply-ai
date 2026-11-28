@@ -1,0 +1,158 @@
+# PROGRESS — ventureapply-ai
+
+## Phase 0: Understand (2026-11-28) — read-only, no code changed
+
+Commit read: `794660d` (main, 2026-06-22, "Merge pull request #31 … architecture-refactor").
+
+Tags: **Verified** = seen in code or by running it. **To verify** = needs the live
+database, API keys, or Betel.
+
+### Stack (Verified)
+- TypeScript, React 19, TanStack Start/Router, Vite 7, Nitro server functions, Tailwind/shadcn UI.
+- Database and auth: Supabase (project id `kbnyuzkaqojydujotars`).
+- AI: Gemini (primary), Groq, OpenRouter (`src/lib/ai.router.ts`).
+- Job sources: SerpAPI Google Jobs (needs `SERPAPI_KEY`) + Jobicy public API (no key).
+- Hosting: `vercel.json` exists → likely Vercel. A comment in `config.server.ts` mentions
+  Cloudflare Workers; there are also Lovable error-reporting files. **To verify** where it actually runs.
+- Env vars read: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
+  `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `SERPAPI_KEY`, `GEMINI_API_KEY`,
+  `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `TELEGRAM_BOT_TOKEN`, `DATABASE_URL`, `STRIPE_SECRET_KEY`.
+
+### Run / checks (Verified)
+- Install: `npm ci` works. (`bun install` failed here only because of a sandbox proxy block.)
+- Build: `npx vite build` **passes**. Many deprecation warnings (`inputValidator` → `validator`).
+- Type check: `npx tsc --noEmit` → **19 errors** (two in `jobs.functions.ts` lines 535, 548).
+- Lint: `npx eslint .` → **1663 problems**, ~1585 auto-fixable (mostly formatting).
+- No test suite exists.
+- Could not run the app end to end: no Supabase / AI / SerpAPI keys in this session,
+  and Jobicy is blocked by this sandbox's network (proxy 403 — not an app bug).
+
+### Finding 1 — Auto-apply is a simulation, not a broken feature (Verified)
+- `autoApply` (`src/lib/jobs.functions.ts:382`) and `runAgentSequence`
+  (`src/lib/agent.functions.ts:80`) never contact any job site. They wait 1.5–2 s,
+  then write a row to `job_applications` with status `applied` and tell the user
+  "Application submitted successfully".
+- Only Greenhouse / Lever URLs get "applied"; everything else is "queued".
+  Nothing processes the queue.
+- The note field even says "MVP simulation".
+- **Consequence:** users are told applications were sent when nothing was sent.
+  This needs fixing regardless of anything else (honest status text at minimum).
+- Building real auto-apply is new work (browser automation or ATS APIs),
+  not a bug fix. Needs Betel's decision (see brief §11).
+
+### Finding 2 — Job search likely fails at the database save (code evidence; **To verify** on live DB)
+`fetchJobs` saves with `upsert(rows, { onConflict: "url" })` and writes columns
+`search_query` and `searched_by_user_id`. The jobs page then shows only rows where
+`searched_by_user_id = current user`. In the repo's migrations:
+1. **No UNIQUE constraint on `scraped_jobs.url`.** Postgres rejects `ON CONFLICT (url)`
+   without one ("no unique or exclusion constraint matching the ON CONFLICT
+   specification") → every search would end with "Fetched N jobs but failed to save".
+2. **No migration adds `search_query` or `searched_by_user_id`.** If the live table
+   lacks them, the save fails ("column … does not exist").
+3. **No UPDATE policy on `scraped_jobs`** (only SELECT and INSERT). The follow-up
+   `.update(... searched_by_user_id ...)` is silently ignored by RLS → jobs found
+   earlier by another user never appear in this user's feed.
+4. Two migration sets disagree (`supabase/migrations/` vs `migrations/001_complete_schema.sql`).
+   Unknown which one the live DB matches.
+
+5. `src/integrations/supabase/types.ts` lists `search_query` and `searched_by_user_id`,
+   but after `url`, out of the generator's alphabetical order → probably hand-added, not
+   proof the live DB has them. Types cannot show constraints or RLS. (Verified)
+
+Any of 1–3 matches "searching for jobs does not work". Confirming needs either the
+live table definition from Supabase or the exact message the app shows after a search.
+
+### Update 2026-11-28 — Betel's report changes Finding 2
+Betel: search **does** return jobs, but only from Jobicy, and they are **not relevant**.
+So saving works on the live DB; the constraint/column worry above is lower priority.
+Likely causes (from code; **To verify** on the live app):
+- **SerpAPI contributes nothing** → most likely `SERPAPI_KEY` is not set where the app is
+  hosted, or the call errors. Both cases return `[]` silently (`jobs.functions.ts:23`, `:44`).
+- **Jobicy is remote-only with a small catalog**, and the whole phrase is sent as one `tag=`
+  → loose or unrelated matches.
+- `listScrapedJobs` (`dashboard.jobs.tsx:52`) shows the latest 50 jobs from **all users**,
+  with no relevance filter. Unrelated jobs may come from other people's searches.
+- AI CV-match scoring exists (`match.functions.ts`) but is a separate step, not used to rank
+  search results.
+
+### Evidence: live `scraped_jobs` export from Betel (96 rows) — Verified
+- Sources: **jobicy 91, linkedin 3, indeed 2, serpapi 0.** SerpAPI has never saved a job,
+  although Betel says `SERPAPI_KEY` is set.
+- The 5 "linkedin/indeed" rows (Stripe, Vercel, Linear, Supabase, Anthropic) are **fake seed
+  data** from `migrations/001_complete_schema.sql:171`, with generic careers-page URLs.
+- Newest row: 2026-08-03. Nothing has been saved since then.
+- Irrelevance is visible: query "data engineer" returned "Area Schedule Lead – Data Center
+  Design" (Meta); "backend" returned "APAC Partner Development Manager" (Supabase).
+  Most results are Senior/Staff/Director level.
+- 36 rows have no `searched_by_user_id`. Consistent with the missing UPDATE policy
+  (Finding 2.3), so those rows never show in anyone's "my jobs" feed.
+
+Why SerpAPI gives nothing (candidates, code-based; **To verify**):
+1. Key not visible to the running server (set locally or in Supabase, but not in the hosting
+   env, or no redeploy after setting it). `searchSerpApiJobs` returns `[]` with no message.
+2. SerpAPI answers with an `error` field (bad key, quota used up, unsupported param). The code
+   never reads `json.error`, so this fails silently too.
+3. With "remote" chosen, results are kept only if location contains "remote". Google Jobs often
+   labels remote jobs "Anywhere" → everything filtered out. "hybrid" will almost always be empty.
+Fastest check: SerpAPI dashboard → Searches. No searches listed → cause 1. Searches with
+errors → cause 2 (the message says which).
+
+### Smaller observations (Verified, lower priority)
+- Jobicy is called with the full multi-word query as `tag=`; it may return few/no results
+  for phrases. **To verify** once network allows.
+- If `SERPAPI_KEY` is missing, SerpAPI silently returns `[]` (no warning to the user).
+- `listApplications` / `listAgentLogs` don't filter by user in code; they rely on RLS.
+  **To verify** RLS on those tables.
+
+### Open questions for Betel
+1. What exactly do you see after clicking search? (exact message / screenshot)
+2. Can you share the `scraped_jobs` table definition from the Supabase dashboard
+   (Table editor → scraped_jobs → columns + indexes), or let me run a read-only query?
+3. Where is the live app hosted (Vercel / Lovable / Cloudflare)?
+4. Auto-apply: build real submission, or prepare-and-approve? Meanwhile, OK to change
+   the misleading "submitted successfully" text?
+
+### Next step (proposed, needs approval)
+Phase 1a: confirm Finding 2 against the live database, then write a short PRD for the
+job-search fix. No code changes until approved.
+
+## Phase 1 — Job search (2026-11-28)
+
+### Root cause (Verified via Vercel + Supabase, read-only)
+- Live DB is fine: `scraped_jobs` has a UNIQUE index on `url`, the `search_query` /
+  `searched_by_user_id` columns, and an UPDATE policy. (Repo migrations don't create these —
+  the live DB was changed by hand. Schema drift, to document.)
+- **Vercel env var is named `SerpAPI`; the code reads `SERPAPI_KEY`.** So SerpAPI was never
+  called and only Jobicy results appeared. Explains "only Jobicy, not relevant".
+- Production = commit `794660d` (main), deployed 2026-06-22. Vercel Hobby keeps runtime logs
+  1 hour only, so past errors can't be read.
+
+### Fix on branch `fix/serpapi-search` (not deployed)
+`src/lib/jobs.functions.ts`:
+- Log a warning when `SERPAPI_KEY` is missing; log SerpAPI's `error` field instead of
+  failing silently.
+- Remote filter also accepts "Anywhere" / "work from home" / `work_from_home` flag.
+  Hybrid looks in the description too (was: location only → nearly always empty).
+- Removed `num=20` (could not confirm it's supported; serpapi.com blocked from this sandbox).
+- Skip Jobicy (remote-only) for on-site / hybrid searches.
+Checks: build passes; no new type errors (pre-existing ones in this file unchanged).
+Not verified live yet — needs the env var renamed + a deploy.
+
+### Needed from Betel
+- Vercel refuses to rename Sensitive vars, so code now reads `SERPAPI_KEY ?? SerpAPI`. Optional cleanup later: recreate the var as `SERPAPI_KEY`.
+
+### Deploy blocker found (Verified, 2026-11-28)
+Vercel refuses to build `@tanstack/react-start@1.167.50` (XSS, CVE-2026-102989; needs ≥1.168.60).
+This blocks **every** deploy, including from `main`. Upgraded and pinned exactly:
+`@tanstack/react-start 1.168.61`, `@tanstack/react-router 1.170.42`,
+`@tanstack/router-plugin 1.168.43` (latest 1.169+ needs Vite 8 — not taken).
+`package-lock.json` and `bun.lock` both updated; `routeTree.gen.ts` regenerated by the build.
+Local build passes; type-error list identical before/after.
+
+### Preview test by Betel (2026-11-28 14:40, Vercel preview of PR #33) — Verified
+- Keyword search "software engineer": **SerpAPI 10 + Jobicy 20** saved. Fix works.
+- Resume search: query "Software Engineer Web Development SEO" → SerpAPI **timed out (15 s)** →
+  only 8 Jobicy jobs.
+- "Find My Matches" scores the newest 100 rows of the shared table (mostly Jobicy); it never
+  searches. Agent Command page duplicates Job Tracker's Scan + Match.
+→ Written up as `docs/prd/01-job-discovery.md` (awaiting approval). Added `CLAUDE.md`.

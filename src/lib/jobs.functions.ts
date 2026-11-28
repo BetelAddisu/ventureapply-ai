@@ -19,14 +19,17 @@ async function searchSerpApiJobs(
   query: string,
   locationType: LocationType,
 ): Promise<NormalizedJob[]> {
-  const apiKey = process.env.SERPAPI_KEY;
-  if (!apiKey) return [];
+  // Vercel currently stores the key as "SerpAPI" (Sensitive vars cannot be renamed).
+  const apiKey = process.env.SERPAPI_KEY ?? process.env.SerpAPI;
+  if (!apiKey) {
+    console.warn("[fetchJobs] SERPAPI_KEY is not set — skipping Google Jobs, only Jobicy will be used.");
+    return [];
+  }
 
   const params = new URLSearchParams({
     engine: "google_jobs",
-    q: locationType === "remote" ? `${query} remote` : query,
+    q: locationType === "remote" || locationType === "hybrid" ? `${query} ${locationType}` : query,
     api_key: apiKey,
-    num: "20",
   });
 
   let res: Response;
@@ -39,22 +42,26 @@ async function searchSerpApiJobs(
     return [];
   }
 
-  if (!res.ok) {
-    console.error(`[fetchJobs] SerpAPI HTTP ${res.status}`);
+  const json: any = await res.json().catch(() => null);
+  if (!res.ok || json?.error) {
+    // SerpAPI reports bad keys, used-up quota and "no results" in `error`.
+    console.error(`[fetchJobs] SerpAPI HTTP ${res.status}: ${json?.error ?? "no error message"}`);
     return [];
   }
 
-  const json = await res.json();
   const results: any[] = json?.jobs_results ?? [];
 
   return results
     .filter((r) => {
       if (locationType === "any") return true;
-      const loc = (r.location ?? "").toLowerCase();
-      const detected = (r.detected_extensions?.schedule_type ?? "").toLowerCase();
-      if (locationType === "remote") return loc.includes("remote") || /work from home/.test(loc);
-      if (locationType === "hybrid") return loc.includes("hybrid");
-      return !loc.includes("remote") && !loc.includes("hybrid");
+      const text = `${r.location ?? ""} ${r.description ?? ""}`.toLowerCase();
+      const isRemote =
+        r.detected_extensions?.work_from_home === true ||
+        /\b(remote|anywhere|work from home)\b/.test((r.location ?? "").toLowerCase());
+      if (locationType === "remote") return isRemote;
+      // Google rarely puts "hybrid" in the location, so also look in the description.
+      if (locationType === "hybrid") return text.includes("hybrid");
+      return !isRemote;
     })
     .map((r) => ({
       job_title: (r.title ?? "Untitled").slice(0, 255),
@@ -161,9 +168,11 @@ export const fetchJobs = createServerFn({ method: "POST" })
 
     // Fetch from BOTH sources in parallel for maximum coverage
     // SerpAPI results will be prioritized (placed first in results)
+    // Jobicy only lists remote jobs, so skip it for on-site / hybrid searches.
+    const useJobicy = locationType === "any" || locationType === "remote";
     const [serpApiJobs, jobicyJobs] = await Promise.all([
       searchSerpApiJobs(query, locationType),
-      searchJobicyFallback(query),
+      useJobicy ? searchJobicyFallback(query) : Promise.resolve([] as NormalizedJob[]),
     ]);
 
     // Combine results: SerpAPI first, then add unique Jobicy results
