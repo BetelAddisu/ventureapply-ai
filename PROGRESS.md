@@ -62,6 +62,19 @@ database, API keys, or Betel.
 Any of 1–3 matches "searching for jobs does not work". Confirming needs either the
 live table definition from Supabase or the exact message the app shows after a search.
 
+### Update 2026-11-28 — Betel's report changes Finding 2
+Betel: search **does** return jobs, but only from Jobicy, and they are **not relevant**.
+So saving works on the live DB; the constraint/column worry above is lower priority.
+Likely causes (from code; **To verify** on the live app):
+- **SerpAPI contributes nothing** → most likely `SERPAPI_KEY` is not set where the app is
+  hosted, or the call errors. Both cases return `[]` silently (`jobs.functions.ts:23`, `:44`).
+- **Jobicy is remote-only with a small catalog**, and the whole phrase is sent as one `tag=`
+  → loose or unrelated matches.
+- `listScrapedJobs` (`dashboard.jobs.tsx:52`) shows the latest 50 jobs from **all users**,
+  with no relevance filter. Unrelated jobs may come from other people's searches.
+- AI CV-match scoring exists (`match.functions.ts`) but is a separate step, not used to rank
+  search results.
+
 ### Smaller observations (Verified, lower priority)
 - Jobicy is called with the full multi-word query as `tag=`; it may return few/no results
   for phrases. **To verify** once network allows.
