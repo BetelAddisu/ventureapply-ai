@@ -139,4 +139,4 @@ Checks: build passes; no new type errors (pre-existing ones in this file unchang
 Not verified live yet — needs the env var renamed + a deploy.
 
 ### Needed from Betel
-- Rename Vercel env var `SerpAPI` → `SERPAPI_KEY` (production + preview), then redeploy.
+- Vercel refuses to rename Sensitive vars, so code now reads `SERPAPI_KEY ?? SerpAPI`. Optional cleanup later: recreate the var as `SERPAPI_KEY`.

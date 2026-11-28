@@ -19,7 +19,8 @@ async function searchSerpApiJobs(
   query: string,
   locationType: LocationType,
 ): Promise<NormalizedJob[]> {
-  const apiKey = process.env.SERPAPI_KEY;
+  // Vercel currently stores the key as "SerpAPI" (Sensitive vars cannot be renamed).
+  const apiKey = process.env.SERPAPI_KEY ?? process.env.SerpAPI;
   if (!apiKey) {
     console.warn("[fetchJobs] SERPAPI_KEY is not set — skipping Google Jobs, only Jobicy will be used.");
     return [];
