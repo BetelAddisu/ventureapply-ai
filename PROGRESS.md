@@ -311,3 +311,14 @@ Changes:
 Test: render harness with 3 extra sections → all 7 PDFs contain them (2–3 pages).
 Checks: build passes; type errors 3 (unchanged).
 Not verified: the sign-up flow end to end (needs a new account on the preview).
+
+## #38 merged (2026-11-28)
+Betel tested: sign-up with new email + CV upload → CV Builder pre-filled; More sections; sidebar. Merged.
+
+## Fix — Google Jobs links opened a Google search page (branch `fix/google-job-links`)
+Betel: Google-sourced jobs show fine in the app, but the link opens a Google results page for the
+keyword. **Cause (verified):** we stored SerpAPI `share_link` (a google.com/search URL).
+**Fix:** use `apply_options[].link` (confirmed in SerpAPI docs): employer site first, then
+LinkedIn/Indeed, then aggregators; `share_link` only as last resort. Cache key bumped to `v2|` so
+old cached rows with Google links aren't reused. Unit-checked the picker (4 cases).
+Existing saved jobs keep their old link until searched again.

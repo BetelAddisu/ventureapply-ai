@@ -17,6 +17,18 @@ type NormalizedJob = {
   source: string;
 };
 
+// Pick the best "apply" link from a Google Jobs result. `share_link` opens a Google search
+// page (not the job), so it is only a last resort. Prefer the employer's own site, then
+// well-known boards, then any other apply link.
+const AGGREGATORS = /ziprecruiter|bebee|talent\.com|jooble|adzuna|careerjet|jobrapido|simplyhired|monster|glassdoor|whatjobs|jobilize|learn4good|recruit\.net|myjobhelper|lensa/i;
+const BIG_BOARDS = /linkedin|indeed/i;
+function bestApplyLink(r: any): string | null {
+  const opts: { title?: string; link?: string }[] = (r.apply_options ?? []).filter((o: any) => o?.link);
+  const direct = opts.find((o) => !AGGREGATORS.test(o.link!) && !BIG_BOARDS.test(o.link!));
+  const board = opts.find((o) => BIG_BOARDS.test(o.link!));
+  return direct?.link ?? board?.link ?? opts[0]?.link ?? r.related_links?.[0]?.link ?? r.share_link ?? null;
+}
+
 // ─── SerpAPI (Google Jobs) ────────────────────────────────────────────────
 async function searchSerpApiJobs(
   query: string,
@@ -82,7 +94,7 @@ async function searchSerpApiJobs(
       job_title: (r.title ?? "Untitled").slice(0, 255),
       company: (r.company_name ?? "Unknown").slice(0, 255),
       job_description: (r.description ?? "").slice(0, 8000),
-      url: r.share_link ?? r.related_links?.[0]?.link ?? null,
+      url: bestApplyLink(r),
       salary_range: r.detected_extensions?.salary ?? null,
       location: r.location ?? null,
       source: "serpapi",
@@ -207,7 +219,8 @@ export const fetchJobs = createServerFn({ method: "POST" })
     }
 
     // ── Cache: reuse results anyone found for the same search in the last 24 h ──
-    const searchKey = `${query.toLowerCase().replace(/\s+/g, " ").trim()}|${locationType}|${(country ?? "any").toLowerCase()}|${source}`;
+    // "v2|": cache entries before 2026-11-28 stored Google search links instead of job links.
+    const searchKey = `v2|${query.toLowerCase().replace(/\s+/g, " ").trim()}|${locationType}|${(country ?? "any").toLowerCase()}|${source}`;
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const { data: cached } = await context.supabase
       .from("scraped_jobs")
