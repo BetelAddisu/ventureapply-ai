@@ -6,7 +6,7 @@ import { callAIText, AIError } from "@/lib/ai.router";
 // Scores every scraped_jobs row that doesn't yet have a job_matches row for
 // (this user, this job) against the chosen CV, using AI with fallback routing. 
 // Writes results into job_matches. Designed to be called both automatically 
-// after a scan and manually via a "Find My Matches" button — either way it only 
+// after a scan and manually from the "Jobs for my CV" page — either way it only 
 // scores jobs it hasn't scored yet for this user, so re-running is cheap.
 
 type CV = {

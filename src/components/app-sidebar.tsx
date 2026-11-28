@@ -1,5 +1,5 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
-import { FileText, Sparkles, Search, Bot, LogOut, Zap, Settings, Home, FolderOpen } from "lucide-react";
+import { FileText, Sparkles, Search, Target, ClipboardList, LogOut, Zap, Settings, Home, FolderOpen } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent,
@@ -10,11 +10,13 @@ import { TrialStatusBadge } from "@/components/trial-status-badge";
 import { toast } from "sonner";
 import { useCVCache } from "@/hooks/use-cv-cache";
 
+// Order follows the job-hunt flow: find → match → track, then CV tools.
 const items = [
+  { title: "Find Jobs", url: "/dashboard/jobs", icon: Search, tier: "Paid" },
+  { title: "Jobs for my CV", url: "/dashboard/matches", icon: Target, tier: "Paid" },
+  { title: "Applications", url: "/dashboard/agent", icon: ClipboardList, tier: "Premium" },
   { title: "CV Builder", url: "/dashboard/cv-builder", icon: FileText, tier: "Free" },
   { title: "AI Tailor", url: "/dashboard/tailor", icon: Sparkles, tier: "Free" },
-  { title: "Job Tracker", url: "/dashboard/jobs", icon: Search, tier: "Paid" },
-  { title: "Agent Command", url: "/dashboard/agent", icon: Bot, tier: "Premium" },
   { title: "Resume Vault", url: "/dashboard/resumes", icon: FolderOpen, tier: "Free" },
 ];
 

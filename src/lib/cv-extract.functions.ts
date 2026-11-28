@@ -14,11 +14,12 @@ type ExtractedSearchProfile = {
 // row via the RLS-scoped client — never another user's data.
 export const extractSearchProfileFromCV = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { data: cvRow, error } = await context.supabase
-      .from("cvs")
-      .select("raw_json_data")
-      .eq("user_id", context.userId)
+  .inputValidator((d: { cv_id?: string } | undefined) => d ?? {})
+  .handler(async ({ data, context }) => {
+    // A specific CV if given (For You page), otherwise the most recent one.
+    let q = context.supabase.from("cvs").select("raw_json_data").eq("user_id", context.userId);
+    if (data.cv_id) q = q.eq("id", data.cv_id);
+    const { data: cvRow, error } = await q
       .order("updated_at", { ascending: false })
       .limit(1)
       .maybeSingle();
