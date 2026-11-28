@@ -189,3 +189,27 @@ Checks: build passes; same 9 pre-existing type errors; Supabase security advisor
 ## Planning (2026-11-28)
 Betel asked for one full plan before more code. Written as `docs/ROADMAP.md` (awaiting approval).
 Country finding: remote + "United States" returned only "Anywhere" jobs (DB rows). Branch audit done.
+
+## M2 — Structure + design (2026-11-28) — branch `feature/m2-structure-design`
+Roadmap approved. Betel: restructure, don't remove; keep fit % and CV suggestions.
+Verified findings:
+- `job_applications.status` CHECK allows only queued/processing/submitted/failed. The old
+  auto-apply wrote `applied` → insert failed for every "supported" job (all 4 rows "queued").
+- Jobs-page notification toggles wrote `profiles.notification_preference`, which nothing reads;
+  the sender reads `notify_*` from Settings. So removing them from the jobs page loses nothing.
+- No page listed applications before.
+Changes:
+- **Find Jobs** (`dashboard.jobs.tsx`): one bar (keyword · country · work type), results grouped
+  by search, Save to Applications, Add by link.
+- **Jobs for my CV** (new `dashboard.matches.tsx`): pick CV → search with that CV's title →
+  AI score → fit % + expandable "What to add to your CV" + Save.
+- **Applications** (`dashboard.agent.tsx`, same URL): Saved / Applied / Not moving forward,
+  counts, Mark applied, "Assisted apply is coming" notice.
+- Sidebar + dashboard cards renamed in flow order. Shared code: `lib/job-lists.functions.ts`,
+  `components/jobs/shared.tsx`. `extractSearchProfileFromCV` accepts a `cv_id`.
+- Remote + country: keeps jobs naming the country or worldwide; hint text explains it.
+- **Theme:** neutral slate + one blue accent, Inter font; glass/glow/gradient utilities made solid;
+  hard-coded gradients/neon colours replaced in 9 files.
+Checks: build passes; type errors 9 → 8 (none new).
+Branch clean-up: GitHub refuses tag creation/branch deletion from this session (403). Not deleted;
+commands handed to Betel.

@@ -1,4 +1,4 @@
-# VentureApply AI — Roadmap (draft for Betel's approval, 2026-11-28)
+# VentureApply AI — Roadmap (approved by Betel 2026-11-28, with clarifications below)
 
 Goal: a professional, demo-ready job platform (competition follow-up), then assisted auto-apply.
 Tags: **Verified** = checked in code/DB/logs. **Unconfirmed** = must be checked during the build.
@@ -23,12 +23,18 @@ Neutral palette (white/slate, one accent colour), no glass/gradients/glow, one f
 consistent spacing, plain icons, no emoji in UI copy. Done through theme tokens in `styles.css`
 plus removing `glass`/gradient classes page by page.
 
+## Betel's clarifications (2026-11-28)
+- **Restructure, never remove.** CV-based job finding stays, including the fit % and the
+  "what to add to your CV" suggestions. They move to their own page.
+- Branch clean-up approved, but nothing integral may be deleted.
+- ReliefWeb: Betel registers. Adzuna: Betel registers when told how.
+
 ## 2. Structure: one job per page
 | Sidebar | Purpose |
 |---|---|
 | Dashboard | Status: searches, matches, applications |
 | **Find Jobs** | Keyword search only |
-| **For You** | Jobs ranked against a chosen CV, with fit score + reasons |
+| **Jobs for my CV** (`/dashboard/matches`) | Jobs ranked against a chosen CV: fit %, "what to add to your CV", save |
 | **Applications** | Tracker + assisted apply (replaces Agent Command) |
 | CV Builder | Templates |
 | AI Tailor · Resume Vault | unchanged for now |
