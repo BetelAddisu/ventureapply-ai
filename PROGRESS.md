@@ -1,0 +1,78 @@
+# PROGRESS — ventureapply-ai
+
+## Phase 0: Understand (2026-11-28) — read-only, no code changed
+
+Commit read: `794660d` (main, 2026-06-22, "Merge pull request #31 … architecture-refactor").
+
+Tags: **Verified** = seen in code or by running it. **To verify** = needs the live
+database, API keys, or Betel.
+
+### Stack (Verified)
+- TypeScript, React 19, TanStack Start/Router, Vite 7, Nitro server functions, Tailwind/shadcn UI.
+- Database and auth: Supabase (project id `kbnyuzkaqojydujotars`).
+- AI: Gemini (primary), Groq, OpenRouter (`src/lib/ai.router.ts`).
+- Job sources: SerpAPI Google Jobs (needs `SERPAPI_KEY`) + Jobicy public API (no key).
+- Hosting: `vercel.json` exists → likely Vercel. A comment in `config.server.ts` mentions
+  Cloudflare Workers; there are also Lovable error-reporting files. **To verify** where it actually runs.
+- Env vars read: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
+  `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `SERPAPI_KEY`, `GEMINI_API_KEY`,
+  `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `TELEGRAM_BOT_TOKEN`, `DATABASE_URL`, `STRIPE_SECRET_KEY`.
+
+### Run / checks (Verified)
+- Install: `npm ci` works. (`bun install` failed here only because of a sandbox proxy block.)
+- Build: `npx vite build` **passes**. Many deprecation warnings (`inputValidator` → `validator`).
+- Type check: `npx tsc --noEmit` → **19 errors** (two in `jobs.functions.ts` lines 535, 548).
+- Lint: `npx eslint .` → **1663 problems**, ~1585 auto-fixable (mostly formatting).
+- No test suite exists.
+- Could not run the app end to end: no Supabase / AI / SerpAPI keys in this session,
+  and Jobicy is blocked by this sandbox's network (proxy 403 — not an app bug).
+
+### Finding 1 — Auto-apply is a simulation, not a broken feature (Verified)
+- `autoApply` (`src/lib/jobs.functions.ts:382`) and `runAgentSequence`
+  (`src/lib/agent.functions.ts:80`) never contact any job site. They wait 1.5–2 s,
+  then write a row to `job_applications` with status `applied` and tell the user
+  "Application submitted successfully".
+- Only Greenhouse / Lever URLs get "applied"; everything else is "queued".
+  Nothing processes the queue.
+- The note field even says "MVP simulation".
+- **Consequence:** users are told applications were sent when nothing was sent.
+  This needs fixing regardless of anything else (honest status text at minimum).
+- Building real auto-apply is new work (browser automation or ATS APIs),
+  not a bug fix. Needs Betel's decision (see brief §11).
+
+### Finding 2 — Job search likely fails at the database save (code evidence; **To verify** on live DB)
+`fetchJobs` saves with `upsert(rows, { onConflict: "url" })` and writes columns
+`search_query` and `searched_by_user_id`. The jobs page then shows only rows where
+`searched_by_user_id = current user`. In the repo's migrations:
+1. **No UNIQUE constraint on `scraped_jobs.url`.** Postgres rejects `ON CONFLICT (url)`
+   without one ("no unique or exclusion constraint matching the ON CONFLICT
+   specification") → every search would end with "Fetched N jobs but failed to save".
+2. **No migration adds `search_query` or `searched_by_user_id`.** If the live table
+   lacks them, the save fails ("column … does not exist").
+3. **No UPDATE policy on `scraped_jobs`** (only SELECT and INSERT). The follow-up
+   `.update(... searched_by_user_id ...)` is silently ignored by RLS → jobs found
+   earlier by another user never appear in this user's feed.
+4. Two migration sets disagree (`supabase/migrations/` vs `migrations/001_complete_schema.sql`).
+   Unknown which one the live DB matches.
+
+Any of 1–3 matches "searching for jobs does not work". Confirming needs either the
+live table definition from Supabase or the exact message the app shows after a search.
+
+### Smaller observations (Verified, lower priority)
+- Jobicy is called with the full multi-word query as `tag=`; it may return few/no results
+  for phrases. **To verify** once network allows.
+- If `SERPAPI_KEY` is missing, SerpAPI silently returns `[]` (no warning to the user).
+- `listApplications` / `listAgentLogs` don't filter by user in code; they rely on RLS.
+  **To verify** RLS on those tables.
+
+### Open questions for Betel
+1. What exactly do you see after clicking search? (exact message / screenshot)
+2. Can you share the `scraped_jobs` table definition from the Supabase dashboard
+   (Table editor → scraped_jobs → columns + indexes), or let me run a read-only query?
+3. Where is the live app hosted (Vercel / Lovable / Cloudflare)?
+4. Auto-apply: build real submission, or prepare-and-approve? Meanwhile, OK to change
+   the misleading "submitted successfully" text?
+
+### Next step (proposed, needs approval)
+Phase 1a: confirm Finding 2 against the live database, then write a short PRD for the
+job-search fix. No code changes until approved.
