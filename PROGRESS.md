@@ -156,3 +156,36 @@ Local build passes; type-error list identical before/after.
 - "Find My Matches" scores the newest 100 rows of the shared table (mostly Jobicy); it never
   searches. Agent Command page duplicates Job Tracker's Scan + Match.
 → Written up as `docs/prd/01-job-discovery.md` (awaiting approval). Added `CLAUDE.md`.
+
+## M1 — Search quality (2026-11-28) — branch `feature/m1-search-quality`
+Betel approved PRD 01 layout, incl. removing the shared feed. Her reason for the feed
+(avoid repeat lookups) is now met by a **server-side 24 h cache** instead.
+Changes:
+- `jobs.functions.ts`: country filter (→ SerpAPI `location`); CV search uses job title only;
+  SerpAPI timeout 15 s → 25 s; cache: same query+location type+country within 24 h reuses
+  saved rows (≥5) and makes no API call.
+- `match.functions.ts`: "Find My Matches" scores only the user's own search results.
+- `dashboard.jobs.tsx`: country picker (18 countries + "Any").
+- DB: added nullable `scraped_jobs.search_key` + index (migration file + applied to live DB;
+  additive, old code unaffected).
+Checks: build passes; type errors unchanged (9 pre-existing).
+Known limitation: `searched_by_user_id` holds one user, so a shared/cached job moves to the
+latest searcher's "My searches". Fix later with a user↔job link table.
+To verify on preview: country search returns local jobs; resume search returns SerpAPI jobs;
+repeat search logs "Cache hit".
+
+### M1 review (fresh-context agent, 1 round) → fixed
+1. Cache + single-owner `searched_by_user_id` let user B "take" user A's jobs; new match filter
+   made A's matches vanish. **Fix:** new table `user_scraped_jobs(user_id, job_id, search_query)`,
+   RLS own-rows only, backfilled (98 links = 98 owned rows). "My searches", search history and
+   Find My Matches now read it. Old column kept but no longer reassigned.
+2. Cache path ignored update errors. **Fix:** on link failure, fall through to a fresh fetch.
+3. Jobicy has no country filter but was cached under country keys. **Fix:** skip Jobicy when a
+   country is chosen.
+4. Cache key now collapses repeated spaces.
+Checks: build passes; same 9 pre-existing type errors; Supabase security advisor: no new issues
+(only existing "leaked password protection disabled" — Auth setting, Betel's call).
+
+## Planning (2026-11-28)
+Betel asked for one full plan before more code. Written as `docs/ROADMAP.md` (awaiting approval).
+Country finding: remote + "United States" returned only "Anywhere" jobs (DB rows). Branch audit done.

@@ -66,12 +66,20 @@ const listMyScannedJobs = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     console.log(`[listMyScannedJobs] Fetching jobs for user ${context.userId}`);
-    const { data, error } = await context.supabase
-      .from("scraped_jobs")
-      .select("id, job_title, company, url, salary_range, location, created_at, search_query, source, searched_by_user_id")
-      .eq("searched_by_user_id", context.userId)
+    const { data: links, error } = await context.supabase
+      .from("user_scraped_jobs")
+      .select("search_query, created_at, job:scraped_jobs(id, job_title, company, url, salary_range, location, source)")
+      .eq("user_id", context.userId)
       .order("created_at", { ascending: false })
       .limit(50);
+    const data = (links ?? [])
+      .filter((l: any) => l.job)
+      .map((l: any) => ({
+        ...l.job,
+        created_at: l.created_at,
+        search_query: l.search_query,
+        searched_by_user_id: context.userId,
+      }));
     if (error) {
       console.error("[listMyScannedJobs] Error:", error.message);
       throw new Error(error.message);
@@ -142,6 +150,13 @@ const setNotifPrefs = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return data;
   });
+
+// Countries offered in the search filter (passed to Google Jobs as `location`).
+const COUNTRIES = [
+  "United States", "United Kingdom", "Canada", "Germany", "Netherlands", "France", "Ireland",
+  "Spain", "Sweden", "Australia", "India", "United Arab Emirates", "South Africa", "Kenya",
+  "Nigeria", "Ethiopia", "Rwanda", "Egypt",
+];
 
 // ─── Query options ─────────────────────────────────────────────────────────────
 
@@ -264,6 +279,7 @@ function ScoreBadge({ score }: { score: number }) {
 function ScanJobsPanel({ onSuccess }: { onSuccess: () => void }) {
   const [keyword, setKeyword] = useState("");
   const [locationType, setLocationType] = useState<LocationType>("any");
+  const [country, setCountry] = useState<string>("any");
   const [scanning, setScanning] = useState(false);
   const fetchJobsFn = useServerFn(fetchJobs);
   const logSearchFn = useServerFn(logUserSearch);
@@ -273,7 +289,11 @@ function ScanJobsPanel({ onSuccess }: { onSuccess: () => void }) {
     try {
       const searchKeyword = keyword.trim() || "CV-based search";
       const result = await fetchJobsFn({
-        data: { target_role: keyword.trim() || undefined, location_type: locationType },
+        data: {
+          target_role: keyword.trim() || undefined,
+          location_type: locationType,
+          country: country === "any" ? undefined : country,
+        },
       });
       // Log this search to history (show warning if it fails - helps debug missing table)
       const logResult = await logSearchFn({
@@ -327,6 +347,19 @@ function ScanJobsPanel({ onSuccess }: { onSuccess: () => void }) {
               <SelectItem value="remote">Remote</SelectItem>
               <SelectItem value="hybrid">Hybrid</SelectItem>
               <SelectItem value="onsite">On-site</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={country} onValueChange={setCountry} disabled={scanning}>
+            <SelectTrigger className="w-full sm:w-[170px]">
+              <SelectValue placeholder="Country" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="any">Any country</SelectItem>
+              {COUNTRIES.map((c) => (
+                <SelectItem key={c} value={c}>
+                  {c}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
