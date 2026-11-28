@@ -461,7 +461,7 @@ function CVBuilder() {
               <Button
                 onClick={handleParse}
                 disabled={parsing || extracting || !extractedText.trim()}
-                className="bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground border-0"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground border-0"
               >
                 {parsing ? (
                   <>
@@ -521,7 +521,7 @@ function CVBuilder() {
                 onClick={save}
                 disabled={saving}
                 size="sm"
-                className="bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground border-0"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground border-0"
               >
                 {saving ? (
                   <Loader2 className="h-4 w-4 animate-spin" />

@@ -103,7 +103,7 @@ function DashboardHome() {
         {cards.map((c) => (
           <Link key={c.to} to={c.to} className="group">
             <Card className="glass flex items-center gap-4 border-border p-5 transition hover:border-primary/50 hover:glow">
-              <div className="grid h-11 w-11 place-items-center rounded-lg bg-gradient-to-br from-primary/30 to-[oklch(0.70_0.20_295)]/30 text-primary">
+              <div className="grid h-11 w-11 place-items-center rounded-lg bg-transparent text-primary">
                 <c.icon className="h-5 w-5" />
               </div>
               <div className="flex-1">

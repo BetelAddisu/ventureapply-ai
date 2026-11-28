@@ -53,7 +53,7 @@ export function AppSidebar() {
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
       <SidebarHeader className="border-b border-sidebar-border">
         <div className="flex items-center gap-2 px-2 py-1.5">
-          <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-primary to-[oklch(0.70_0.20_295)] glow">
+          <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary glow">
             <Zap className="h-4 w-4 text-primary-foreground" />
           </div>
           {!collapsed && <span className="font-semibold tracking-tight">VentureApply</span>}

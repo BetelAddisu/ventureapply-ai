@@ -105,7 +105,7 @@ function Pricing() {
       {/* Nav */}
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
         <Link to="/" className="flex items-center gap-2">
-          <div className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br from-primary to-[oklch(0.70_0.20_295)] glow">
+          <div className="grid h-9 w-9 place-items-center rounded-lg bg-primary glow">
             <Zap className="h-5 w-5 text-primary-foreground" />
           </div>
           <span className="text-lg font-semibold tracking-tight">VentureApply</span>
@@ -114,7 +114,7 @@ function Pricing() {
           <ThemeToggle />
           <Link to="/auth"><Button variant="ghost" size="sm">Sign in</Button></Link>
           <Link to="/auth">
-            <Button size="sm" className="bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground border-0 glow">
+            <Button size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground border-0 glow">
               Get started
             </Button>
           </Link>
@@ -126,7 +126,7 @@ function Pricing() {
         <section className="text-center">
           <h1 className="text-4xl font-bold tracking-tight md:text-5xl">
             Start free. Upgrade when you<br />
-            <span className="bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] bg-clip-text text-transparent">land the interview.</span>
+            <span className="bg-primary hover:bg-primary/90 bg-clip-text text-transparent">land the interview.</span>
           </h1>
           <p className="mx-auto mt-4 max-w-lg text-base text-muted-foreground">
             Every tier includes AI-powered CV tools. Upgrade to let the autonomous agent apply while you sleep.
@@ -148,7 +148,7 @@ function Pricing() {
               >
                 {tier.badge && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <Badge className="bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground border-0 px-3 py-1">
+                    <Badge className="bg-primary hover:bg-primary/90 text-primary-foreground border-0 px-3 py-1">
                       {tier.badge}
                     </Badge>
                   </div>
@@ -157,7 +157,7 @@ function Pricing() {
                 <div className="mb-5">
                   <div className={`mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl ${
                     tier.highlight
-                      ? "bg-gradient-to-br from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground"
+                      ? "bg-primary text-primary-foreground"
                       : "bg-muted text-primary"
                   }`}>
                     <Icon className="h-5 w-5" />
@@ -173,7 +173,7 @@ function Pricing() {
                 <ul className="mb-7 flex-1 space-y-2.5">
                   {tier.features.map((f) => (
                     <li key={f} className="flex items-start gap-2.5 text-sm">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[oklch(0.72_0.18_155)]" />
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--success)]" />
                       {f}
                     </li>
                   ))}
@@ -184,7 +184,7 @@ function Pricing() {
                     variant={tier.ctaVariant}
                     className={`w-full ${
                       tier.highlight
-                        ? "bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground border-0 glow"
+                        ? "bg-primary hover:bg-primary/90 text-primary-foreground border-0 glow"
                         : ""
                     }`}
                   >
@@ -215,7 +215,7 @@ function Pricing() {
                 { value: "90%", label: "reduction in application time with VentureApply", sub: "Based on internal testing" },
               ].map((s) => (
                 <div key={s.value}>
-                  <div className="bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] bg-clip-text text-4xl font-bold text-transparent">
+                  <div className="bg-primary hover:bg-primary/90 bg-clip-text text-4xl font-bold text-transparent">
                     {s.value}
                   </div>
                   <div className="mt-1 text-sm font-medium">{s.label}</div>
@@ -246,7 +246,7 @@ function Pricing() {
           <Link to="/auth">
             <Button
               size="lg"
-              className="mt-6 bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground border-0 glow"
+              className="mt-6 bg-primary hover:bg-primary/90 text-primary-foreground border-0 glow"
             >
               Start for free <ArrowRight className="ml-2 h-5 w-5" />
             </Button>

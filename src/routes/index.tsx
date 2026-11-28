@@ -109,7 +109,7 @@ type Mark = "full" | "partial" | "none";
 function ComparisonMark({ type }: { type: Mark }) {
   if (type === "full")
     return (
-      <CheckCircle2 className="mx-auto h-5 w-5 text-[oklch(0.72_0.18_155)]" />
+      <CheckCircle2 className="mx-auto h-5 w-5 text-[var(--success)]" />
     );
   if (type === "partial")
     return <Minus className="mx-auto h-5 w-5 text-muted-foreground" />;
@@ -122,7 +122,7 @@ function Index() {
       {/* ── Nav ── */}
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
         <Link to="/" className="flex items-center gap-2">
-          <div className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br from-primary to-[oklch(0.70_0.20_295)] glow">
+          <div className="grid h-9 w-9 place-items-center rounded-lg bg-primary glow">
             <Zap className="h-5 w-5 text-primary-foreground" />
           </div>
           <span className="text-lg font-semibold tracking-tight">
@@ -145,7 +145,7 @@ function Index() {
           <Link to="/auth">
             <Button
               size="sm"
-              className="bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground border-0 glow"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground border-0 glow"
             >
               Get started
             </Button>
@@ -162,7 +162,7 @@ function Index() {
           </div>
           <h1 className="mx-auto max-w-3xl text-5xl font-bold tracking-tight md:text-6xl">
             Apply to jobs at{" "}
-            <span className="bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] bg-clip-text text-transparent">
+            <span className="bg-primary hover:bg-primary/90 bg-clip-text text-transparent">
               machine speed
             </span>
             .
@@ -175,7 +175,7 @@ function Index() {
             <Link to="/auth">
               <Button
                 size="lg"
-                className="bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground border-0 glow"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground border-0 glow"
               >
                 Start free
               </Button>
@@ -239,7 +239,7 @@ function Index() {
         <section id="features" className="mt-20 grid gap-5 md:grid-cols-3">
           {FEATURES.map(({ icon: Icon, title, desc }) => (
             <div key={title} className="glass rounded-2xl p-6">
-              <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-primary/30 to-[oklch(0.70_0.20_295)]/30 text-primary">
+              <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-transparent text-primary">
                 <Icon className="h-5 w-5" />
               </div>
               <h3 className="text-base font-semibold">{title}</h3>
@@ -291,7 +291,7 @@ function Index() {
                 key={title}
                 className="glass rounded-2xl border border-border p-6 text-center"
               >
-                <div className="mx-auto mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/20 to-[oklch(0.70_0.20_295)]/20 text-primary">
+                <div className="mx-auto mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/5 text-primary">
                   <Icon className="h-6 w-6" />
                 </div>
                 <h3 className="font-semibold">{title}</h3>
@@ -311,7 +311,7 @@ function Index() {
             <Link to="/pricing">
               <Button
                 size="lg"
-                className="mt-5 bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground border-0 glow"
+                className="mt-5 bg-primary hover:bg-primary/90 text-primary-foreground border-0 glow"
               >
                 See pricing
               </Button>

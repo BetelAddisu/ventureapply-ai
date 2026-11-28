@@ -69,7 +69,7 @@ const TIERS = [
     label: "Premium Agent",
     price: "$49/mo",
     icon: Bot,
-    color: "border-[oklch(0.70_0.20_295)]",
+    color: "border-[var(--primary)]",
     badge: "Full Autonomy",
     perks: ["Everything in Pro", "Unlimited applications", "Priority AI queue", "WhatsApp + Telegram", "Dedicated support"],
   },
@@ -101,9 +101,9 @@ function StepIndicator({ current }: { current: number }) {
           <div className="flex flex-col items-center gap-1">
             <div className={`grid h-8 w-8 place-items-center rounded-full text-xs font-semibold transition-all ${
               i < current
-                ? "bg-[oklch(0.72_0.18_155)] text-white"
+                ? "bg-[var(--success)] text-white"
                 : i === current
-                  ? "bg-gradient-to-br from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground"
+                  ? "bg-primary text-primary-foreground"
                   : "bg-muted text-muted-foreground"
             }`}>
               {i < current ? <Check className="h-4 w-4" /> : i + 1}
@@ -113,7 +113,7 @@ function StepIndicator({ current }: { current: number }) {
             </span>
           </div>
           {i < STEPS.length - 1 && (
-            <div className={`mx-2 mb-4 h-px w-8 sm:w-12 ${i < current ? "bg-[oklch(0.72_0.18_155)]" : "bg-border"}`} />
+            <div className={`mx-2 mb-4 h-px w-8 sm:w-12 ${i < current ? "bg-[var(--success)]" : "bg-border"}`} />
           )}
         </div>
       ))}
@@ -188,7 +188,7 @@ function Onboarding() {
     <div className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
       {/* Logo */}
       <div className="mb-8 flex items-center gap-2">
-        <div className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br from-primary to-[oklch(0.70_0.20_295)] glow">
+        <div className="grid h-9 w-9 place-items-center rounded-lg bg-primary glow">
           <Zap className="h-5 w-5 text-primary-foreground" />
         </div>
         <span className="text-xl font-semibold tracking-tight">VentureApply</span>
@@ -328,7 +328,7 @@ function Onboarding() {
                       className="relative rounded-xl border border-border bg-card/40 p-4 text-left"
                     >
                       {t.badge && (
-                        <Badge className="absolute right-3 top-3 bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground border-0 text-[10px]">
+                        <Badge className="absolute right-3 top-3 bg-primary hover:bg-primary/90 text-primary-foreground border-0 text-[10px]">
                           {t.badge}
                         </Badge>
                       )}
@@ -344,7 +344,7 @@ function Onboarding() {
                           <ul className="mt-1.5 space-y-0.5">
                             {t.perks.map((p) => (
                               <li key={p} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                                <Check className="h-3 w-3 shrink-0 text-[oklch(0.72_0.18_155)]" /> {p}
+                                <Check className="h-3 w-3 shrink-0 text-[var(--success)]" /> {p}
                               </li>
                             ))}
                           </ul>
@@ -371,7 +371,7 @@ function Onboarding() {
               <Button
                 onClick={next}
                 disabled={!isCurrentStepValid}
-                className="bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground border-0 glow"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground border-0 glow"
               >
                 Continue <ChevronRight className="ml-1 h-4 w-4" />
               </Button>
@@ -379,7 +379,7 @@ function Onboarding() {
               <Button
                 onClick={finish}
                 disabled={saving || !isStep0Valid || !isStep1Valid || !isStep2Valid}
-                className="bg-gradient-to-r from-primary to-[oklch(0.70_0.20_295)] text-primary-foreground border-0 glow"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground border-0 glow"
               >
                 {saving
                   ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving…</>
