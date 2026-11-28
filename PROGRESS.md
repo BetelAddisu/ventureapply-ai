@@ -55,6 +55,10 @@ database, API keys, or Betel.
 4. Two migration sets disagree (`supabase/migrations/` vs `migrations/001_complete_schema.sql`).
    Unknown which one the live DB matches.
 
+5. `src/integrations/supabase/types.ts` lists `search_query` and `searched_by_user_id`,
+   but after `url`, out of the generator's alphabetical order → probably hand-added, not
+   proof the live DB has them. Types cannot show constraints or RLS. (Verified)
+
 Any of 1–3 matches "searching for jobs does not work". Confirming needs either the
 live table definition from Supabase or the exact message the app shows after a search.
 
