@@ -311,3 +311,21 @@ Changes:
 Test: render harness with 3 extra sections → all 7 PDFs contain them (2–3 pages).
 Checks: build passes; type errors 3 (unchanged).
 Not verified: the sign-up flow end to end (needs a new account on the preview).
+
+## M5b — Extension v0.1 (2026-11-28) — branch `feature/m5b-extension`
+Inspira (UN Careers) under maintenance → Betel: start with UNDP. Uploaded UNDP application page 1.
+- **Finding:** UNDP uses **Oracle Recruiting Cloud** (estm.fa.em2.oraclecloud.com, CandidateExperience)
+  → reusable adapter. Map in `docs/forms/oracle-recruiting-undp.md`.
+- Profile fields added: middle name, title, marital status (sensitive), address line 2, region.
+- `extension/` (MV3): popup (sign in with VentureApply account via public key + RLS; Fill this page;
+  Needs-you answers saved to `saved_answers`; "I submitted" → job_applications status submitted),
+  content script (label-based matcher, Oracle pill Yes/No buttons, never submits/ticks/signs).
+  Build: `npm run build:extension` → `extension/dist`. README with Brave install steps.
+- **Test on Betel's saved UNDP page (offline, Playwright):** 21 fields filled (name, title, middle,
+  phone, DOB, country, address, UN index "N/A", years, education, memberships, publications,
+  nationality, summary); saved answer "No" applied to the disciplinary Yes/No pill.
+  Test caught and fixed: **conflict-of-interest questions were being filled with memberships**
+  (label contained "membership") → legal questions now only from the applicant's saved answer
+  to that exact question; phone went into country-code picker; whitespace summary skipped.
+- Not verified: popup in a real browser (headless extension loading failed 3 times → stopped);
+  Oracle comboboxes accepting typed values (flagged "Check"); live (non-saved) Oracle page.

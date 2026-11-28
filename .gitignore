@@ -7,3 +7,7 @@ dist/
 !.env.example
 *.log
 .DS_Store
+
+# Built browser extension
+extension/dist/
+ventureapply-assistant.zip

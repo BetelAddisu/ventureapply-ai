@@ -1,0 +1,47 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>VentureApply Assistant</title>
+  <style>
+    :root { --fg:#1e293b; --muted:#64748b; --border:#e2e8f0; --accent:#1d4ed8; --bg:#fff; --soft:#f8fafc; }
+    * { box-sizing: border-box; }
+    body { width: 360px; margin: 0; font: 13px/1.45 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); }
+    header { padding: 12px 14px; border-bottom: 1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+    header b { font-size: 14px; }
+    main { padding: 12px 14px; }
+    input, textarea { width: 100%; padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px; font: inherit; margin: 4px 0 8px; }
+    button { font: inherit; border-radius: 6px; padding: 7px 12px; cursor: pointer; border: 1px solid var(--border); background: var(--bg); }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); width: 100%; font-weight: 600; }
+    button.link { border: 0; padding: 0; color: var(--muted); background: none; text-decoration: underline; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .item { border: 1px solid var(--border); border-radius: 6px; padding: 8px; margin: 8px 0; background: var(--soft); }
+    .tag { display:inline-block; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding: 1px 6px; border-radius: 4px; margin-bottom: 4px; }
+    .legal { background:#fef3c7; color:#92400e; } .question { background:#e0e7ff; color:#3730a3; } .check { background:#e2e8f0; color:#334155; }
+    .row { display:flex; gap:8px; margin-top: 8px; }
+    .ok { color: #15803d; font-weight: 600; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header><b>VentureApply Assistant</b><button id="signout" class="link hidden">Sign out</button></header>
+  <main>
+    <section id="login" class="hidden">
+      <p class="muted">Sign in with your VentureApply email and password.</p>
+      <input id="email" type="email" placeholder="Email" autocomplete="username" />
+      <input id="password" type="password" placeholder="Password" autocomplete="current-password" />
+      <button id="signin" class="primary">Sign in</button>
+      <p id="loginMsg" class="muted"></p>
+    </section>
+    <section id="app" class="hidden">
+      <p class="muted" id="who"></p>
+      <button id="fill" class="primary">Fill this page</button>
+      <p class="muted">Nothing is submitted for you. Filled fields are outlined in blue: check them, then submit on the site.</p>
+      <div id="result"></div>
+      <div class="row"><button id="submitted">I submitted this application</button></div>
+      <p id="msg" class="muted"></p>
+    </section>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
