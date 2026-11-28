@@ -178,6 +178,24 @@ export type Database = {
           },
         ]
       }
+      applicant_profiles: {
+        Row: { user_id: string; fields: Json; updated_at: string }
+        Insert: { user_id: string; fields?: Json; updated_at?: string }
+        Update: { user_id?: string; fields?: Json; updated_at?: string }
+        Relationships: []
+      }
+      saved_answers: {
+        Row: { id: string; user_id: string; question_key: string; question_text: string; answer: string; updated_at: string }
+        Insert: { id?: string; user_id: string; question_key: string; question_text: string; answer?: string; updated_at?: string }
+        Update: { id?: string; user_id?: string; question_key?: string; question_text?: string; answer?: string; updated_at?: string }
+        Relationships: []
+      }
+      search_history: {
+        Row: { id: string; user_id: string; keyword: string; location_type: string | null; results_count: number | null; created_at: string | null }
+        Insert: { id?: string; user_id: string; keyword: string; location_type?: string | null; results_count?: number | null; created_at?: string }
+        Update: { id?: string; user_id?: string; keyword?: string; location_type?: string | null; results_count?: number | null; created_at?: string }
+        Relationships: []
+      }
       job_matches: {
         Row: {
           created_at: string

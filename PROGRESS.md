@@ -275,3 +275,19 @@ Betel tested #37 on the preview (Amharic language, Save as PDF): passed. Merged 
 ## M5 — Assisted apply: plan
 `docs/prd/02-assisted-apply.md` drafted (browser extension, applicant profile, ask-and-remember,
 never auto-submit). Awaiting Betel's approval incl. two new tables.
+
+### PRD 02 amended (Betel, 2026-11-28)
+Store portal passwords (browser + encrypted DB), batch apply in the extension, Submit = user's
+choice (opt-in "Submit for me"), skip CAPTCHAs, never guess sensitive questions, richer CV +
+résumé builder, no daily limit for the demo, UN Careers first then Greenhouse/Lever/Ashby/Workday.
+
+## M5a-1 — Applicant profile + saved answers — branch `feature/m5-assisted-apply`
+- DB (applied to live, additive): `applicant_profiles(user_id PK, fields jsonb)`,
+  `saved_answers(user_id, question_key UNIQUE per user, question_text, answer)`; RLS own rows.
+- `src/lib/applicant-fields.ts`: field definitions (personal, contact, work eligibility, UN,
+  voluntary; `sensitive` flag = never guessed) + `questionKey()` — shared with the extension later.
+- `src/lib/applicant.functions.ts`: get/save profile, list/save/delete answers.
+- New page `/dashboard/applicant` (sidebar "Applicant profile"): sections, languages table
+  (read/write/speak/understand), saved answers editor, sticky Save bar.
+- types.ts: added `search_history` (verified against live columns) → type errors 8 → 3.
+Checks: build passes.

@@ -1,6 +1,33 @@
 # PRD 02 — Assisted apply (browser extension)
 
-Status: **Draft — waiting for Betel's approval** (2026-11-28)
+Status: **Approved with changes** (2026-11-28). Changes below override the original text.
+
+## Betel's decisions (2026-11-28)
+- **Logins:** store portal passwords so applicants don't log in again and again. Kept in the
+  browser (extension) **and** encrypted in our DB (AES-GCM, key in Vercel env; RLS own rows;
+  decrypted only for the owner's extension).
+- **Submit:** the applicant's choice. Default = review first; optional "Submit for me".
+- **Batch apply** in the extension (works while the browser is open); server robot after grant.
+- **CAPTCHA:** skip the job, mark "Needs you". Never try to solve it.
+- **Sensitive/legal questions:** never guessed.
+- **CV side:** richer CV sections + a **résumé builder** (short version from the same data).
+- **No daily limit for the demo** (keep it configurable).
+- **Priority portal: UN Careers.** Then Greenhouse, Lever, Ashby, Workday.
+- Browser: Brave/Chrome (load unpacked). Chrome Web Store later; Edge store for the demo.
+- Tables approved: `applicant_profiles`, `saved_answers` (+ `portal_credentials`,
+  `application_runs` when their milestones start).
+
+## Revised milestones
+- **M5a-1** Applicant profile + saved answers (incl. UN fields: per-language read/write/speak,
+  nationality, relatives in the UN, UN staff index).
+- **M5a-2** Richer CV sections (certifications, projects, volunteering, awards, publications,
+  references) + résumé builder.
+- **M5b** Extension v1: fill one form — UN Careers first, then Greenhouse/Lever/Ashby/Workday.
+- **M5c** Saved logins (encrypted) + AI drafts + ask-and-remember.
+- **M5d** Batch apply + "Submit for me" + CAPTCHA skip + `application_runs` log.
+
+---
+Original draft:
 Decision already made: browser extension (Betel, 2026-11-28). No paid services before the grant.
 
 ## Problem (Verified)

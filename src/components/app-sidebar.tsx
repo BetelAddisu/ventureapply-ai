@@ -1,5 +1,5 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
-import { FileText, Sparkles, Search, Target, ClipboardList, LogOut, Zap, Settings, Home, FolderOpen } from "lucide-react";
+import { FileText, Sparkles, Search, Target, ClipboardList, UserRound, LogOut, Zap, Settings, Home, FolderOpen } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent,
@@ -15,6 +15,7 @@ const items = [
   { title: "Find Jobs", url: "/dashboard/jobs", icon: Search, tier: "Paid" },
   { title: "Jobs for my CV", url: "/dashboard/matches", icon: Target, tier: "Paid" },
   { title: "Applications", url: "/dashboard/agent", icon: ClipboardList, tier: "Premium" },
+  { title: "Applicant profile", url: "/dashboard/applicant", icon: UserRound, tier: "Free" },
   { title: "CV Builder", url: "/dashboard/cv-builder", icon: FileText, tier: "Free" },
   { title: "AI Tailor", url: "/dashboard/tailor", icon: Sparkles, tier: "Free" },
   { title: "Resume Vault", url: "/dashboard/resumes", icon: FolderOpen, tier: "Free" },
