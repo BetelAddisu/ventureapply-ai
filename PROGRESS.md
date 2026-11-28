@@ -75,6 +75,28 @@ Likely causes (from code; **To verify** on the live app):
 - AI CV-match scoring exists (`match.functions.ts`) but is a separate step, not used to rank
   search results.
 
+### Evidence: live `scraped_jobs` export from Betel (96 rows) — Verified
+- Sources: **jobicy 91, linkedin 3, indeed 2, serpapi 0.** SerpAPI has never saved a job,
+  although Betel says `SERPAPI_KEY` is set.
+- The 5 "linkedin/indeed" rows (Stripe, Vercel, Linear, Supabase, Anthropic) are **fake seed
+  data** from `migrations/001_complete_schema.sql:171`, with generic careers-page URLs.
+- Newest row: 2026-08-03. Nothing has been saved since then.
+- Irrelevance is visible: query "data engineer" returned "Area Schedule Lead – Data Center
+  Design" (Meta); "backend" returned "APAC Partner Development Manager" (Supabase).
+  Most results are Senior/Staff/Director level.
+- 36 rows have no `searched_by_user_id`. Consistent with the missing UPDATE policy
+  (Finding 2.3), so those rows never show in anyone's "my jobs" feed.
+
+Why SerpAPI gives nothing (candidates, code-based; **To verify**):
+1. Key not visible to the running server (set locally or in Supabase, but not in the hosting
+   env, or no redeploy after setting it). `searchSerpApiJobs` returns `[]` with no message.
+2. SerpAPI answers with an `error` field (bad key, quota used up, unsupported param). The code
+   never reads `json.error`, so this fails silently too.
+3. With "remote" chosen, results are kept only if location contains "remote". Google Jobs often
+   labels remote jobs "Anywhere" → everything filtered out. "hybrid" will almost always be empty.
+Fastest check: SerpAPI dashboard → Searches. No searches listed → cause 1. Searches with
+errors → cause 2 (the message says which).
+
 ### Smaller observations (Verified, lower priority)
 - Jobicy is called with the full multi-word query as `tag=`; it may return few/no results
   for phrases. **To verify** once network allows.
