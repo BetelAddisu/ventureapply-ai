@@ -213,3 +213,11 @@ Changes:
 Checks: build passes; type errors 9 → 8 (none new).
 Branch clean-up: GitHub refuses tag creation/branch deletion from this session (403). Not deleted;
 commands handed to Betel.
+### M2 review (fresh-context agent, 1 round) → fixed
+1. CV picker mostly ignored (matching skipped jobs scored by any CV; list showed all CVs).
+   DB has UNIQUE(user_id, job_id) on job_matches, so: score jobs not yet scored for *this* CV,
+   upsert (replaces the older CV's score), list filtered by selected CV (query key per CV).
+2. "Add by link" jobs never showed: now linked to the user in `user_scraped_jobs`.
+3. Duplicate saves: `.limit(1)` on the existence check + Save disabled while saving.
+4. Unscored matches sorted first: `nullsFirst: false`.
+Checks: build passes; type errors unchanged (8).

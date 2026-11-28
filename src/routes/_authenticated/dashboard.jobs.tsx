@@ -156,7 +156,17 @@ function AddByLink({ open, onClose, onDone }: { open: boolean; onClose: () => vo
 
 // ─── One job row ───────────────────────────────────────────────────────────
 
-export function JobRow({ job, saved, onSave }: { job: ScrapedJob; saved: boolean; onSave: () => void }) {
+export function JobRow({
+  job,
+  saved,
+  saving,
+  onSave,
+}: {
+  job: ScrapedJob;
+  saved: boolean;
+  saving?: boolean;
+  onSave: () => void;
+}) {
   return (
     <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center">
       <div className="min-w-0 flex-1">
@@ -175,7 +185,7 @@ export function JobRow({ job, saved, onSave }: { job: ScrapedJob; saved: boolean
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        <Button size="sm" variant={saved ? "secondary" : "outline"} onClick={onSave} disabled={saved}>
+        <Button size="sm" variant={saved ? "secondary" : "outline"} onClick={onSave} disabled={saved || saving}>
           <Bookmark className="mr-1.5 h-3.5 w-3.5" />
           {saved ? "Saved" : "Save"}
         </Button>
@@ -198,6 +208,7 @@ function FindJobs() {
   const { data: jobs } = useSuspenseQuery(myJobsQO);
   const { data: apps } = useSuspenseQuery(appsQO);
   const [linkOpen, setLinkOpen] = useState(false);
+  const [savingId, setSavingId] = useState<string | null>(null);
   const trackFn = useServerFn(trackApplication);
 
   const savedJobIds = useMemo(() => new Set(apps.map((a) => a.job_id).filter(Boolean)), [apps]);
@@ -216,12 +227,16 @@ function FindJobs() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["my-jobs"] });
 
   const save = async (jobId: string) => {
+    if (savingId) return;
+    setSavingId(jobId);
     try {
       await trackFn({ data: { job_id: jobId } });
       queryClient.invalidateQueries({ queryKey: ["my-applications"] });
       toast.success("Saved to Applications");
     } catch (e: any) {
       toast.error(e.message ?? "Could not save");
+    } finally {
+      setSavingId(null);
     }
   };
 
@@ -266,7 +281,13 @@ function FindJobs() {
             </div>
             <Card className="divide-y divide-border border-border">
               {list.map((j) => (
-                <JobRow key={j.id} job={j} saved={savedJobIds.has(j.id)} onSave={() => save(j.id)} />
+                <JobRow
+                  key={j.id}
+                  job={j}
+                  saved={savedJobIds.has(j.id)}
+                  saving={savingId === j.id}
+                  onSave={() => save(j.id)}
+                />
               ))}
             </Card>
           </section>

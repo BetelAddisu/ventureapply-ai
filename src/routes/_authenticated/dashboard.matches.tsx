@@ -18,14 +18,15 @@ import {
 } from "@/lib/job-lists.functions";
 import { EmptyState, LocationFilters, ScoreBadge, filterHint, type WorkType } from "@/components/jobs/shared";
 
-const matchesQO = queryOptions({ queryKey: ["my-matches"], queryFn: () => listMyMatches() });
+const matchesQO = (cvId: string) =>
+  queryOptions({ queryKey: ["my-matches", cvId], queryFn: () => listMyMatches({ data: { cv_id: cvId || undefined } }) });
 const cvsQO = queryOptions({ queryKey: ["my-cvs"], queryFn: () => listMyCVs() });
 const appsQO = queryOptions({ queryKey: ["my-applications"], queryFn: () => listMyApplications() });
 
 export const Route = createFileRoute("/_authenticated/dashboard/matches")({
-  loader: ({ context }) => {
-    context.queryClient.ensureQueryData(matchesQO);
-    context.queryClient.ensureQueryData(cvsQO);
+  loader: async ({ context }) => {
+    const cvs = await context.queryClient.ensureQueryData(cvsQO);
+    context.queryClient.ensureQueryData(matchesQO(cvs[0]?.id ?? ""));
     context.queryClient.ensureQueryData(appsQO);
   },
   errorComponent: ({ error }) => (
@@ -36,7 +37,17 @@ export const Route = createFileRoute("/_authenticated/dashboard/matches")({
 
 // ─── One match card: fit %, job, and what to add to the CV ─────────────────
 
-function MatchCard({ m, saved, onSave }: { m: JobMatch; saved: boolean; onSave: () => void }) {
+function MatchCard({
+  m,
+  saved,
+  saving,
+  onSave,
+}: {
+  m: JobMatch;
+  saved: boolean;
+  saving: boolean;
+  onSave: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const job = m.scraped_jobs;
   if (!job) return null;
@@ -73,7 +84,7 @@ function MatchCard({ m, saved, onSave }: { m: JobMatch; saved: boolean; onSave: 
           )}
         </div>
         <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-start">
-          <Button size="sm" variant={saved ? "secondary" : "outline"} onClick={onSave} disabled={saved}>
+          <Button size="sm" variant={saved ? "secondary" : "outline"} onClick={onSave} disabled={saved || saving}>
             <Bookmark className="mr-1.5 h-3.5 w-3.5" />
             {saved ? "Saved" : "Save"}
           </Button>
@@ -94,13 +105,15 @@ function MatchCard({ m, saved, onSave }: { m: JobMatch; saved: boolean; onSave: 
 
 function ForYou() {
   const queryClient = useQueryClient();
-  const { data: matches } = useSuspenseQuery(matchesQO);
   const { data: cvs } = useSuspenseQuery(cvsQO);
   const { data: apps } = useSuspenseQuery(appsQO);
   const [cvId, setCvId] = useState(cvs[0]?.id ?? "");
+  // Matches shown are the scores for the selected CV.
+  const { data: matches } = useSuspenseQuery(matchesQO(cvId));
   const [country, setCountry] = useState("anywhere");
   const [workType, setWorkType] = useState<WorkType>("any");
   const [step, setStep] = useState<"" | "searching" | "scoring">("");
+  const [savingId, setSavingId] = useState<string | null>(null);
   const fetchJobsFn = useServerFn(fetchJobs);
   const matchFn = useServerFn(matchJobsToCV);
   const trackFn = useServerFn(trackApplication);
@@ -128,12 +141,16 @@ function ForYou() {
   };
 
   const save = async (jobId: string) => {
+    if (savingId) return;
+    setSavingId(jobId);
     try {
       await trackFn({ data: { job_id: jobId } });
       queryClient.invalidateQueries({ queryKey: ["my-applications"] });
       toast.success("Saved to Applications");
     } catch (e: any) {
       toast.error(e.message ?? "Could not save");
+    } finally {
+      setSavingId(null);
     }
   };
 
@@ -211,6 +228,7 @@ function ForYou() {
               key={m.id}
               m={m}
               saved={!!m.scraped_jobs && savedJobIds.has(m.scraped_jobs.id)}
+              saving={!!m.scraped_jobs && savingId === m.scraped_jobs.id}
               onSave={() => m.scraped_jobs && save(m.scraped_jobs.id)}
             />
           ))

@@ -139,7 +139,7 @@ async function linkJobsToUser(
   supabase: any,
   userId: string,
   jobIds: string[],
-  searchQuery: string,
+  searchQuery: string | null,
 ): Promise<string | null> {
   if (jobIds.length === 0) return null;
   const now = new Date().toISOString();
@@ -425,6 +425,10 @@ export const scrapeJob = createServerFn({ method: "POST" })
       console.error("[scrapeJob] DB insert failed:", error.message);
       return { id: null, title: jobTitle, description: jobDescription, url, company };
     }
+
+    // Show it in this user's Find Jobs list ("Added by link").
+    const linkError = await linkJobsToUser(context.supabase, context.userId, [inserted.id], null);
+    if (linkError) console.error("[scrapeJob] Link failed:", linkError);
 
     return {
       id: inserted.id,

@@ -65,15 +65,16 @@ export const listMyJobs = createServerFn({ method: "GET" })
 /** AI match scores for this user, best first. */
 export const listMyMatches = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { data, error } = await context.supabase
+  .inputValidator((d: { cv_id?: string } | undefined) => d ?? {})
+  .handler(async ({ data: input, context }) => {
+    let q = context.supabase
       .from("job_matches")
       .select(
         "id, match_score, tailor_suggestions, status, created_at, scraped_jobs ( id, job_title, company, url, salary_range, location )",
       )
-      .eq("user_id", context.userId)
-      .order("match_score", { ascending: false })
-      .limit(50);
+      .eq("user_id", context.userId);
+    if (input.cv_id) q = q.eq("cv_id", input.cv_id);
+    const { data, error } = await q.order("match_score", { ascending: false, nullsFirst: false }).limit(50);
     if (error) throw new Error(error.message);
     return (data ?? []) as unknown as JobMatch[];
   });
@@ -117,6 +118,7 @@ export const trackApplication = createServerFn({ method: "POST" })
       .select("id")
       .eq("user_id", context.userId)
       .eq("job_id", data.job_id)
+      .limit(1)
       .maybeSingle();
     if (existing?.id) return { id: existing.id, created: false };
 

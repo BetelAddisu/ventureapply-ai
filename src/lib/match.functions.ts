@@ -119,11 +119,13 @@ export const matchJobsToCV = createServerFn({ method: "POST" })
       throw new Error("That CV looks empty — add some details in the CV Builder first.");
     }
 
-    // 2. Find jobs that don't yet have a match row for this user
+    // 2. Find jobs not yet scored against THIS CV. (DB keeps one score per
+    //    user+job, so scoring with another CV replaces the earlier score.)
     const { data: existingMatches, error: matchesErr } = await context.supabase
       .from("job_matches")
       .select("job_id")
-      .eq("user_id", context.userId);
+      .eq("user_id", context.userId)
+      .eq("cv_id", data.cv_id);
     if (matchesErr) throw new Error(matchesErr.message);
 
     const alreadyMatchedJobIds = new Set((existingMatches ?? []).map((m) => m.job_id));
@@ -183,7 +185,9 @@ export const matchJobsToCV = createServerFn({ method: "POST" })
       status: "matched",
     }));
 
-    const { error: insertErr } = await context.supabase.from("job_matches").insert(rows);
+    const { error: insertErr } = await context.supabase
+      .from("job_matches")
+      .upsert(rows, { onConflict: "user_id,job_id" });
     if (insertErr) throw new Error(`Saved scores but failed to write matches: ${insertErr.message}`);
 
     if (quotaHit) {
