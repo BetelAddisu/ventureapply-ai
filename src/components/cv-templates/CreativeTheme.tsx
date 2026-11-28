@@ -1,5 +1,6 @@
 import React from "react";
 import type { ResumeData } from "./types";
+import { ExtraSections } from "./sections";
 
 interface CreativeThemeProps {
   data: ResumeData;
@@ -172,6 +173,13 @@ export function CreativeTheme({ data }: CreativeThemeProps) {
             </div>
           </section>
         )}
+
+        <ExtraSections
+          sections={data.sections}
+          heading={(t) => (
+            <h2 className="mb-3 border-b border-gray-200 pb-1 text-sm font-semibold uppercase tracking-wider text-gray-800">{t}</h2>
+          )}
+        />
       </main>
     </div>
   );

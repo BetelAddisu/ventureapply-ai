@@ -1,397 +1,437 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
-import { createServerFn } from "@tanstack/react-start";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { TrialStatusBadge } from "@/components/trial-status-badge";
-import {
-  User, Briefcase, Zap, Bot, Sparkles, Check,
-  ChevronRight, ChevronLeft, Loader2,
-} from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Check, ChevronLeft, ChevronRight, FileUp, Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { completeOnboarding } from "@/lib/applicant.functions";
+import { parseCV } from "@/lib/cv.functions";
+import { extractCvText } from "@/lib/cv-file-text";
+import { LANGUAGE_LEVELS, type LanguageRow } from "@/lib/applicant-fields";
+import { COUNTRIES } from "@/components/jobs/shared";
 
-// ─── Server function ──────────────────────────────────────────────────────────
-// NOTE: current_tier is intentionally NOT accepted here. Tier is granted
-// automatically at signup (see handle_new_user() in the trial migration) and
-// can only ever change via a server-side/service-role write — never from
-// this form. The "Choose Plan" step below is purely informational.
+// Sign-up wizard ("Build your profile"). Only the name is required; every other step can be
+// skipped and finished later in Applicant profile / CV Builder. On finish it fills the
+// applicant profile AND the first CV, so nobody types the same information twice.
 
-const saveProfile = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((d: {
-    full_name: string;
-    target_title: string;
-    experience_level: string;
-    search_urgency: string;
-  }) => d)
-  .handler(async ({ data, context }) => {
-    const { full_name, target_title, experience_level, search_urgency } = data;
-    const { error } = await context.supabase
-      .from("profiles")
-      .update({ full_name, target_title, experience_level, search_urgency })
-      .eq("id", context.userId);
-    if (error) throw new Error(error.message);
-    return { ok: true };
-  });
+export const Route = createFileRoute("/_authenticated/onboarding")({ component: Onboarding });
 
-export const Route = createFileRoute("/_authenticated/onboarding")({
-  component: Onboarding,
-});
-
-// ─── Tier definitions (display only — see note above) ─────────────────────
-
-const TIERS = [
-  {
-    id: "free",
-    label: "Freemium",
-    price: "$0",
-    icon: Sparkles,
-    color: "border-border",
-    badge: null,
-    perks: ["5 AI CV tailors/month", "1 CV stored", "AI CV parser", "Manual job search"],
-  },
-  {
-    id: "pro",
-    label: "Pro",
-    price: "$19/mo",
-    icon: Zap,
-    color: "border-primary",
-    badge: "Most Popular",
-    perks: ["Unlimited AI tailors", "10 CVs", "24/7 Job Scanner", "50 auto-applications/mo", "Telegram alerts"],
-  },
-  {
-    id: "scale",
-    label: "Premium Agent",
-    price: "$49/mo",
-    icon: Bot,
-    color: "border-[var(--primary)]",
-    badge: "Full Autonomy",
-    perks: ["Everything in Pro", "Unlimited applications", "Priority AI queue", "WhatsApp + Telegram", "Dedicated support"],
-  },
-];
+const STEPS = ["About you", "Experience", "Languages & skills", "Job preferences"];
 
 const EXPERIENCE_LEVELS = [
-  { id: "entry", label: "Entry Level", sub: "0–2 years" },
-  { id: "mid", label: "Mid Level", sub: "2–5 years" },
+  { id: "entry", label: "Entry level", sub: "0–2 years" },
+  { id: "mid", label: "Mid level", sub: "2–5 years" },
   { id: "senior", label: "Senior", sub: "5–10 years" },
-  { id: "lead", label: "Lead / Principal", sub: "8+ years" },
-  { id: "executive", label: "Executive", sub: "Director, VP, C-Suite" },
+  { id: "lead", label: "Lead / principal", sub: "8+ years" },
+  { id: "executive", label: "Executive", sub: "Director and above" },
+];
+const URGENCY = [
+  { id: "active", label: "Actively applying" },
+  { id: "open", label: "Open to opportunities" },
+  { id: "exploring", label: "Just exploring" },
 ];
 
-const URGENCY_OPTIONS = [
-  { id: "active", label: "Actively Applying", sub: "Looking for something new now" },
-  { id: "open", label: "Open to Opportunities", sub: "Not urgent, but interested" },
-  { id: "exploring", label: "Just Exploring", sub: "Researching the market" },
-];
+type Exp = { role: string; company: string; period: string; bullets: string };
+type Edu = { degree: string; school: string; year: string };
 
-// ─── Step indicator ───────────────────────────────────────────────────────────
-
-const STEPS = ["Your Details", "Experience", "Search Goal", "Your Plan"];
-
-function StepIndicator({ current }: { current: number }) {
+function Choice({ active, onClick, title, sub }: { active: boolean; onClick: () => void; title: string; sub?: string }) {
   return (
-    <div className="mb-8 flex items-center justify-center gap-0">
-      {STEPS.map((label, i) => (
-        <div key={label} className="flex items-center">
-          <div className="flex flex-col items-center gap-1">
-            <div className={`grid h-8 w-8 place-items-center rounded-full text-xs font-semibold transition-all ${
-              i < current
-                ? "bg-[var(--success)] text-white"
-                : i === current
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground"
-            }`}>
-              {i < current ? <Check className="h-4 w-4" /> : i + 1}
-            </div>
-            <span className={`hidden text-[10px] sm:block ${i === current ? "text-foreground font-medium" : "text-muted-foreground"}`}>
-              {label}
-            </span>
-          </div>
-          {i < STEPS.length - 1 && (
-            <div className={`mx-2 mb-4 h-px w-8 sm:w-12 ${i < current ? "bg-[var(--success)]" : "bg-border"}`} />
-          )}
-        </div>
-      ))}
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-md border p-3 text-left text-sm transition ${active ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50"}`}
+    >
+      <p className="font-medium">{title}</p>
+      {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
+    </button>
   );
 }
 
-// ─── Main component ───────────────────────────────────────────────────────────
-
 function Onboarding() {
   const navigate = useNavigate();
-  const saveFn = useServerFn(saveProfile);
-
+  const finishFn = useServerFn(completeOnboarding);
+  const parseFn = useServerFn(parseCV);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState(0);
-  const [saving, setSaving] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [importing, setImporting] = useState(false);
 
-  const [fullName, setFullName] = useState("");
-  const [targetTitle, setTargetTitle] = useState("");
-  const [experienceLevel, setExperienceLevel] = useState("");
-  const [searchUrgency, setSearchUrgency] = useState("");
+  // Step 1
+  const [name, setName] = useState("");
+  const [title, setTitle] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [location, setLocation] = useState("");
+  const [nationality, setNationality] = useState("");
+  // Step 2
+  const [summary, setSummary] = useState("");
+  const [exps, setExps] = useState<Exp[]>([{ role: "", company: "", period: "", bullets: "" }]);
+  const [edus, setEdus] = useState<Edu[]>([{ degree: "", school: "", year: "" }]);
+  // Step 3
+  const [langs, setLangs] = useState<{ language: string; level: string }[]>([{ language: "", level: "" }]);
+  const [skills, setSkills] = useState("");
+  // Step 4
+  const [level, setLevel] = useState("");
+  const [urgency, setUrgency] = useState("");
+  const [country, setCountry] = useState("");
+  const [workType, setWorkType] = useState("");
+  const [notice, setNotice] = useState("");
+  const [salary, setSalary] = useState("");
 
-  // Validation for each step
-  const isStep0Valid = fullName.trim().length > 0;
-  const isStep1Valid = experienceLevel !== "";
-  const isStep2Valid = searchUrgency !== "";
-  // Step 3 (Plan) is informational only - always valid
-  const isCurrentStepValid = [
-    isStep0Valid,
-    isStep1Valid,
-    isStep2Valid,
-    true, // Plan step is always valid (informational)
-  ][step];
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => setEmail((e) => e || data.user?.email || ""));
+  }, []);
 
-  const next = () => {
-    if (!isCurrentStepValid) {
-      // Show validation message
-      if (step === 0) toast.error("Please enter your full name to continue");
-      else if (step === 1) toast.error("Please select your experience level");
-      else if (step === 2) toast.error("Please select your search urgency");
-      return;
+  const importCv = async (file: File) => {
+    setImporting(true);
+    try {
+      const text = await extractCvText(file);
+      const p: any = await parseFn({ data: { raw_text: text } });
+      if (p?.profile) {
+        setName((v) => v || p.profile.name || "");
+        setTitle((v) => v || p.profile.title || "");
+        setEmail((v) => v || p.profile.email || "");
+        setPhone((v) => v || p.profile.phone || "");
+        setSummary((v) => v || p.profile.summary || "");
+      }
+      if (p?.experiences?.length) setExps(p.experiences);
+      if (p?.education?.length) setEdus(p.education);
+      if (p?.skills) setSkills((v) => v || p.skills);
+      toast.success("CV imported. Check the details below.");
+    } catch (e: any) {
+      toast.error(e.message ?? "Could not read that file.");
+    } finally {
+      setImporting(false);
+      if (fileRef.current) fileRef.current.value = "";
     }
-    setStep((s) => Math.min(s + 1, STEPS.length - 1));
   };
-  const back = () => setStep((s) => Math.max(s - 1, 0));
 
   const finish = async () => {
-    // Final validation - should never fail if UI is working correctly
-    if (!isStep0Valid || !isStep1Valid || !isStep2Valid) {
-      toast.error("Please complete all required steps before launching");
-      return;
+    if (!name.trim()) {
+      setStep(0);
+      return toast.error("Please enter your name.");
     }
-    setSaving(true);
+    setBusy(true);
+    const langRows: LanguageRow[] = langs
+      .filter((l) => l.language.trim())
+      .map((l) => ({ language: l.language.trim(), read: l.level, write: l.level, speak: l.level, understand: l.level }));
+    const [first, ...rest] = name.trim().split(/\s+/);
     try {
-      await saveFn({
+      await finishFn({
         data: {
-          full_name: fullName,
-          target_title: targetTitle,
-          experience_level: experienceLevel,
-          search_urgency: searchUrgency,
+          full_name: name.trim(),
+          target_title: title.trim(),
+          experience_level: level,
+          search_urgency: urgency,
+          fields: {
+            legal_first_name: first,
+            legal_last_name: rest.join(" "),
+            email,
+            phone,
+            city: location,
+            nationality,
+            duty_station_preferences: country,
+            preferred_work_type: workType,
+            notice_period: notice,
+            salary_expectation: salary,
+            languages: langRows,
+          },
+          cv: {
+            profile: { name: name.trim(), title, email, phone, summary, location },
+            experiences: exps.filter((e) => e.role || e.company),
+            education: edus.filter((e) => e.degree || e.school),
+            skills,
+            languages: langRows.map((l) => (l.read ? `${l.language} (${l.read})` : l.language)).join(", "),
+            sections: [],
+          },
         },
       });
-      toast.success("Profile saved — welcome to VentureApply!");
-      navigate({ to: "/dashboard" });
+      toast.success("Profile ready. Your CV is filled in.");
+      navigate({ to: "/dashboard/cv-builder" });
     } catch (e: any) {
-      toast.error(e.message ?? "Failed to save profile");
+      toast.error(e.message ?? "Could not save. Please try again.");
     } finally {
-      setSaving(false);
+      setBusy(false);
     }
+  };
+
+  const last = step === STEPS.length - 1;
+  const next = () => {
+    if (step === 0 && !name.trim()) return toast.error("Please enter your name.");
+    if (last) return finish();
+    setStep((s) => s + 1);
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
-      {/* Logo */}
-      <div className="mb-8 flex items-center gap-2">
-        <div className="grid h-9 w-9 place-items-center rounded-lg bg-primary glow">
-          <Zap className="h-5 w-5 text-primary-foreground" />
+    <div className="flex min-h-screen items-start justify-center bg-background px-4 py-10">
+      <div className="w-full max-w-2xl space-y-6">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Build your profile</h1>
+          <p className="text-sm text-muted-foreground">
+            Fill this in once. We use it for your first CV and to fill job applications for you. Only your name is
+            required.
+          </p>
         </div>
-        <span className="text-xl font-semibold tracking-tight">VentureApply</span>
-      </div>
 
-      <div className="w-full max-w-2xl">
-        <StepIndicator current={step} />
-
-        <Card className="glass border-border p-8">
-          {/* ── Step 0: Details ── */}
-          {step === 0 && (
-            <div className="space-y-5">
-              <div>
-                <h2 className="text-xl font-bold">Welcome — let's set up your profile</h2>
-                <p className="mt-1 text-sm text-muted-foreground">This helps our AI tailor your applications more accurately.</p>
-              </div>
-              <div className="space-y-1">
-                <Label>Full name <span className="text-destructive">*</span></Label>
-                <div className="relative">
-                  <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    className={`pl-9 ${!isStep0Valid && fullName.length > 0 ? 'border-destructive' : ''}`}
-                    placeholder="Betel Asfaw"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                  />
-                </div>
-                <p className="text-xs text-muted-foreground">Required — used for your CV and cover letters.</p>
-              </div>
-              <div className="space-y-1">
-                <Label>Target job title(s)</Label>
-                <div className="relative">
-                  <Briefcase className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    className="pl-9"
-                    placeholder="e.g. Frontend Engineer, Product Manager"
-                    value={targetTitle}
-                    onChange={(e) => setTargetTitle(e.target.value)}
-                  />
-                </div>
-                <p className="text-xs text-muted-foreground">Separate multiple titles with a comma.</p>
-              </div>
-            </div>
-          )}
-
-          {/* ── Step 1: Experience ── */}
-          {step === 1 && (
-            <div className="space-y-5">
-              <div>
-                <h2 className="text-xl font-bold">What's your experience level? <span className="text-destructive">*</span></h2>
-                <p className="mt-1 text-sm text-muted-foreground">This calibrates the language and tone of your tailored CVs.</p>
-              </div>
-              <div className="grid gap-2">
-                {EXPERIENCE_LEVELS.map((lvl) => (
-                  <button
-                    key={lvl.id}
-                    onClick={() => setExperienceLevel(lvl.id)}
-                    className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left transition-all hover:border-primary/50 ${
-                      experienceLevel === lvl.id
-                        ? "border-primary bg-primary/10"
-                        : "border-border bg-card/40"
-                    }`}
-                  >
-                    <div>
-                      <div className="text-sm font-medium">{lvl.label}</div>
-                      <div className="text-xs text-muted-foreground">{lvl.sub}</div>
-                    </div>
-                    {experienceLevel === lvl.id && (
-                      <div className="grid h-5 w-5 place-items-center rounded-full bg-primary">
-                        <Check className="h-3 w-3 text-primary-foreground" />
-                      </div>
-                    )}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* ── Step 2: Search goal ── */}
-          {step === 2 && (
-            <div className="space-y-5">
-              <div>
-                <h2 className="text-xl font-bold">How urgently are you looking? <span className="text-destructive">*</span></h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  This feeds the autonomous agent's matching criteria — active seekers get higher scan frequency.
-                </p>
-              </div>
-              <div className="grid gap-2">
-                {URGENCY_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.id}
-                    onClick={() => setSearchUrgency(opt.id)}
-                    className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left transition-all hover:border-primary/50 ${
-                      searchUrgency === opt.id
-                        ? "border-primary bg-primary/10"
-                        : "border-border bg-card/40"
-                    }`}
-                  >
-                    <div>
-                      <div className="text-sm font-medium">{opt.label}</div>
-                      <div className="text-xs text-muted-foreground">{opt.sub}</div>
-                    </div>
-                    {searchUrgency === opt.id && (
-                      <div className="grid h-5 w-5 place-items-center rounded-full bg-primary">
-                        <Check className="h-3 w-3 text-primary-foreground" />
-                      </div>
-                    )}
-                  </button>
-                ))}
-              </div>
-              <p className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-                💡 You can change this at any time from your profile settings.
+        <ol className="flex gap-2" aria-label="Steps">
+          {STEPS.map((s, i) => (
+            <li key={s} className="flex-1">
+              <div className={`h-1 rounded-full ${i <= step ? "bg-primary" : "bg-muted"}`} />
+              <p className={`mt-1.5 text-xs ${i === step ? "font-medium text-foreground" : "text-muted-foreground"}`}>
+                {i + 1}. {s}
               </p>
+            </li>
+          ))}
+        </ol>
+
+        <Card className="space-y-4 border-border p-5">
+          {step === 0 && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="ob-name">
+                  Full name <span className="text-destructive">*</span>
+                </Label>
+                <Input id="ob-name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="ob-title">Job title you're aiming for</Label>
+                <Input id="ob-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Programme Officer" />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="ob-email">Email</Label>
+                <Input id="ob-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="ob-phone">Phone</Label>
+                <Input id="ob-phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+251 …" />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="ob-loc">City, country</Label>
+                <Input id="ob-loc" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Addis Ababa, Ethiopia" />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="ob-nat">Nationality</Label>
+                <Input id="ob-nat" value={nationality} onChange={(e) => setNationality(e.target.value)} />
+              </div>
             </div>
           )}
 
-          {/* ── Step 3: Plan (read-only / informational) ──
-               No selection here writes anything. current_tier is granted
-               automatically at signup and changes only via server-side logic. */}
+          {step === 1 && (
+            <div className="space-y-4">
+              <div className="rounded-md border border-dashed border-border p-4">
+                <p className="text-sm font-medium">Have a CV already?</p>
+                <p className="mb-3 text-xs text-muted-foreground">Upload a PDF or text file and we fill in this step for you.</p>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept=".pdf,.txt"
+                  className="hidden"
+                  onChange={(e) => e.target.files?.[0] && importCv(e.target.files[0])}
+                />
+                <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()} disabled={importing}>
+                  {importing ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <FileUp className="mr-1.5 h-3.5 w-3.5" />}
+                  {importing ? "Reading your CV…" : "Upload CV"}
+                </Button>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="ob-sum">Short summary</Label>
+                <Textarea id="ob-sum" rows={3} value={summary} onChange={(e) => setSummary(e.target.value)} />
+              </div>
+              <p className="text-sm font-medium">Work experience</p>
+              {exps.map((x, i) => (
+                <div key={i} className="space-y-2 rounded-md border border-border p-3">
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    {(["role", "company", "period"] as const).map((k) => (
+                      <Input
+                        key={k}
+                        placeholder={k === "period" ? "2022 - Present" : k === "role" ? "Role" : "Organisation"}
+                        value={x[k]}
+                        onChange={(e) => setExps(exps.map((y, j) => (j === i ? { ...y, [k]: e.target.value } : y)))}
+                      />
+                    ))}
+                  </div>
+                  <Textarea
+                    rows={2}
+                    placeholder="What you did (one point per line)"
+                    value={x.bullets}
+                    onChange={(e) => setExps(exps.map((y, j) => (j === i ? { ...y, bullets: e.target.value } : y)))}
+                  />
+                  {exps.length > 1 && (
+                    <Button variant="ghost" size="sm" onClick={() => setExps(exps.filter((_, j) => j !== i))}>
+                      <Trash2 className="mr-1 h-3.5 w-3.5" /> Remove
+                    </Button>
+                  )}
+                </div>
+              ))}
+              <Button variant="outline" size="sm" onClick={() => setExps([...exps, { role: "", company: "", period: "", bullets: "" }])}>
+                <Plus className="mr-1.5 h-3.5 w-3.5" /> Add experience
+              </Button>
+              <p className="text-sm font-medium">Education</p>
+              {edus.map((x, i) => (
+                <div key={i} className="grid gap-2 sm:grid-cols-3">
+                  {(["degree", "school", "year"] as const).map((k) => (
+                    <Input
+                      key={k}
+                      placeholder={k === "degree" ? "Degree" : k === "school" ? "School / university" : "Year"}
+                      value={x[k]}
+                      onChange={(e) => setEdus(edus.map((y, j) => (j === i ? { ...y, [k]: e.target.value } : y)))}
+                    />
+                  ))}
+                </div>
+              ))}
+              <Button variant="outline" size="sm" onClick={() => setEdus([...edus, { degree: "", school: "", year: "" }])}>
+                <Plus className="mr-1.5 h-3.5 w-3.5" /> Add education
+              </Button>
+            </div>
+          )}
+
+          {step === 2 && (
+            <div className="space-y-4">
+              <p className="text-sm font-medium">Languages</p>
+              {langs.map((l, i) => (
+                <div key={i} className="grid grid-cols-[1fr_160px_36px] gap-2">
+                  <Input
+                    placeholder="e.g. Amharic"
+                    value={l.language}
+                    onChange={(e) => setLangs(langs.map((y, j) => (j === i ? { ...y, language: e.target.value } : y)))}
+                  />
+                  <Select
+                    value={l.level || undefined}
+                    onValueChange={(v) => setLangs(langs.map((y, j) => (j === i ? { ...y, level: v } : y)))}
+                  >
+                    <SelectTrigger aria-label="Level">
+                      <SelectValue placeholder="Level" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {LANGUAGE_LEVELS.map((v) => (
+                        <SelectItem key={v} value={v}>
+                          {v}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button variant="ghost" size="icon" aria-label="Remove language" onClick={() => setLangs(langs.filter((_, j) => j !== i))}>
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              ))}
+              <Button variant="outline" size="sm" onClick={() => setLangs([...langs, { language: "", level: "" }])}>
+                <Plus className="mr-1.5 h-3.5 w-3.5" /> Add language
+              </Button>
+              <p className="text-xs text-muted-foreground">You can set separate read/write/speak levels later in Applicant profile.</p>
+              <div className="space-y-1.5">
+                <Label htmlFor="ob-skills">Skills (comma-separated)</Label>
+                <Textarea id="ob-skills" rows={2} value={skills} onChange={(e) => setSkills(e.target.value)} placeholder="Project management, Excel, Kobo Toolbox…" />
+              </div>
+            </div>
+          )}
+
           {step === 3 && (
             <div className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-xl font-bold">Your plan</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Every new account starts on a full-access trial automatically — no card, no setup.
-                  </p>
+              <div>
+                <p className="mb-2 text-sm font-medium">Experience level</p>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {EXPERIENCE_LEVELS.map((x) => (
+                    <Choice key={x.id} active={level === x.id} onClick={() => setLevel(x.id)} title={x.label} sub={x.sub} />
+                  ))}
                 </div>
-                <TrialStatusBadge />
               </div>
-              <div className="grid gap-3">
-                {TIERS.map((t) => {
-                  const Icon = t.icon;
-                  return (
-                    <div
-                      key={t.id}
-                      className="relative rounded-xl border border-border bg-card/40 p-4 text-left"
-                    >
-                      {t.badge && (
-                        <Badge className="absolute right-3 top-3 bg-primary hover:bg-primary/90 text-primary-foreground border-0 text-[10px]">
-                          {t.badge}
-                        </Badge>
-                      )}
-                      <div className="flex items-start gap-3">
-                        <div className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
-                          <Icon className="h-4 w-4" />
-                        </div>
-                        <div className="flex-1">
-                          <div className="flex items-baseline gap-2">
-                            <span className="font-semibold">{t.label}</span>
-                            <span className="text-sm text-muted-foreground">{t.price}</span>
-                          </div>
-                          <ul className="mt-1.5 space-y-0.5">
-                            {t.perks.map((p) => (
-                              <li key={p} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                                <Check className="h-3 w-3 shrink-0 text-[var(--success)]" /> {p}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+              <div>
+                <p className="mb-2 text-sm font-medium">How soon are you looking?</p>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {URGENCY.map((x) => (
+                    <Choice key={x.id} active={urgency === x.id} onClick={() => setUrgency(x.id)} title={x.label} />
+                  ))}
+                </div>
               </div>
-              <p className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-                ✨ You currently have full Premium Agent access as part of your trial. This list is just so you
-                know what each tier includes going forward.
-              </p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label>Where do you want to work?</Label>
+                  <Select value={country || undefined} onValueChange={setCountry}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Anywhere" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Anywhere">Anywhere</SelectItem>
+                      {COUNTRIES.map((c) => (
+                        <SelectItem key={c} value={c}>
+                          {c}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Work type</Label>
+                  <Select value={workType || undefined} onValueChange={setWorkType}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Any" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {["Any", "Remote", "Hybrid", "On-site"].map((v) => (
+                        <SelectItem key={v} value={v}>
+                          {v}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Notice period</Label>
+                  <Select value={notice || undefined} onValueChange={setNotice}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose…" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {["Immediately", "2 weeks", "1 month", "2 months", "3 months or more"].map((v) => (
+                        <SelectItem key={v} value={v}>
+                          {v}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="ob-sal">Salary expectation</Label>
+                  <Input id="ob-sal" value={salary} onChange={(e) => setSalary(e.target.value)} placeholder="e.g. 3,000 USD per month" />
+                </div>
+              </div>
             </div>
           )}
-
-          {/* ── Navigation ── */}
-          <div className="mt-8 flex justify-between">
-            <Button variant="outline" onClick={back} disabled={step === 0}>
-              <ChevronLeft className="mr-1 h-4 w-4" /> Back
-            </Button>
-
-            {step < STEPS.length - 1 ? (
-              <Button
-                onClick={next}
-                disabled={!isCurrentStepValid}
-                className="bg-primary hover:bg-primary/90 text-primary-foreground border-0 glow"
-              >
-                Continue <ChevronRight className="ml-1 h-4 w-4" />
-              </Button>
-            ) : (
-              <Button
-                onClick={finish}
-                disabled={saving || !isStep0Valid || !isStep1Valid || !isStep2Valid}
-                className="bg-primary hover:bg-primary/90 text-primary-foreground border-0 glow"
-              >
-                {saving
-                  ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving…</>
-                  : <><Zap className="mr-2 h-4 w-4" /> Launch VentureApply</>}
-              </Button>
-            )}
-          </div>
         </Card>
 
-        <p className="mt-4 text-center text-xs text-muted-foreground">
-          You can update all of these from your profile settings at any time. Fields marked with <span className="text-destructive">*</span> are required.
-        </p>
+        <div className="flex items-center justify-between">
+          <Button variant="ghost" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0 || busy}>
+            <ChevronLeft className="mr-1 h-4 w-4" /> Back
+          </Button>
+          <div className="flex gap-2">
+            {step > 0 && !last && (
+              <Button variant="outline" onClick={() => setStep((s) => s + 1)} disabled={busy}>
+                Skip for now
+              </Button>
+            )}
+            {step > 0 && last && (
+              <Button variant="outline" onClick={finish} disabled={busy}>
+                Skip and finish
+              </Button>
+            )}
+            <Button onClick={next} disabled={busy || importing}>
+              {busy ? (
+                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+              ) : last ? (
+                <Check className="mr-1.5 h-4 w-4" />
+              ) : null}
+              {last ? "Finish" : "Next"}
+              {!last && <ChevronRight className="ml-1 h-4 w-4" />}
+            </Button>
+          </div>
+        </div>
       </div>
     </div>
   );

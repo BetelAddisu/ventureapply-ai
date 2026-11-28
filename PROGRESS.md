@@ -268,3 +268,46 @@ screenshot + PDF): 7/7 render; PDFs have embedded fonts and selectable text; 1�
 Preview image: `docs/templates-preview.png`. Old 3 templates don't show languages/location yet.
 Checks: build passes; type errors unchanged (8). Fresh-context review skipped for M4 (token
 budget); replaced by the render/PDF test above.
+
+## M4 merged (2026-11-28)
+Betel tested #37 on the preview (Amharic language, Save as PDF): passed. Merged → `b4d6c75`.
+
+## M5 — Assisted apply: plan
+`docs/prd/02-assisted-apply.md` drafted (browser extension, applicant profile, ask-and-remember,
+never auto-submit). Awaiting Betel's approval incl. two new tables.
+
+### PRD 02 amended (Betel, 2026-11-28)
+Store portal passwords (browser + encrypted DB), batch apply in the extension, Submit = user's
+choice (opt-in "Submit for me"), skip CAPTCHAs, never guess sensitive questions, richer CV +
+résumé builder, no daily limit for the demo, UN Careers first then Greenhouse/Lever/Ashby/Workday.
+
+## M5a-1 — Applicant profile + saved answers — branch `feature/m5-assisted-apply`
+- DB (applied to live, additive): `applicant_profiles(user_id PK, fields jsonb)`,
+  `saved_answers(user_id, question_key UNIQUE per user, question_text, answer)`; RLS own rows.
+- `src/lib/applicant-fields.ts`: field definitions (personal, contact, work eligibility, UN,
+  voluntary; `sensitive` flag = never guessed) + `questionKey()` — shared with the extension later.
+- `src/lib/applicant.functions.ts`: get/save profile, list/save/delete answers.
+- New page `/dashboard/applicant` (sidebar "Applicant profile"): sections, languages table
+  (read/write/speak/understand), saved answers editor, sticky Save bar.
+- types.ts: added `search_history` (verified against live columns) → type errors 8 → 3.
+Checks: build passes.
+
+## M5a-2 — Sign-up wizard, CV sections, sidebar (2026-11-28) — same branch / PR #38
+Betel: #38 test passed. Asked: (1) sign-up form that fills profile + first CV (copy once, then
+independent; name required, rest skippable), (2) more optional CV components like other builders,
+(3) sidebar in a correct flow; tiers are names only, everything free → hide labels, "free during beta".
+Changes:
+- **Onboarding** rewritten: About you → Experience (Upload CV → parse, or manual) → Languages &
+  skills → Job preferences. Finish = `completeOnboarding`: profiles update + merge into
+  `applicant_profiles` + **first CV** created (only if the user has none) → opens CV Builder.
+  Old "Your plan" pricing step removed (everything free in beta). `src/lib/cv-file-text.ts` shared.
+- **CV Builder "More sections" tab**: + Add section (Certifications & licences, Courses & trainings,
+  Volunteering, Projects, Awards & honours, Publications, Conferences & presentations, Memberships,
+  Interests, References, Custom), entries add/remove/move. Source: common builders (Europass, Zety,
+  Novoresume, Kickresume, Resume.io) from knowledge, not a fresh web scan. Rendered by all 7 templates.
+- **Sidebar**: groups Get started (Dashboard, Applicant profile, CV Builder, AI Tailor, Resume Vault)
+  → Find work (Find Jobs, Jobs for my CV) → Apply (Applications); no tier badges; "All features free
+  during beta" replaces the trial/upgrade badge (sidebar + dashboard). Tier kept in code.
+Test: render harness with 3 extra sections → all 7 PDFs contain them (2–3 pages).
+Checks: build passes; type errors 3 (unchanged).
+Not verified: the sign-up flow end to end (needs a new account on the preview).

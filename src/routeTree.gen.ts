@@ -17,6 +17,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
 import { Route as AuthenticatedDashboardAgentRouteImport } from './routes/_authenticated/dashboard.agent'
+import { Route as AuthenticatedDashboardApplicantRouteImport } from './routes/_authenticated/dashboard.applicant'
 import { Route as AuthenticatedDashboardCvBuilderRouteImport } from './routes/_authenticated/dashboard.cv-builder'
 import { Route as AuthenticatedDashboardJobsRouteImport } from './routes/_authenticated/dashboard.jobs'
 import { Route as AuthenticatedDashboardMatchesRouteImport } from './routes/_authenticated/dashboard.matches'
@@ -65,6 +66,12 @@ const AuthenticatedDashboardAgentRoute =
     path: '/agent',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardApplicantRoute =
+  AuthenticatedDashboardApplicantRouteImport.update({
+    id: '/applicant',
+    path: '/applicant',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardCvBuilderRoute =
   AuthenticatedDashboardCvBuilderRouteImport.update({
     id: '/cv-builder',
@@ -109,6 +116,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/dashboard/agent': typeof AuthenticatedDashboardAgentRoute
+  '/dashboard/applicant': typeof AuthenticatedDashboardApplicantRoute
   '/dashboard/cv-builder': typeof AuthenticatedDashboardCvBuilderRoute
   '/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/dashboard/matches': typeof AuthenticatedDashboardMatchesRoute
@@ -123,6 +131,7 @@ export interface FileRoutesByTo {
   '/pricing': typeof PricingRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/dashboard/agent': typeof AuthenticatedDashboardAgentRoute
+  '/dashboard/applicant': typeof AuthenticatedDashboardApplicantRoute
   '/dashboard/cv-builder': typeof AuthenticatedDashboardCvBuilderRoute
   '/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/dashboard/matches': typeof AuthenticatedDashboardMatchesRoute
@@ -140,6 +149,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/_authenticated/dashboard/agent': typeof AuthenticatedDashboardAgentRoute
+  '/_authenticated/dashboard/applicant': typeof AuthenticatedDashboardApplicantRoute
   '/_authenticated/dashboard/cv-builder': typeof AuthenticatedDashboardCvBuilderRoute
   '/_authenticated/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/_authenticated/dashboard/matches': typeof AuthenticatedDashboardMatchesRoute
@@ -157,6 +167,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/onboarding'
     | '/dashboard/agent'
+    | '/dashboard/applicant'
     | '/dashboard/cv-builder'
     | '/dashboard/jobs'
     | '/dashboard/matches'
@@ -171,6 +182,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/onboarding'
     | '/dashboard/agent'
+    | '/dashboard/applicant'
     | '/dashboard/cv-builder'
     | '/dashboard/jobs'
     | '/dashboard/matches'
@@ -187,6 +199,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/onboarding'
     | '/_authenticated/dashboard/agent'
+    | '/_authenticated/dashboard/applicant'
     | '/_authenticated/dashboard/cv-builder'
     | '/_authenticated/dashboard/jobs'
     | '/_authenticated/dashboard/matches'
@@ -261,6 +274,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardAgentRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/applicant': {
+      id: '/_authenticated/dashboard/applicant'
+      path: '/applicant'
+      fullPath: '/dashboard/applicant'
+      preLoaderRoute: typeof AuthenticatedDashboardApplicantRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/cv-builder': {
       id: '/_authenticated/dashboard/cv-builder'
       path: '/cv-builder'
@@ -308,6 +328,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardAgentRoute: typeof AuthenticatedDashboardAgentRoute
+  AuthenticatedDashboardApplicantRoute: typeof AuthenticatedDashboardApplicantRoute
   AuthenticatedDashboardCvBuilderRoute: typeof AuthenticatedDashboardCvBuilderRoute
   AuthenticatedDashboardJobsRoute: typeof AuthenticatedDashboardJobsRoute
   AuthenticatedDashboardMatchesRoute: typeof AuthenticatedDashboardMatchesRoute
@@ -320,6 +341,7 @@ interface AuthenticatedDashboardRouteChildren {
 const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
   {
     AuthenticatedDashboardAgentRoute: AuthenticatedDashboardAgentRoute,
+    AuthenticatedDashboardApplicantRoute: AuthenticatedDashboardApplicantRoute,
     AuthenticatedDashboardCvBuilderRoute: AuthenticatedDashboardCvBuilderRoute,
     AuthenticatedDashboardJobsRoute: AuthenticatedDashboardJobsRoute,
     AuthenticatedDashboardMatchesRoute: AuthenticatedDashboardMatchesRoute,

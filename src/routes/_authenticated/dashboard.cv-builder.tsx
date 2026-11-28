@@ -38,6 +38,8 @@ import { parseCV, listCVs } from "@/lib/cv.functions";
 import { useCVCache } from "@/hooks/use-cv-cache";
 import { CVRenderer, cvBuilderToResumeData, printCv, TEMPLATES } from "@/components/cv-templates";
 import type { TemplateId } from "@/components/cv-templates";
+import { SectionsEditor } from "@/components/cv-templates/SectionsEditor";
+import type { CvSection } from "@/components/cv-templates/sections";
 
 export const Route = createFileRoute("/_authenticated/dashboard/cv-builder")({
   component: CVBuilder,
@@ -64,6 +66,7 @@ type CV = {
   education: Education[];
   skills: string;
   languages?: string;
+  sections?: CvSection[];
 };
 
 const empty: CV = {
@@ -456,10 +459,11 @@ function CVBuilder() {
             onValueChange={setActiveTab}
             className="flex flex-1 flex-col overflow-hidden"
           >
-            <TabsList className="m-3 grid grid-cols-3">
+            <TabsList className="m-3 grid grid-cols-4">
               <TabsTrigger value="profile">Profile</TabsTrigger>
               <TabsTrigger value="experience">Experience</TabsTrigger>
               <TabsTrigger value="education">Education</TabsTrigger>
+              <TabsTrigger value="more">More sections</TabsTrigger>
             </TabsList>
 
             <div className="flex-1 overflow-y-auto p-4 pt-0">
@@ -657,6 +661,11 @@ function CVBuilder() {
                 >
                   <Plus className="mr-2 h-4 w-4" /> Add education
                 </Button>
+              </TabsContent>
+
+              {/* ── More sections: certifications, volunteering, … ── */}
+              <TabsContent value="more">
+                <SectionsEditor sections={cv.sections ?? []} onChange={(sections) => setCV({ ...cv, sections })} />
               </TabsContent>
             </div>
           </Tabs>
