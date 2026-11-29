@@ -429,3 +429,15 @@ instead of continuing; wants saving what she types to be opt-in automatic (manua
 - `extension/src/sb.ts`: shared Supabase client, `jobUrl`, `saveCollected` (panel + background).
 Tests: autosave on → 1 save message with typed first name; off → none. Earlier tests still pass.
 Not verified: Brave side-panel behaviour (why it closed); real UNDP multi-step.
+
+### Extension v0.4 (2026-11-29) — Betel's test of v0.3.1
+- Error "Cannot access contents of the page… must request permission": activeTab only lasts for the icon
+  click; resume / next-step fills had no grant. **Fix:** `optional_host_permissions` (https/http) requested
+  once ("Allow VentureApply on job sites" in setup, or on the first Fill click — inside the user gesture).
+  Resume without access asks the user to click Fill again. Missing tab URL (no access) → nothing restored.
+- Panel persisted on every tab, no close button. **Fix:** panel opened per tab (`sidePanel.setOptions({tabId})`
+  on icon click, global panel disabled) unless "all tabs" chosen; ✕ button (`window.close()`).
+- **First-time setup** after sign-in (asked once): allow on job sites, auto-fill next pages, auto-save typing,
+  panel scope. Saved locally + in `applicant_profiles.fields` (ext_* keys) → reinstall/new computer skips it.
+  "Settings" link reopens it.
+Tests: content tests still pass. Not verified in a real browser (Brave side panel + permission prompt).

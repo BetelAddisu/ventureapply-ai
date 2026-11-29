@@ -24,7 +24,7 @@
   </style>
 </head>
 <body>
-  <header><b>VentureApply Assistant</b><button id="signout" class="link hidden">Sign out</button></header>
+  <header><b>VentureApply Assistant</b><span><button id="settingsBtn" class="link hidden">Settings</button> <button id="signout" class="link hidden">Sign out</button> <button id="close" class="link" title="Close" aria-label="Close panel" style="text-decoration:none;font-size:16px;margin-left:6px">✕</button></span></header>
   <main>
     <section id="login" class="hidden">
       <p class="muted">Sign in with your VentureApply email and password.</p>
@@ -33,13 +33,29 @@
       <button id="signin" class="primary">Sign in</button>
       <p id="loginMsg" class="muted"></p>
     </section>
+    <section id="setup" class="hidden">
+      <p><b>Quick setup</b> <span class="muted">(asked once, saved to your account)</span></p>
+      <div class="item">
+        <p>1. Let the assistant fill forms on job sites.</p>
+        <button id="grant" class="primary">Allow VentureApply on job sites</button>
+        <p id="grantMsg" class="muted"></p>
+      </div>
+      <div class="item">
+        <label style="display:flex;gap:6px;align-items:center"><input id="s_auto" type="checkbox" checked style="width:auto;margin:0" /> 2. Fill each new page of an application automatically</label>
+        <label style="display:flex;gap:6px;align-items:center;margin-top:6px"><input id="s_save" type="checkbox" style="width:auto;margin:0" /> 3. Automatically save what I type to my profile</label>
+      </div>
+      <div class="item">
+        <p>4. Where should this panel stay?</p>
+        <label style="display:flex;gap:6px;align-items:center"><input type="radio" name="s_panel" value="tab" checked style="width:auto;margin:0" /> Only on the tab I open it on</label>
+        <label style="display:flex;gap:6px;align-items:center;margin-top:4px"><input type="radio" name="s_panel" value="all" style="width:auto;margin:0" /> On all tabs</label>
+      </div>
+      <button id="saveSetup" class="primary">Save and start</button>
+    </section>
     <section id="app" class="hidden">
       <p class="muted" id="who"></p>
       <button id="fill" class="primary">Fill this page</button>
       <p class="muted">This panel stays open while you work. Nothing is submitted for you. Filled fields are outlined in blue: check them, then submit on the site.</p>
       <div id="result"></div>
-      <label class="muted" style="display:flex;gap:6px;align-items:center;margin:6px 0"><input id="auto" type="checkbox" style="width:auto;margin:0" /> Fill each new page of this application automatically</label>
-      <label class="muted" style="display:flex;gap:6px;align-items:center;margin:6px 0"><input id="autosave" type="checkbox" style="width:auto;margin:0" /> Automatically save what I type to my profile</label>
       <div class="row"><button id="collect">Save what I typed to my profile</button></div>
       <div class="row"><button id="submitted">I submitted this application</button></div>
       <p id="msg" class="muted"></p>

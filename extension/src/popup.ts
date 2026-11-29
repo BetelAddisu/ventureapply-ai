@@ -24,9 +24,16 @@ async function activeTab() {
 // panel, switching tabs or restarting the browser doesn't lose your place.
 const jobKey = (url?: string) => `va_job_${jobUrl(url) ?? "none"}`;
 const saveJobState = (url: string | undefined, report: Report) =>
-  chrome.storage.local.set({ [jobKey(url)]: { report, at: Date.now() } });
+  url ? chrome.storage.local.set({ [jobKey(url)]: { report, at: Date.now() } }) : Promise.resolve();
 async function restoreTab(resume = true) {
+  if (!$("setup").classList.contains("hidden")) return; // finish setup first
   const tab = await activeTab();
+  if (!tab.url) {
+    // Without site access the browser hides the address: nothing to restore yet.
+    $("fill").textContent = "Fill this page";
+    $("result").innerHTML = "";
+    return;
+  }
   const st = (await chrome.storage.local.get(jobKey(tab.url)))[jobKey(tab.url)] as { report: Report; at: number } | undefined;
   $("fill").textContent = st ? "Fill again" : "Fill this page";
   if (!st) {
@@ -36,11 +43,54 @@ async function restoreTab(resume = true) {
   render(st.report);
   // Started this application before? Continue filling automatically (no AI, uses your saved data).
   if (resume && (await autoOn()) && (await sb.auth.getSession()).data.session) {
+    if (!(await hasAccess())) {
+      $("msg").textContent = "Click “Fill again” to continue (the browser needs your OK for this site).";
+      return;
+    }
     $("msg").textContent = "Resuming your application…";
     runFill(true);
   }
 }
 const autoSaveOn = async () => (await chrome.storage.local.get("va_autosave")).va_autosave === true;
+
+// ─── Site access: one-time "Allow on job sites" (optional host permission) ──────
+const ORIGINS = { origins: ["https://*/*", "http://*/*"] };
+const hasAccess = () => chrome.permissions.contains(ORIGINS) as Promise<boolean>;
+// Must be called directly inside a click handler (user gesture), before any await.
+const requestAccess = () => chrome.permissions.request(ORIGINS) as Promise<boolean>;
+
+// ─── Preferences: asked once in setup, kept locally AND in the account ─────────
+type Prefs = { auto: boolean; autosave: boolean; allTabs: boolean; done: boolean };
+async function localPrefs(): Promise<Prefs> {
+  const v = await chrome.storage.local.get(["va_auto", "va_autosave", "va_panel_all_tabs", "va_setup_done"]);
+  return { auto: v.va_auto !== false, autosave: v.va_autosave === true, allTabs: v.va_panel_all_tabs === true, done: v.va_setup_done === true };
+}
+async function applyPrefs(p: Prefs, toAccount: boolean) {
+  await chrome.storage.local.set({ va_auto: p.auto, va_autosave: p.autosave, va_panel_all_tabs: p.allTabs, va_setup_done: p.done });
+  chrome.runtime.sendMessage({ type: "VA_PANEL_MODE", allTabs: p.allTabs }).catch?.(() => {});
+  if (toAccount) {
+    const yn = (b: boolean) => (b ? "Yes" : "No");
+    await saveProfileFields({ ext_autofill: yn(p.auto), ext_autosave: yn(p.autosave), ext_panel_all_tabs: yn(p.allTabs), ext_setup_done: "Yes" }).catch(() => {});
+  }
+}
+/** Reinstalled / new computer: take the choices already saved in the account. */
+async function prefsFromAccount(): Promise<Prefs | null> {
+  const { data: u } = await sb.auth.getUser();
+  if (!u.user) return null;
+  const { data } = await sb.from("applicant_profiles").select("fields").eq("user_id", u.user.id).maybeSingle();
+  const f = (data?.fields ?? {}) as Record<string, string>;
+  if (f.ext_setup_done !== "Yes") return null;
+  return { auto: f.ext_autofill !== "No", autosave: f.ext_autosave === "Yes", allTabs: f.ext_panel_all_tabs === "Yes", done: true };
+}
+async function showSetup() {
+  const p = await localPrefs();
+  ($("s_auto") as HTMLInputElement).checked = p.auto;
+  ($("s_save") as HTMLInputElement).checked = p.autosave;
+  (document.querySelector(`input[name="s_panel"][value="${p.allTabs ? "all" : "tab"}"]`) as HTMLInputElement).checked = true;
+  $("grantMsg").textContent = (await hasAccess()) ? "Allowed ✓" : "";
+  show("setup", true);
+  show("app", false);
+}
 const autoOn = async () => (await chrome.storage.local.get("va_auto")).va_auto !== false;
 
 async function loadData() {
@@ -237,7 +287,16 @@ async function init() {
   show("login", !signedIn);
   show("app", signedIn);
   show("signout", signedIn);
-  if (signedIn) $("who").textContent = `Signed in as ${data.session!.user.email}`;
+  show("settingsBtn", signedIn);
+  if (signedIn) {
+    $("who").textContent = `Signed in as ${data.session!.user.email}`;
+    let p = await localPrefs();
+    if (!p.done) {
+      const fromAccount = await prefsFromAccount();
+      if (fromAccount) await applyPrefs((p = fromAccount), false);
+    }
+    if (!p.done) await showSetup();
+  }
 }
 
 $("signin").addEventListener("click", async () => {
@@ -253,16 +312,28 @@ $("signout").addEventListener("click", async () => {
   await sb.auth.signOut();
   init();
 });
-$("fill").addEventListener("click", runFill);
+$("fill").addEventListener("click", () => {
+  requestAccess().then((ok) => (ok ? runFill() : ($("result").innerHTML = '<p class="muted">The assistant needs your OK to fill forms on this site. Click Fill again and choose Allow.</p>')));
+});
+$("grant").addEventListener("click", () => {
+  requestAccess().then((ok) => ($("grantMsg").textContent = ok ? "Allowed ✓" : "Not allowed. You can allow it later when you click Fill."));
+});
+$("saveSetup").addEventListener("click", async () => {
+  const p: Prefs = {
+    auto: ($("s_auto") as HTMLInputElement).checked,
+    autosave: ($("s_save") as HTMLInputElement).checked,
+    allTabs: (document.querySelector('input[name="s_panel"]:checked') as HTMLInputElement)?.value === "all",
+    done: true,
+  };
+  await applyPrefs(p, true);
+  show("setup", false);
+  show("app", true);
+  restoreTab();
+});
+$("settingsBtn").addEventListener("click", showSetup);
+$("close").addEventListener("click", () => window.close());
 $("submitted").addEventListener("click", markSubmitted);
 $("collect").addEventListener("click", saveTyped);
-const autoBox = $("auto") as HTMLInputElement;
-autoOn().then((on) => (autoBox.checked = on));
-autoBox.addEventListener("change", () => chrome.storage.local.set({ va_auto: autoBox.checked }));
-const saveBox = $("autosave") as HTMLInputElement;
-autoSaveOn().then((on) => (saveBox.checked = on));
-saveBox.addEventListener("change", () => chrome.storage.local.set({ va_autosave: saveBox.checked }));
-
 // The content script fills each new step of a multi-page form and reports here.
 chrome.runtime.onMessage.addListener(async (msg: any, sender: any) => {
   if (msg?.type !== "VA_REPORT" || !sender.tab) return;
