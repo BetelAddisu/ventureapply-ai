@@ -136,6 +136,11 @@ function AuthPage() {
                 <Button type="submit" disabled={loading} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground border-0">
                   {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Create account"}
                 </Button>
+                <p className="text-center text-xs text-muted-foreground">
+                  By creating an account you agree to the{" "}
+                  <Link to="/terms" className="underline">Terms</Link> and{" "}
+                  <Link to="/privacy" className="underline">Privacy Policy</Link>.
+                </p>
               </form>
             </TabsContent>
           </Tabs>

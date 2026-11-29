@@ -469,3 +469,21 @@ Tests: encryption round trip (no plain text, random IV, tamper detected); login 
 CAPTCHA on mock pages; logins endpoint 401 without/with bad token, OPTIONS 204; build passes; type errors 3.
 Not verified: batch flow in a real browser (extension testing paused).
 Pending for Betel: Supabase Auth → leaked password protection; GitHub → auto-delete merged branches.
+
+## #43 merged UNTESTED (2026-11-29) — at Betel's request
+Saved logins + batch apply + free-source alerts went to production without a browser test (extension
+testing paused). **First thing when extension testing resumes:** test Save this login / Sign me in,
+Fill my saved jobs (incl. CAPTCHA / no-login cases), and the Saved logins list on the Applicant profile.
+
+## Privacy, Terms, landing page (2026-11-29) — branch `feature/legal-landing`
+- New `/privacy` and `/terms` (plain language; based on what the app actually stores and the providers it
+  uses: Supabase EU/Ireland, Vercel, Gemini/Groq/OpenRouter, Telegram, SerpAPI + job sources). Not legal
+  advice — Betel should have them reviewed. `CONTACT_EMAIL` in `src/components/site/legal.tsx` is empty →
+  pages say "contact email coming soon" until Betel provides one.
+- Landing page rewritten to match the product (how it works, features, sources, responsible-by-design,
+  who it helps, free during beta). Removed claims that weren't true ("submits while you sleep", "end-to-end
+  encrypted", "24/7 scraping") and unsourced stats ("90% reduction (internal testing)", market numbers),
+  plus the comparison table and pricing CTA. Footer with Privacy/Terms on landing + legal pages.
+- Sign-up: "By creating an account you agree to the Terms and Privacy Policy".
+Checks: build passes; type errors unchanged (3); local render of /, /privacy, /terms OK; no horizontal
+scroll at 390 px (header "Sign in" hidden on phones).
