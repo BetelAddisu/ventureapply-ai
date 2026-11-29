@@ -395,3 +395,57 @@ Changes (Betel's request: new users should get jobs immediately, not at 8:00):
 - Sign-up (`completeOnboarding`): creates the first alert from the target job title + preferred country/work type.
 - Connect button text: "You'll get a confirmation and your first jobs within a minute".
 Checks: build passes; type errors unchanged (3).
+
+## #41 merged (2026-11-29) — Telegram alerts live. Betel: "it worked amazing".
+
+## Extension v0.3 (2026-11-29) — branch `feature/extension-v03`
+Betel's questions: (1) is the job saved as in progress? → no, only on "I submitted"; (2) is extension
+input saved to the account? → yes for popup answers (profile + saved answers), not for what's typed on
+the site; (3) reused next time? → yes, exact wording only; (4) popup closes when clicking away.
+Changes:
+- **Side panel** instead of popup (manifest `side_panel`, `sidePanel` permission, background worker:
+  icon click opens panel). Per-tab last result in `chrome.storage.session`, restored on reopen/tab switch.
+- **Auto-fill next steps** (toggle, default on): content script watches URL/field changes after the first
+  fill and fills each new step, reporting to the panel. No new host permissions.
+- **In progress**: first fill → job_applications `processing` (UNDP step URLs collapse to the job URL);
+  "I submitted" → `submitted` on the same row.
+- **Save what I typed**: reads the page (profile fields, phone code + number → +251…, DOB parts, typed
+  answers, chosen Yes/No) → profile + saved answers.
+- **Looser answer matching**: exact wording, else key-word similarity ≥ 0.75 (Jaccard). **Declarations
+  exact-match only.**
+Tests (mock forms + saved UNDP page): reworded question matched ("No"); step 2 auto-filled City/Address/
+Postal code and reported; collect returned phone +251941147708 + answer; legal questions never auto-filled;
+exact saved disciplinary answer still applied.
+Not verified: side panel in a real browser; UNDP's real multi-step navigation.
+
+### Extension v0.3.1 (2026-11-29) — Betel's test of v0.3
+Betel: filling worked, but after leaving and reopening the panel it showed "Fill this page" again
+instead of continuing; wants saving what she types to be opt-in automatic (manual button stays).
+- Progress stored per **job URL** in `chrome.storage.local` (was per tab in session storage). Reopening
+  on a started job renders the last result, says "Resuming your application…" and re-fills what's still
+  empty (no AI). Button reads "Fill again".
+- **Opt-in autosave** (checkbox, default off): content script debounces change/focus-out/Yes-No clicks →
+  background worker saves via shared `saveCollected` (works with the panel closed; worker re-checks opt-in).
+- `extension/src/sb.ts`: shared Supabase client, `jobUrl`, `saveCollected` (panel + background).
+Tests: autosave on → 1 save message with typed first name; off → none. Earlier tests still pass.
+Not verified: Brave side-panel behaviour (why it closed); real UNDP multi-step.
+
+### Extension v0.4 (2026-11-29) — Betel's test of v0.3.1
+- Error "Cannot access contents of the page… must request permission": activeTab only lasts for the icon
+  click; resume / next-step fills had no grant. **Fix:** `optional_host_permissions` (https/http) requested
+  once ("Allow VentureApply on job sites" in setup, or on the first Fill click — inside the user gesture).
+  Resume without access asks the user to click Fill again. Missing tab URL (no access) → nothing restored.
+- Panel persisted on every tab, no close button. **Fix:** panel opened per tab (`sidePanel.setOptions({tabId})`
+  on icon click, global panel disabled) unless "all tabs" chosen; ✕ button (`window.close()`).
+- **First-time setup** after sign-in (asked once): allow on job sites, auto-fill next pages, auto-save typing,
+  panel scope. Saved locally + in `applicant_profiles.fields` (ext_* keys) → reinstall/new computer skips it.
+  "Settings" link reopens it.
+Tests: content tests still pass. Not verified in a real browser (Brave side panel + permission prompt).
+
+### Extension v0.5 (2026-11-29) — back to the toolbar popup
+Betel (Brave): side panel ignored "this tab only", "Allow on job sites" did nothing, Save and start → Fill
+filled nothing. The popup version had worked "marvelously" → reverted to `default_popup` and dropped
+side panel + optional host permissions (popup click grants activeTab, like v0.2). Kept: per-job progress
++ auto-resume on reopen, auto-fill of next steps (runs in the page), opt-in autosave (background),
+In progress tracking, Save what I typed, fuzzy answer matching, setup (2 choices) saved to account.
+Pinning: puzzle icon → pin. Not verified in a real browser (headless extension loading not available).

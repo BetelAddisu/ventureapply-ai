@@ -1,4 +1,4 @@
-# VentureApply Assistant (browser extension) — v0.2
+# VentureApply Assistant (browser extension) — v0.5
 
 Fills job application forms from your VentureApply Applicant profile, latest CV and saved
 answers. **It never submits, never ticks declarations, never signs.** You review and submit.
@@ -9,10 +9,15 @@ answers. **It never submits, never ticks declarations, never signs.** You review
 2. Open `brave://extensions` (Chrome: `chrome://extensions`, Edge: `edge://extensions`).
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and choose the unzipped folder (the one with `manifest.json`).
-5. Pin "VentureApply Assistant" from the puzzle-piece menu.
+5. Pin it: click the puzzle-piece icon in the toolbar → the pin next to "VentureApply Assistant".
+   Clicking the icon opens the assistant; clicking on the page closes it, and reopening continues
+   where you were (progress is remembered per job).
 
 ## Use
-1. Click the icon → sign in with your VentureApply email and password
+1. Click the icon → sign in with your VentureApply email and password, then answer the **quick setup**
+   once (auto-fill next pages; auto-save typing). Your choices are saved to your account; change them
+   via **Settings**.
+   Sign in
    (magic-link-only accounts: set a password in VentureApply first).
 2. Open a job application form (e.g. a UNDP application page) → **Fill this page**.
 3. Check the blue-outlined fields. Answer the "Needs you" items in the popup → **Save answer**
@@ -20,6 +25,12 @@ answers. **It never submits, never ticks declarations, never signs.** You review
    - **Missing from your profile**: type the listed details once → **Save to my profile**.
    - **Suggest answers with AI**: for job-specific questions (not declarations) the AI drafts an
      answer from your CV with a reason. Check each, then **Save answer**. One AI call per page.
+   - **Fill each new page automatically** (on by default): multi-step forms such as UNDP's are filled
+     step by step without clicking again. The panel remembers each tab's result.
+   - **Automatically save what I type** (opt-in, off by default): what you type on the form is saved to
+     your profile as you go, even with the panel closed. Or click **Save what I typed** when you want.
+   - Progress is remembered per job: reopen the panel on a job you started and it resumes filling.
+   - The job appears in VentureApply → Applications as **In progress** after the first fill.
 4. Submit on the site yourself, then click **I submitted this application** → it appears in
    VentureApply → Applications as Applied.
 

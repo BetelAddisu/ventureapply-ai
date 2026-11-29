@@ -1,24 +1,14 @@
-// VentureApply Assistant — popup. Signs in with the user's VentureApply account (Supabase,
+// VentureApply Assistant — toolbar popup. Remembers progress per job, so reopening continues. Signs in with the user's VentureApply account (Supabase,
 // public publishable key), loads ONLY their own profile/CV/answers (row-level security),
 // injects the content script into the active tab on click, and saves new answers.
-import { createClient } from "@supabase/supabase-js";
 import type { NeedsYou, Report } from "./content";
+import { questionKey } from "../../src/lib/applicant-fields";
+import { jobUrl, saveCollected, sb } from "./sb";
+import type { Collected } from "./content";
 
 declare const chrome: any;
 
-const SUPABASE_URL = "https://kbnyuzkaqojydujotars.supabase.co";
-const SUPABASE_KEY = "sb_publishable_5OfsCi8OhSTNQKDXt7Mp7Q_Bt3fhz9J"; // public by design
 const APP_URL = "https://ventureapply-ai.vercel.app";
-
-// Keep the session in extension storage (not shared with websites).
-const storage = {
-  getItem: async (k: string) => (await chrome.storage.local.get(k))[k] ?? null,
-  setItem: async (k: string, v: string) => chrome.storage.local.set({ [k]: v }),
-  removeItem: async (k: string) => chrome.storage.local.remove(k),
-};
-const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
-  auth: { storage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
-});
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const show = (id: string, on: boolean) => $(id).classList.toggle("hidden", !on);
@@ -28,6 +18,67 @@ async function activeTab() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   return tab as { id: number; url?: string; title?: string };
 }
+
+
+// Progress is kept per JOB (not per tab) in permanent extension storage, so closing the
+// panel, switching tabs or restarting the browser doesn't lose your place.
+const jobKey = (url?: string) => `va_job_${jobUrl(url) ?? "none"}`;
+const saveJobState = (url: string | undefined, report: Report) =>
+  url ? chrome.storage.local.set({ [jobKey(url)]: { report, at: Date.now() } }) : Promise.resolve();
+async function restoreTab(resume = true) {
+  if (!$("setup").classList.contains("hidden")) return; // finish setup first
+  const tab = await activeTab();
+  if (!tab.url) {
+    // Without site access the browser hides the address: nothing to restore yet.
+    $("fill").textContent = "Fill this page";
+    $("result").innerHTML = "";
+    return;
+  }
+  const st = (await chrome.storage.local.get(jobKey(tab.url)))[jobKey(tab.url)] as { report: Report; at: number } | undefined;
+  $("fill").textContent = st ? "Fill again" : "Fill this page";
+  if (!st) {
+    $("result").innerHTML = "";
+    return;
+  }
+  render(st.report);
+  // Started this application before? Continue filling automatically (no AI, uses your saved data).
+  if (resume && (await autoOn()) && (await sb.auth.getSession()).data.session) {
+    $("msg").textContent = "Resuming your application…";
+    runFill(true);
+  }
+}
+const autoSaveOn = async () => (await chrome.storage.local.get("va_autosave")).va_autosave === true;
+
+// ─── Preferences: asked once in setup, kept locally AND in the account ─────────
+type Prefs = { auto: boolean; autosave: boolean; allTabs: boolean; done: boolean };
+async function localPrefs(): Promise<Prefs> {
+  const v = await chrome.storage.local.get(["va_auto", "va_autosave", "va_panel_all_tabs", "va_setup_done"]);
+  return { auto: v.va_auto !== false, autosave: v.va_autosave === true, allTabs: v.va_panel_all_tabs === true, done: v.va_setup_done === true };
+}
+async function applyPrefs(p: Prefs, toAccount: boolean) {
+  await chrome.storage.local.set({ va_auto: p.auto, va_autosave: p.autosave, va_panel_all_tabs: p.allTabs, va_setup_done: p.done });
+  if (toAccount) {
+    const yn = (b: boolean) => (b ? "Yes" : "No");
+    await saveProfileFields({ ext_autofill: yn(p.auto), ext_autosave: yn(p.autosave), ext_panel_all_tabs: yn(p.allTabs), ext_setup_done: "Yes" }).catch(() => {});
+  }
+}
+/** Reinstalled / new computer: take the choices already saved in the account. */
+async function prefsFromAccount(): Promise<Prefs | null> {
+  const { data: u } = await sb.auth.getUser();
+  if (!u.user) return null;
+  const { data } = await sb.from("applicant_profiles").select("fields").eq("user_id", u.user.id).maybeSingle();
+  const f = (data?.fields ?? {}) as Record<string, string>;
+  if (f.ext_setup_done !== "Yes") return null;
+  return { auto: f.ext_autofill !== "No", autosave: f.ext_autosave === "Yes", allTabs: f.ext_panel_all_tabs === "Yes", done: true };
+}
+async function showSetup() {
+  const p = await localPrefs();
+  ($("s_auto") as HTMLInputElement).checked = p.auto;
+  ($("s_save") as HTMLInputElement).checked = p.autosave;
+  show("setup", true);
+  show("app", false);
+}
+const autoOn = async () => (await chrome.storage.local.get("va_auto")).va_auto !== false;
 
 async function loadData() {
   const { data: u } = await sb.auth.getUser();
@@ -43,15 +94,21 @@ async function loadData() {
   };
 }
 
-async function runFill() {
-  $("msg").textContent = "";
-  $("result").innerHTML = '<p class="muted">Filling…</p>';
+async function runFill(resuming = false) {
+  if (!resuming) {
+    $("msg").textContent = "";
+    $("result").innerHTML = '<p class="muted">Filling…</p>';
+  }
   try {
     const tab = await activeTab();
     const { payload } = await loadData();
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content.js"] });
-    const report: Report = await chrome.tabs.sendMessage(tab.id, { type: "VA_FILL", payload });
+    const report: Report = await chrome.tabs.sendMessage(tab.id, { type: "VA_FILL", payload, auto: await autoOn(), autoSave: await autoSaveOn() });
     render(report);
+    saveJobState(tab.url, report);
+    $("fill").textContent = "Fill again";
+    if (resuming) $("msg").textContent = "Resumed: filled what was still empty.";
+    markInProgress(tab).catch(() => {});
   } catch (e: any) {
     $("result").innerHTML = `<p class="muted">Could not fill this page: ${esc(e.message ?? String(e))}</p>`;
   }
@@ -146,7 +203,7 @@ function render(r: Report) {
       const answer = ($("result").querySelector(`textarea[data-i="${i}"]`) as HTMLTextAreaElement).value.trim();
       if (!answer) return;
       const { data: u } = await sb.auth.getUser();
-      const key = needs[i].label.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 160);
+      const key = questionKey(needs[i].label);
       const { error } = await sb.from("saved_answers").upsert(
         { user_id: u.user!.id, question_key: key, question_text: needs[i].label, answer, updated_at: new Date().toISOString() },
         { onConflict: "user_id,question_key" },
@@ -157,10 +214,44 @@ function render(r: Report) {
   document.getElementById("refill")?.addEventListener("click", runFill);
 }
 
+/** First fill of a job's form → it appears in Applications as "In progress". */
+async function markInProgress(tab: { url?: string; title?: string }) {
+  const { data: u } = await sb.auth.getUser();
+  const url = jobUrl(tab.url);
+  if (!u.user || !url) return;
+  const { data: existing } = await sb.from("job_applications").select("id, status").eq("user_id", u.user.id).eq("url", url).limit(1).maybeSingle();
+  if (existing) {
+    if (existing.status === "queued") await sb.from("job_applications").update({ status: "processing" }).eq("id", existing.id);
+    return;
+  }
+  await sb.from("job_applications").insert({
+    user_id: u.user.id,
+    title: (tab.title ?? "Job application").replace(/\s*[-|–]\s*[^-|–]*careers?.*$/i, "").slice(0, 255),
+    company: new URL(url).hostname.replace(/^www\./, ""),
+    url,
+    status: "processing",
+    note: "Started with the VentureApply Assistant.",
+  });
+}
+
+/** Read what you typed on the page and save it to your profile + saved answers. */
+async function saveTyped() {
+  const msg = $("msg");
+  try {
+    const tab = await activeTab();
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content.js"] });
+    const got: Collected = await chrome.tabs.sendMessage(tab.id, { type: "VA_COLLECT" });
+    const n = await saveCollected(got);
+    msg.textContent = `Saved ${n.profile} profile detail(s) and ${n.answers} answer(s). They'll be filled for you next time.`;
+  } catch (e: any) {
+    msg.textContent = `Could not save: ${e.message ?? e}`;
+  }
+}
+
 async function markSubmitted() {
   const tab = await activeTab();
   const { userId } = await loadData();
-  const url = tab.url ?? null;
+  const url = jobUrl(tab.url);
   const { data: existing } = await sb.from("job_applications").select("id").eq("user_id", userId).eq("url", url).limit(1).maybeSingle();
   const now = new Date().toISOString();
   const res = existing
@@ -183,7 +274,16 @@ async function init() {
   show("login", !signedIn);
   show("app", signedIn);
   show("signout", signedIn);
-  if (signedIn) $("who").textContent = `Signed in as ${data.session!.user.email}`;
+  show("settingsBtn", signedIn);
+  if (signedIn) {
+    $("who").textContent = `Signed in as ${data.session!.user.email}`;
+    let p = await localPrefs();
+    if (!p.done) {
+      const fromAccount = await prefsFromAccount();
+      if (fromAccount) await applyPrefs((p = fromAccount), false);
+    }
+    if (!p.done) await showSetup();
+  }
 }
 
 $("signin").addEventListener("click", async () => {
@@ -199,6 +299,30 @@ $("signout").addEventListener("click", async () => {
   await sb.auth.signOut();
   init();
 });
-$("fill").addEventListener("click", runFill);
+$("fill").addEventListener("click", () => runFill());
+$("saveSetup").addEventListener("click", async () => {
+  const p: Prefs = {
+    auto: ($("s_auto") as HTMLInputElement).checked,
+    autosave: ($("s_save") as HTMLInputElement).checked,
+    allTabs: false,
+    done: true,
+  };
+  await applyPrefs(p, true);
+  show("setup", false);
+  show("app", true);
+  restoreTab();
+});
+$("settingsBtn").addEventListener("click", showSetup);
+
 $("submitted").addEventListener("click", markSubmitted);
-init();
+$("collect").addEventListener("click", saveTyped);
+// The content script fills each new step of a multi-page form and reports here.
+chrome.runtime.onMessage.addListener(async (msg: any, sender: any) => {
+  if (msg?.type !== "VA_REPORT" || !sender.tab) return;
+  saveJobState(sender.tab.url, msg.report);
+  const tab = await activeTab();
+  if (tab.id === sender.tab.id) render(msg.report);
+});
+// Switching tabs shows that tab's last result.
+chrome.tabs.onActivated.addListener(() => restoreTab(false));
+init().then(restoreTab);

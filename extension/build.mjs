@@ -5,7 +5,7 @@ const out = new URL("./dist/", import.meta.url).pathname;
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 await build({
-  entryPoints: { popup: "extension/src/popup.ts", content: "extension/src/content.ts" },
+  entryPoints: { popup: "extension/src/popup.ts", content: "extension/src/content.ts", background: "extension/src/background.ts" },
   outdir: out,
   bundle: true,
   format: "iife",
