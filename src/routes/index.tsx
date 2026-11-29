@@ -1,324 +1,191 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import {
-  Sparkles,
-  Bot,
-  Search,
+  Bell,
+  Building2,
   FileText,
-  Zap,
-  ShieldCheck,
-  CheckCircle2,
-  Minus,
-  XCircle,
+  Globe2,
   GraduationCap,
+  Lock,
+  MousePointerClick,
   RefreshCw,
+  Search,
+  ShieldCheck,
+  Target,
+  UserRound,
+  Zap,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { SiteFooter } from "@/components/site/legal";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "VentureApply AI — Apply to Jobs at Machine Speed" },
+      { title: "VentureApply — Find the right jobs and apply faster" },
       {
         name: "description",
         content:
-          "AI-tailored CVs, 24/7 job scanning, and an autonomous agent that applies for you.",
+          "Jobs from the UN, NGOs and top companies, CVs that fit each role, daily Telegram alerts, and an assistant that fills application forms for you to review. Free during beta.",
       },
-      { property: "og:title", content: "VentureApply AI" },
+      { property: "og:title", content: "VentureApply" },
       {
         property: "og:description",
-        content:
-          "AI-tailored CVs, 24/7 job scanning, and an autonomous agent that applies for you.",
+        content: "Find UN, NGO and company jobs, build the right CV, and fill applications faster. Free during beta.",
       },
     ],
   }),
   component: Index,
 });
 
-const FEATURES = [
-  {
-    icon: FileText,
-    title: "AI CV Builder",
-    desc: "Live preview, smart sections, ATS-ready output.",
-  },
-  {
-    icon: Sparkles,
-    title: "AI Tailor Engine",
-    desc: "AI rewrites your CV to mirror any job description in seconds.",
-  },
-  {
-    icon: Search,
-    title: "24/7 Job Scanner",
-    desc: "Continuous scraping with Telegram and email alerts.",
-  },
-  {
-    icon: Bot,
-    title: "Autonomous Agent",
-    desc: "Watch the agent fill, answer and submit forms live.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Private & Secure",
-    desc: "End-to-end encrypted, your data stays yours.",
-  },
-  {
-    icon: Zap,
-    title: "Instant Results",
-    desc: "From profile to first auto-application in minutes.",
-  },
+const STEPS = [
+  { icon: UserRound, title: "Build your profile once", desc: "Sign up, upload your CV or fill a short form. Your first CV is ready in minutes." },
+  { icon: Search, title: "Find jobs that fit", desc: "Search by title, country and work type, or let us rank jobs against your CV." },
+  { icon: Bell, title: "Get daily alerts", desc: "Connect Telegram in one tap and receive new matching jobs every morning." },
+  { icon: MousePointerClick, title: "Apply faster", desc: "The VentureApply Assistant fills application forms from your profile. You check and submit." },
 ];
 
-const COMPARISON = [
-  { feature: "AI CV Tailoring", va: "full", linkedin: "none", manual: "none" },
-  {
-    feature: "Autonomous Applications",
-    va: "full",
-    linkedin: "partial",
-    manual: "none",
-  },
-  {
-    feature: "Real-time Alerts",
-    va: "full",
-    linkedin: "partial",
-    manual: "none",
-  },
-  { feature: "ATS Optimisation", va: "full", linkedin: "none", manual: "none" },
-  { feature: "Free to start", va: "full", linkedin: "partial", manual: "full" },
+const FEATURES = [
+  { icon: Globe2, title: "UN, NGO and international jobs", desc: "UN Careers, ReliefWeb (UN agencies and NGOs) and Google Jobs, alongside openings at companies people love to work for." },
+  { icon: Target, title: "Jobs for my CV", desc: "Each job gets a fit score against your CV, with suggestions on what to add to your CV for that role." },
+  { icon: FileText, title: "7 CV templates", desc: "ATS Classic, Modern, Europass-style, International organisation and more. Download as a real, text-based PDF." },
+  { icon: Bell, title: "Telegram job alerts", desc: "Save up to 3 searches. New jobs arrive in Telegram each morning, never the same job twice." },
+  { icon: MousePointerClick, title: "Application assistant", desc: "A browser extension that fills forms (UNDP and more), remembers your answers and works page by page." },
+  { icon: RefreshCw, title: "Track every application", desc: "Saved, in progress, applied: see where each application stands in one place." },
+];
+
+const SOURCES = ["UN Careers", "ReliefWeb", "Google Jobs", "Greenhouse & Ashby company boards", "Jobicy (remote)"];
+
+const PRINCIPLES = [
+  { icon: ShieldCheck, title: "You stay in control", desc: "The assistant never submits an application unless you allow it, and never answers declarations or legal questions for you." },
+  { icon: Lock, title: "Your data stays yours", desc: "Only you can see your data. Saved job-site logins are encrypted. We don't sell your information." },
+  { icon: Building2, title: "Built for international careers", desc: "Country filters, per-skill language levels, UN-style questions, and CV formats for international organisations." },
 ];
 
 const PERSONAS = [
-  {
-    icon: GraduationCap,
-    title: "Recent Graduates",
-    desc: "Competing for your first role? AI tailoring helps you stand out without years of experience.",
-  },
-  {
-    icon: RefreshCw,
-    title: "Career Switchers",
-    desc: "Repositioning your experience for a new industry — without starting your CV from scratch.",
-  },
-  {
-    icon: Zap,
-    title: "Active Job Seekers",
-    desc: "Applying to 20+ roles a week? Automate the repetitive parts and focus on interviews.",
-  },
+  { icon: GraduationCap, title: "Graduates and young professionals", desc: "Find your first role and present your experience the way employers expect." },
+  { icon: Globe2, title: "International-organisation careers", desc: "UN, NGO and development jobs in one search, with forms that ask the same questions filled for you." },
+  { icon: RefreshCw, title: "Career switchers", desc: "See which roles fit your CV today and what to add to reach the ones you want." },
 ];
-
-type Mark = "full" | "partial" | "none";
-
-function ComparisonMark({ type }: { type: Mark }) {
-  if (type === "full")
-    return (
-      <CheckCircle2 className="mx-auto h-5 w-5 text-[var(--success)]" />
-    );
-  if (type === "partial")
-    return <Minus className="mx-auto h-5 w-5 text-muted-foreground" />;
-  return <XCircle className="mx-auto h-5 w-5 text-destructive/50" />;
-}
 
 function Index() {
   return (
-    <div className="min-h-screen">
-      {/* ── Nav ── */}
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
+    <div className="flex min-h-screen flex-col">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6">
         <Link to="/" className="flex items-center gap-2">
-          <div className="grid h-9 w-9 place-items-center rounded-lg bg-primary glow">
+          <div className="grid h-9 w-9 place-items-center rounded-lg bg-primary">
             <Zap className="h-5 w-5 text-primary-foreground" />
           </div>
-          <span className="text-lg font-semibold tracking-tight">
-            VentureApply
-          </span>
+          <span className="text-lg font-semibold tracking-tight">VentureApply</span>
         </Link>
-        <nav className="flex items-center gap-3">
-          <Link
-            to="/pricing"
-            className="hidden text-sm text-muted-foreground transition hover:text-foreground sm:block"
-          >
-            Pricing
-          </Link>
+        <nav className="flex items-center gap-2">
           <ThemeToggle />
-          <Link to="/auth">
-            <Button variant="ghost" size="sm">
-              Sign in
-            </Button>
+          <Link to="/auth" className="hidden sm:block">
+            <Button variant="ghost" size="sm">Sign in</Button>
           </Link>
           <Link to="/auth">
-            <Button
-              size="sm"
-              className="bg-primary hover:bg-primary/90 text-primary-foreground border-0 glow"
-            >
-              Get started
-            </Button>
+            <Button size="sm">Get started free</Button>
           </Link>
         </nav>
       </header>
 
-      <main className="mx-auto max-w-6xl px-6 pb-24 pt-12">
-        {/* ── Hero ── */}
+      <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-20 pt-10">
+        {/* Hero */}
         <section className="text-center">
-          <div className="mx-auto mb-6 inline-flex items-center gap-2 rounded-full border border-border bg-card/50 px-3 py-1 text-xs text-muted-foreground backdrop-blur">
-            <Sparkles className="h-3 w-3 text-primary" />
-            Autonomous job application engine — powered by AI
-          </div>
-          <h1 className="mx-auto max-w-3xl text-5xl font-bold tracking-tight md:text-6xl">
-            Apply to jobs at{" "}
-            <span className="bg-primary hover:bg-primary/90 bg-clip-text text-transparent">
-              machine speed
-            </span>
-            .
-          </h1>
-          <p className="mx-auto mt-5 max-w-xl text-base text-muted-foreground md:text-lg">
-            Tailor your CV with AI, scan thousands of jobs 24/7, and let an
-            autonomous agent submit applications while you sleep.
+          <p className="mx-auto mb-5 inline-flex rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">
+            Free during beta
           </p>
-          <div className="mt-8 flex items-center justify-center gap-3">
+          <h1 className="mx-auto max-w-3xl text-4xl font-bold tracking-tight md:text-5xl">
+            Find the right jobs, and apply faster.
+          </h1>
+          <p className="mx-auto mt-5 max-w-2xl text-base text-muted-foreground md:text-lg">
+            Jobs from the UN, NGOs and top companies, CVs that fit each role, daily alerts on Telegram, and an assistant
+            that fills application forms for you to review.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Link to="/auth">
-              <Button
-                size="lg"
-                className="bg-primary hover:bg-primary/90 text-primary-foreground border-0 glow"
-              >
-                Start free
-              </Button>
+              <Button size="lg">Build my profile</Button>
             </Link>
-            <a href="#features">
-              <Button size="lg" variant="outline">
-                See features
-              </Button>
+            <a href="#how">
+              <Button size="lg" variant="outline">How it works</Button>
             </a>
           </div>
         </section>
 
-        {/* ── Community value prop ── */}
-        <div className="mx-auto mt-10 flex max-w-lg items-center justify-center gap-3 rounded-full border border-border bg-card/40 px-5 py-2.5 backdrop-blur">
-          <Sparkles className="h-4 w-4 text-primary" />
-          <span className="text-sm text-muted-foreground">
-            Built by job seekers, for job seekers — open and community-driven
-          </span>
-        </div>
-
-        {/* ── Market Opportunity ── */}
-        <section className="mt-20">
-          <h2 className="mb-2 text-center text-2xl font-bold">
-            The Market Opportunity
-          </h2>
-          <p className="mb-8 text-center text-sm text-muted-foreground">
-            The global online recruitment market is booming — here's why automation matters now.
-          </p>
-          <div className="grid gap-5 md:grid-cols-4">
-            <div className="glass rounded-xl border-border p-5 text-center">
-              <div className="text-3xl font-bold text-primary">$45B+</div>
-              <div className="mt-1 text-xs text-muted-foreground">
-                Global online recruitment market size by 2027
-              </div>
-            </div>
-            <div className="glass rounded-xl border-border p-5 text-center">
-              <div className="text-3xl font-bold text-primary">25+</div>
-              <div className="mt-1 text-xs text-muted-foreground">
-                Avg applications received per corporate job offer
-                <span className="mt-0.5 block text-[10px] text-muted-foreground/60">(Source: Glassdoor)</span>
-              </div>
-            </div>
-            <div className="glass rounded-xl border-border p-5 text-center">
-              <div className="text-3xl font-bold text-primary">6hrs</div>
-              <div className="mt-1 text-xs text-muted-foreground">
-                Average time spent applying per week
-                <span className="mt-0.5 block text-[10px] text-muted-foreground/60">(LinkedIn Data)</span>
-              </div>
-            </div>
-            <div className="glass rounded-xl border-border p-5 text-center">
-              <div className="text-3xl font-bold text-primary">90%</div>
-              <div className="mt-1 text-xs text-muted-foreground">
-                Reduction in manual application overhead
-                <span className="mt-0.5 block text-[10px] text-muted-foreground/60">(Internal Testing)</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ── Features ── */}
-        <section id="features" className="mt-20 grid gap-5 md:grid-cols-3">
-          {FEATURES.map(({ icon: Icon, title, desc }) => (
-            <div key={title} className="glass rounded-2xl p-6">
-              <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-transparent text-primary">
-                <Icon className="h-5 w-5" />
-              </div>
-              <h3 className="text-base font-semibold">{title}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{desc}</p>
-            </div>
-          ))}
-        </section>
-
-        {/* ── Comparison table ── */}
-        <section className="mt-20">
-          <h2 className="mb-2 text-center text-2xl font-bold">
-            Why VentureApply?
-          </h2>
-          <p className="mb-8 text-center text-sm text-muted-foreground">
-            We go far beyond what traditional job boards and manual applications
-            offer.
-          </p>
-          <div className="glass overflow-hidden rounded-2xl border border-border">
-            {/* Header */}
-            <div className="grid grid-cols-4 border-b border-border bg-card/40 px-6 py-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-              <div>Feature</div>
-              <div className="text-center text-primary">VentureApply AI</div>
-              <div className="text-center">LinkedIn Easy Apply</div>
-              <div className="text-center">Manual</div>
-            </div>
-            {COMPARISON.map((row, i) => (
-              <div
-                key={row.feature}
-                className={`grid grid-cols-4 items-center px-6 py-3.5 text-sm ${i < COMPARISON.length - 1 ? "border-b border-border" : ""}`}
-              >
-                <div className="font-medium">{row.feature}</div>
-                <ComparisonMark type={row.va as Mark} />
-                <ComparisonMark type={row.linkedin as Mark} />
-                <ComparisonMark type={row.manual as Mark} />
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* ── Personas ── */}
-        <section className="mt-20">
-          <h2 className="mb-2 text-center text-2xl font-bold">Who it helps</h2>
-          <p className="mb-8 text-center text-sm text-muted-foreground">
-            Built for every stage of the job search journey.
-          </p>
-          <div className="grid gap-5 md:grid-cols-3">
-            {PERSONAS.map(({ icon: Icon, title, desc }) => (
-              <div
-                key={title}
-                className="glass rounded-2xl border border-border p-6 text-center"
-              >
-                <div className="mx-auto mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/5 text-primary">
-                  <Icon className="h-6 w-6" />
+        {/* How it works */}
+        <section id="how" className="mt-20">
+          <h2 className="mb-8 text-center text-2xl font-semibold">How it works</h2>
+          <ol className="grid gap-4 md:grid-cols-4">
+            {STEPS.map(({ icon: Icon, title, desc }, i) => (
+              <li key={title} className="rounded-xl border border-border bg-card p-5">
+                <div className="mb-3 flex items-center gap-2 text-primary">
+                  <span className="grid h-7 w-7 place-items-center rounded-full border border-primary/30 text-xs font-semibold">{i + 1}</span>
+                  <Icon className="h-4 w-4" />
                 </div>
-                <h3 className="font-semibold">{title}</h3>
-                <p className="mt-2 text-sm text-muted-foreground">{desc}</p>
+                <h3 className="font-medium">{title}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{desc}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* Features */}
+        <section className="mt-20">
+          <h2 className="mb-8 text-center text-2xl font-semibold">What you get</h2>
+          <div className="grid gap-4 md:grid-cols-3">
+            {FEATURES.map(({ icon: Icon, title, desc }) => (
+              <div key={title} className="rounded-xl border border-border bg-card p-6">
+                <Icon className="mb-3 h-5 w-5 text-primary" />
+                <h3 className="font-medium">{title}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{desc}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-6 text-center text-sm text-muted-foreground">
+            Job sources: {SOURCES.join(" · ")}
+          </p>
+        </section>
+
+        {/* Principles */}
+        <section className="mt-20">
+          <h2 className="mb-8 text-center text-2xl font-semibold">Responsible by design</h2>
+          <div className="grid gap-4 md:grid-cols-3">
+            {PRINCIPLES.map(({ icon: Icon, title, desc }) => (
+              <div key={title} className="rounded-xl border border-border bg-card p-6">
+                <Icon className="mb-3 h-5 w-5 text-primary" />
+                <h3 className="font-medium">{title}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{desc}</p>
               </div>
             ))}
           </div>
         </section>
 
-        {/* ── Pricing CTA ── */}
-        <section className="mt-20 text-center">
-          <div className="glass inline-block rounded-2xl border border-border px-10 py-10">
-            <h2 className="text-2xl font-bold">Simple, transparent pricing</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Start free. Upgrade when you're ready to automate.
-            </p>
-            <Link to="/pricing">
-              <Button
-                size="lg"
-                className="mt-5 bg-primary hover:bg-primary/90 text-primary-foreground border-0 glow"
-              >
-                See pricing
-              </Button>
-            </Link>
+        {/* Personas */}
+        <section className="mt-20">
+          <h2 className="mb-8 text-center text-2xl font-semibold">Who it helps</h2>
+          <div className="grid gap-4 md:grid-cols-3">
+            {PERSONAS.map(({ icon: Icon, title, desc }) => (
+              <div key={title} className="rounded-xl border border-border bg-card p-6 text-center">
+                <Icon className="mx-auto mb-3 h-6 w-6 text-primary" />
+                <h3 className="font-medium">{title}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{desc}</p>
+              </div>
+            ))}
           </div>
+        </section>
+
+        {/* CTA */}
+        <section className="mt-20 rounded-2xl border border-border bg-card px-6 py-10 text-center">
+          <h2 className="text-2xl font-semibold">Start with your profile</h2>
+          <p className="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">
+            It takes a few minutes, and everything is free during the beta.
+          </p>
+          <Link to="/auth">
+            <Button size="lg" className="mt-5">Get started free</Button>
+          </Link>
         </section>
       </main>
+
+      <SiteFooter />
     </div>
   );
 }
