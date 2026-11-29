@@ -1,6 +1,6 @@
 # PRD 01 — Job discovery ("looking up jobs")
 
-Status: **Draft — waiting for Betel's approval** (2026-11-28)
+Status: **Done** — approved 2026-11-28, built in M1–M3, merged (#34–#36).
 Next PRD: 02 — Automated applying (not started; this PRD must not block it).
 
 ## Problem (Verified from code, logs and DB)

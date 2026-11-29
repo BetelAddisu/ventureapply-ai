@@ -16,4 +16,10 @@ Rules:
 - Live DB has schema not in repo migrations — check Supabase before schema changes.
 - Local Node fetch needs `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt` in this sandbox.
 - ReliefWeb RSS has bot protection: keep requests rare (24 h cache), never loop.
-Current status: M1–M5b merged. Telegram daily alerts on feature/telegram-alerts (needs prod to test). Email later, WhatsApp after grant.
+Current status (2026-11-29): ON HOLD (Betel moved to another project). All PRs up to #44 merged and live.
+Untested in a browser: #43 (saved logins, batch apply). Open items: see docs/ROADMAP.md "Status and open items".
+Key server routes: /api/extension/suggest, /api/extension/logins, /api/telegram/webhook, /api/cron/daily-alerts.
+Secrets (Vercel): SUPABASE_SERVICE_ROLE_KEY, CRON_SECRET, CREDENTIALS_KEY, TELEGRAM_BOT_TOKEN, AI keys, SerpAPI.
+Extension: `npm run build:extension` → extension/dist; popup UI (side panel was unreliable in Brave).
+Decisions: never submit applications or answer declarations for the user; no paid APIs before the grant;
+email alerts wait for a domain; WhatsApp after the grant.

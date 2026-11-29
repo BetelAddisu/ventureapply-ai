@@ -1,4 +1,26 @@
-# VentureApply AI — Roadmap (approved by Betel 2026-11-28, with clarifications below)
+# VentureApply AI — Roadmap
+
+## Status and open items (2026-11-29, project on hold)
+**Done and live:** search fixes + security upgrade (#33), search quality / country / cache (#34), page
+structure + professional theme (#35), free sources (#36), CV templates + PDF export (#37), applicant profile,
+sign-up wizard, CV sections, sidebar (#38), Google link fix (#39), extension v0.1–v0.2 (#40), Telegram
+alerts (#41), extension v0.5 (#42), saved logins + batch apply + free-source alerts (#43, **untested**),
+privacy / terms / landing (#44).
+
+**Open items, in order:**
+1. Test #43 in Brave: Save this login / Sign me in, Fill my saved jobs (CAPTCHA + no-login cases), Saved logins list.
+2. UN Careers (Inspira) form map, when its maintenance ends (Betel saves the application pages).
+3. UNDP "Add" dialogs (work history, education, languages, licences).
+4. Contact email for Privacy/Terms (`CONTACT_EMAIL` in `src/components/site/legal.tsx`).
+5. Betel: Supabase leaked-password protection (plan permitting); GitHub "Automatically delete head branches";
+   delete old branches (script in PROGRESS.md / M0).
+6. Later: email alerts (needs domain), WhatsApp (after grant), Chrome Web Store ($5, after grant),
+   usage metrics for incubators, automated tests, the 3 remaining type errors.
+7. Known limits: Vercel Hobby keeps logs 1 h; ReliefWeb RSS is best-effort (bot protection); Google Jobs uses
+   SerpAPI quota (alerts avoid it by default).
+
+---
+ (approved by Betel 2026-11-28, with clarifications below)
 
 Goal: a professional, demo-ready job platform (competition follow-up), then assisted auto-apply.
 Tags: **Verified** = checked in code/DB/logs. **Unconfirmed** = must be checked during the build.
