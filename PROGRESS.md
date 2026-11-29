@@ -449,3 +449,23 @@ side panel + optional host permissions (popup click grants activeTab, like v0.2)
 + auto-resume on reopen, auto-fill of next steps (runs in the page), opt-in autosave (background),
 In progress tracking, Save what I typed, fuzzy answer matching, setup (2 choices) saved to account.
 Pinning: puzzle icon → pin. Not verified in a real browser (headless extension loading not available).
+
+## #42 merged (2026-11-29) — extension v0.5 (Betel: resumed, filled each page). Extension testing paused
+until Inspira maintenance ends; Betel asked to build saved logins + batch apply + smaller items anyway.
+
+## Saved logins, batch apply, smaller items (2026-11-29) — branch `feature/logins-batch`
+- **Alerts use free sources**: new JobSource "free" (all but Google/SerpAPI); daily alerts map "all" → "free";
+  only alerts set to "General job boards" use Google. Find Jobs searches unchanged.
+- **Saved logins**: table `portal_credentials` (applied; RLS own rows); AES-256-GCM in
+  `lib/credentials.server.ts`, key `CREDENTIALS_KEY` created in Vercel by Claude (sensitive; rotating it
+  invalidates saved logins). `GET/POST /api/extension/logins` (Bearer = extension token). Applicant profile →
+  Saved logins (host + username only, delete). Extension: login-page detection, "Save this login",
+  "Sign me in" (fills + clicks Sign in), CAPTCHA detection.
+- **Batch apply** (`extension/src/batch.ts`, background): Saved jobs (status queued, ≤10) → background tab →
+  sign in with saved login if asked → fill (auto next steps) → In progress; CAPTCHA / no login → "Needs you";
+  never submits; badge progress; popup shows live status + "Open tab". Manifest v0.6.0 adds install-time
+  host permissions (https/http) — runtime prompts failed in Brave.
+Tests: encryption round trip (no plain text, random IV, tamper detected); login detect/fill/submit/collect/
+CAPTCHA on mock pages; logins endpoint 401 without/with bad token, OPTIONS 204; build passes; type errors 3.
+Not verified: batch flow in a real browser (extension testing paused).
+Pending for Betel: Supabase Auth → leaked password protection; GitHub → auto-delete merged branches.

@@ -43,12 +43,23 @@
     </section>
     <section id="app" class="hidden">
       <p class="muted" id="who"></p>
+      <div id="loginBox" class="item hidden">
+        <span class="tag check">Sign-in page</span>
+        <p id="loginText" class="muted"></p>
+        <div class="row"><button id="signMeIn" class="primary hidden">Sign me in</button><button id="saveLogin">Save this login</button></div>
+      </div>
       <button id="fill" class="primary">Fill this page</button>
       <p class="muted">Nothing is submitted for you. Clicking on the page closes this box; reopen it any time and it continues where you were. Filled fields are outlined in blue: check them, then submit on the site.</p>
       <div id="result"></div>
       <div class="row"><button id="collect">Save what I typed to my profile</button></div>
       <div class="row"><button id="submitted">I submitted this application</button></div>
       <p id="msg" class="muted"></p>
+      <div class="item">
+        <b>Batch apply</b>
+        <p class="muted">Opens your Saved jobs (up to 10) in background tabs, signs in with saved logins and fills each form. Nothing is submitted: you review each tab.</p>
+        <button id="batch">Fill my saved jobs</button>
+        <div id="batchStatus"></div>
+      </div>
     </section>
   </main>
   <script src="popup.js"></script>

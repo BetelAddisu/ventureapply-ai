@@ -5,7 +5,8 @@ import { extractSearchProfileFromCV } from "@/lib/cv-extract.functions";
 
 export type LocationType = "any" | "remote" | "hybrid" | "onsite";
 /** Which job sources to search. intl = UN Careers + ReliefWeb; companies = curated boards; general = Google Jobs (+Jobicy). */
-export type JobSource = "all" | "intl" | "companies" | "general";
+/** "free" = everything except Google Jobs (no SerpAPI searches used): daily alerts default. */
+export type JobSource = "all" | "free" | "intl" | "companies" | "general";
 
 type NormalizedJob = {
   job_title: string;
@@ -145,13 +146,13 @@ export async function searchAllSources(
   country: string | undefined,
   source: JobSource,
 ): Promise<NormalizedJob[]> {
-  const want = (s: JobSource) => source === "all" || source === s;
-  // Jobicy only lists remote jobs and has no country filter.
-  const useJobicy = want("general") && !country && (locationType === "any" || locationType === "remote");
+  const want = (s: JobSource) => source === "all" || source === s || (source === "free" && s !== "general");
+  // Jobicy only lists remote jobs and has no country filter (free, so also in "free").
+  const useJobicy = (want("general") || source === "free") && !country && (locationType === "any" || locationType === "remote");
   const lists = await Promise.all([
     want("intl") ? searchUnCareers(q, country, locationType) : [],
     want("intl") ? searchReliefWeb(q, country, locationType) : [],
-    want("general") ? searchSerpApiJobs(q, locationType, country) : [],
+    want("general") ? searchSerpApiJobs(q, locationType, country) : [], // the only paid source
     want("companies") ? searchCompanyBoards(q, country, locationType) : [],
     useJobicy ? searchJobicyFallback(q) : [],
   ]);

@@ -12,7 +12,9 @@ import { Loader2, Lock, Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   deleteAnswer,
+  deleteSavedLogin,
   getApplicantProfile,
+  listSavedLogins,
   listSavedAnswers,
   saveAnswer,
   saveApplicantProfile,
@@ -32,6 +34,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/applicant")({
   loader: ({ context }) => {
     context.queryClient.ensureQueryData(profileQO);
     context.queryClient.ensureQueryData(answersQO);
+    context.queryClient.ensureQueryData(loginsQO);
   },
   errorComponent: ({ error }) => (
     <div className="p-8 text-center text-sm text-muted-foreground">{(error as Error).message}</div>
@@ -218,6 +221,52 @@ function SavedAnswers() {
   );
 }
 
+const loginsQO = queryOptions({ queryKey: ["saved-logins"], queryFn: () => listSavedLogins() });
+
+function SavedLogins() {
+  const qc = useQueryClient();
+  const { data: logins } = useSuspenseQuery(loginsQO);
+  const delFn = useServerFn(deleteSavedLogin);
+  return (
+    <Card className="border-border p-5">
+      <h2 className="flex items-center gap-2 text-base font-semibold">
+        <Lock className="h-4 w-4" /> Saved logins
+      </h2>
+      <p className="mb-4 text-sm text-muted-foreground">
+        Job-portal logins saved by the VentureApply Assistant, so it can sign you in. Passwords are encrypted and never
+        shown here.
+      </p>
+      {logins.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          None yet. On a portal's login page, open the assistant and choose "Save this login".
+        </p>
+      ) : (
+        <div className="divide-y divide-border rounded-md border border-border">
+          {logins.map((l) => (
+            <div key={l.id} className="flex items-center justify-between px-3 py-2 text-sm">
+              <span>
+                <span className="font-medium">{l.host}</span> <span className="text-muted-foreground">· {l.username}</span>
+              </span>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                aria-label={`Delete login for ${l.host}`}
+                onClick={async () => {
+                  await delFn({ data: { id: l.id } });
+                  qc.invalidateQueries({ queryKey: ["saved-logins"] });
+                }}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}
+
 function ApplicantProfile() {
   const qc = useQueryClient();
   const { data } = useSuspenseQuery(profileQO);
@@ -282,6 +331,8 @@ function ApplicantProfile() {
       </Card>
 
       <SavedAnswers />
+
+      <SavedLogins />
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 py-3 backdrop-blur md:left-[var(--sidebar-width,16rem)]">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4">

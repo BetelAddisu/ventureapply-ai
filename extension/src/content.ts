@@ -306,6 +306,36 @@ export async function fill(payload: Payload): Promise<Report> {
   };
 }
 
+// ─── Login forms ────────────────────────────────────────────────────────────
+function loginForm() {
+  const pw = [...document.querySelectorAll<HTMLInputElement>("input[type=password]")].find(visible);
+  if (!pw) return null;
+  const scope: ParentNode = pw.closest("form") ?? document;
+  const user = [
+    ...scope.querySelectorAll<HTMLInputElement>(
+      "input[type=email], input[autocomplete=username], input[autocomplete=email], input[name*=user i], input[id*=user i], input[name*=email i], input[id*=email i], input[type=text]",
+    ),
+  ].find((e) => e !== pw && visible(e));
+  return { pw, user, scope };
+}
+const hasCaptcha = () =>
+  !!document.querySelector("iframe[src*='recaptcha'], iframe[src*='hcaptcha'], iframe[src*='turnstile'], .g-recaptcha, .h-captcha, .cf-turnstile, [data-sitekey]");
+
+function fillLogin(username: string, password: string, submit: boolean) {
+  const f = loginForm();
+  if (!f) return { ok: false, reason: "No login form on this page." };
+  if (f.user) setValue(f.user, username);
+  setValue(f.pw, password);
+  if (submit) {
+    const btn =
+      f.scope.querySelector<HTMLElement>("button[type=submit], input[type=submit]") ??
+      [...f.scope.querySelectorAll<HTMLElement>("button, a[role=button]")].find((b) => /sign ?in|log ?in|continue|next/i.test(b.textContent ?? ""));
+    if (btn) btn.click();
+    else f.pw.closest("form")?.requestSubmit?.();
+  }
+  return { ok: true };
+}
+
 export type Collected = { profile: Record<string, string>; answers: { question_text: string; answer: string }[] };
 
 /** Read what the applicant typed/chose on this page, mapped to profile fields and questions. */
@@ -412,6 +442,12 @@ if (typeof chrome !== "undefined" && chrome.runtime?.onMessage && !(globalThis a
       return true; // async response
     }
     if (msg?.type === "VA_COLLECT") send(collect());
+    if (msg?.type === "VA_LOGIN_INFO") send({ login: !!loginForm(), captcha: hasCaptcha(), host: location.hostname.replace(/^www\./, "") });
+    if (msg?.type === "VA_LOGIN_FILL") send(fillLogin(msg.username, msg.password, !!msg.submit));
+    if (msg?.type === "VA_LOGIN_COLLECT") {
+      const f = loginForm();
+      send(f ? { username: f.user?.value ?? "", password: f.pw.value } : null);
+    }
     if (msg?.type === "VA_PAGE") send({ url: location.href, title: document.title, platform: platform() });
   });
 }
