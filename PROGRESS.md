@@ -417,3 +417,15 @@ Tests (mock forms + saved UNDP page): reworded question matched ("No"); step 2 a
 Postal code and reported; collect returned phone +251941147708 + answer; legal questions never auto-filled;
 exact saved disciplinary answer still applied.
 Not verified: side panel in a real browser; UNDP's real multi-step navigation.
+
+### Extension v0.3.1 (2026-11-29) — Betel's test of v0.3
+Betel: filling worked, but after leaving and reopening the panel it showed "Fill this page" again
+instead of continuing; wants saving what she types to be opt-in automatic (manual button stays).
+- Progress stored per **job URL** in `chrome.storage.local` (was per tab in session storage). Reopening
+  on a started job renders the last result, says "Resuming your application…" and re-fills what's still
+  empty (no AI). Button reads "Fill again".
+- **Opt-in autosave** (checkbox, default off): content script debounces change/focus-out/Yes-No clicks →
+  background worker saves via shared `saveCollected` (works with the panel closed; worker re-checks opt-in).
+- `extension/src/sb.ts`: shared Supabase client, `jobUrl`, `saveCollected` (panel + background).
+Tests: autosave on → 1 save message with typed first name; off → none. Earlier tests still pass.
+Not verified: Brave side-panel behaviour (why it closed); real UNDP multi-step.

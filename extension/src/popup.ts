@@ -1,25 +1,14 @@
 // VentureApply Assistant — side panel (stays open while you work on the form). Signs in with the user's VentureApply account (Supabase,
 // public publishable key), loads ONLY their own profile/CV/answers (row-level security),
 // injects the content script into the active tab on click, and saves new answers.
-import { createClient } from "@supabase/supabase-js";
-import type { Collected, NeedsYou, Report } from "./content";
+import type { NeedsYou, Report } from "./content";
 import { questionKey } from "../../src/lib/applicant-fields";
+import { jobUrl, saveCollected, sb } from "./sb";
+import type { Collected } from "./content";
 
 declare const chrome: any;
 
-const SUPABASE_URL = "https://kbnyuzkaqojydujotars.supabase.co";
-const SUPABASE_KEY = "sb_publishable_5OfsCi8OhSTNQKDXt7Mp7Q_Bt3fhz9J"; // public by design
 const APP_URL = "https://ventureapply-ai.vercel.app";
-
-// Keep the session in extension storage (not shared with websites).
-const storage = {
-  getItem: async (k: string) => (await chrome.storage.local.get(k))[k] ?? null,
-  setItem: async (k: string, v: string) => chrome.storage.local.set({ [k]: v }),
-  removeItem: async (k: string) => chrome.storage.local.remove(k),
-};
-const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
-  auth: { storage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
-});
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const show = (id: string, on: boolean) => $(id).classList.toggle("hidden", !on);
@@ -30,26 +19,28 @@ async function activeTab() {
   return tab as { id: number; url?: string; title?: string };
 }
 
-// One application per job: UNDP/Oracle steps (/apply/section/2…) and query strings collapse to the job URL.
-const jobUrl = (u?: string) => {
-  if (!u) return null;
-  try {
-    const x = new URL(u);
-    return `${x.origin}${x.pathname.replace(/\/apply(\/section\/\d+)?\/?.*$/i, "").replace(/\/$/, "")}`;
-  } catch {
-    return u;
-  }
-};
 
-// Remember the last result per tab, so closing/reopening the panel or switching tabs keeps your place.
-const tabKey = (id: number) => `va_tab_${id}`;
-const saveTabState = (id: number, report: Report) => chrome.storage.session.set({ [tabKey(id)]: report });
-async function restoreTab() {
+// Progress is kept per JOB (not per tab) in permanent extension storage, so closing the
+// panel, switching tabs or restarting the browser doesn't lose your place.
+const jobKey = (url?: string) => `va_job_${jobUrl(url) ?? "none"}`;
+const saveJobState = (url: string | undefined, report: Report) =>
+  chrome.storage.local.set({ [jobKey(url)]: { report, at: Date.now() } });
+async function restoreTab(resume = true) {
   const tab = await activeTab();
-  const st = (await chrome.storage.session.get(tabKey(tab.id)))[tabKey(tab.id)] as Report | undefined;
-  if (st) render(st);
-  else $("result").innerHTML = "";
+  const st = (await chrome.storage.local.get(jobKey(tab.url)))[jobKey(tab.url)] as { report: Report; at: number } | undefined;
+  $("fill").textContent = st ? "Fill again" : "Fill this page";
+  if (!st) {
+    $("result").innerHTML = "";
+    return;
+  }
+  render(st.report);
+  // Started this application before? Continue filling automatically (no AI, uses your saved data).
+  if (resume && (await autoOn()) && (await sb.auth.getSession()).data.session) {
+    $("msg").textContent = "Resuming your application…";
+    runFill(true);
+  }
 }
+const autoSaveOn = async () => (await chrome.storage.local.get("va_autosave")).va_autosave === true;
 const autoOn = async () => (await chrome.storage.local.get("va_auto")).va_auto !== false;
 
 async function loadData() {
@@ -66,16 +57,20 @@ async function loadData() {
   };
 }
 
-async function runFill() {
-  $("msg").textContent = "";
-  $("result").innerHTML = '<p class="muted">Filling…</p>';
+async function runFill(resuming = false) {
+  if (!resuming) {
+    $("msg").textContent = "";
+    $("result").innerHTML = '<p class="muted">Filling…</p>';
+  }
   try {
     const tab = await activeTab();
     const { payload } = await loadData();
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content.js"] });
-    const report: Report = await chrome.tabs.sendMessage(tab.id, { type: "VA_FILL", payload, auto: await autoOn() });
+    const report: Report = await chrome.tabs.sendMessage(tab.id, { type: "VA_FILL", payload, auto: await autoOn(), autoSave: await autoSaveOn() });
     render(report);
-    saveTabState(tab.id, report);
+    saveJobState(tab.url, report);
+    $("fill").textContent = "Fill again";
+    if (resuming) $("msg").textContent = "Resumed: filled what was still empty.";
     markInProgress(tab).catch(() => {});
   } catch (e: any) {
     $("result").innerHTML = `<p class="muted">Could not fill this page: ${esc(e.message ?? String(e))}</p>`;
@@ -209,19 +204,8 @@ async function saveTyped() {
     const tab = await activeTab();
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content.js"] });
     const got: Collected = await chrome.tabs.sendMessage(tab.id, { type: "VA_COLLECT" });
-    const { data: u } = await sb.auth.getUser();
-    const { data: row } = await sb.from("applicant_profiles").select("fields").eq("user_id", u.user!.id).maybeSingle();
-    const current = (row?.fields as Record<string, unknown>) ?? {};
-    const changed = Object.fromEntries(Object.entries(got.profile).filter(([k, v]) => String(current[k] ?? "") !== v));
-    if (Object.keys(changed).length) await saveProfileFields(changed);
-    const now = new Date().toISOString();
-    if (got.answers.length) {
-      await sb.from("saved_answers").upsert(
-        got.answers.map((a) => ({ user_id: u.user!.id, question_key: questionKey(a.question_text), question_text: a.question_text, answer: a.answer, updated_at: now })),
-        { onConflict: "user_id,question_key" },
-      );
-    }
-    msg.textContent = `Saved ${Object.keys(changed).length} profile detail(s) and ${got.answers.length} answer(s). They'll be filled for you next time.`;
+    const n = await saveCollected(got);
+    msg.textContent = `Saved ${n.profile} profile detail(s) and ${n.answers} answer(s). They'll be filled for you next time.`;
   } catch (e: any) {
     msg.textContent = `Could not save: ${e.message ?? e}`;
   }
@@ -275,14 +259,17 @@ $("collect").addEventListener("click", saveTyped);
 const autoBox = $("auto") as HTMLInputElement;
 autoOn().then((on) => (autoBox.checked = on));
 autoBox.addEventListener("change", () => chrome.storage.local.set({ va_auto: autoBox.checked }));
+const saveBox = $("autosave") as HTMLInputElement;
+autoSaveOn().then((on) => (saveBox.checked = on));
+saveBox.addEventListener("change", () => chrome.storage.local.set({ va_autosave: saveBox.checked }));
 
 // The content script fills each new step of a multi-page form and reports here.
 chrome.runtime.onMessage.addListener(async (msg: any, sender: any) => {
   if (msg?.type !== "VA_REPORT" || !sender.tab) return;
-  saveTabState(sender.tab.id, msg.report);
+  saveJobState(sender.tab.url, msg.report);
   const tab = await activeTab();
   if (tab.id === sender.tab.id) render(msg.report);
 });
 // Switching tabs shows that tab's last result.
-chrome.tabs.onActivated.addListener(() => restoreTab());
+chrome.tabs.onActivated.addListener(() => restoreTab(false));
 init().then(restoreTab);

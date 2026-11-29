@@ -384,8 +384,24 @@ if (typeof chrome !== "undefined" && chrome.runtime?.onMessage && !(globalThis a
     }, 1000);
   };
 
+  // Opt-in autosave: after the applicant types or picks something, save it (debounced).
+  let autosaving = false;
+  let saveTimer: ReturnType<typeof setTimeout> | undefined;
+  const scheduleSave = () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => chrome.runtime.sendMessage({ type: "VA_AUTOSAVE", data: collect() }).catch?.(() => {}), 2500);
+  };
+  const startAutosave = () => {
+    if (autosaving) return;
+    autosaving = true;
+    document.addEventListener("change", scheduleSave, true);
+    document.addEventListener("focusout", scheduleSave, true);
+    document.addEventListener("click", (e) => (e.target as HTMLElement)?.closest?.("button[role='radio']") && scheduleSave(), true);
+  };
+
   chrome.runtime.onMessage.addListener((msg: any, _sender: unknown, send: (r: unknown) => void) => {
     if (msg?.type === "VA_FILL") {
+      if (msg.autoSave) startAutosave();
       lastPayload = msg.payload;
       lastHref = location.href;
       fill(msg.payload).then((r) => {

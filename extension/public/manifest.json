@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "VentureApply Assistant",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Fills job application forms from your VentureApply profile and CV. You review and submit.",
   "action": {
     "default_title": "VentureApply Assistant"
