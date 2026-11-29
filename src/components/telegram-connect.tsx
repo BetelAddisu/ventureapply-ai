@@ -28,7 +28,7 @@ export function TelegramConnect({ compact = false }: { compact?: boolean }) {
       const { url } = await linkFn();
       window.open(url, "_blank", "noopener");
       setWaiting(true);
-      toast.info("In Telegram, press Start. This page updates when you're connected.");
+      toast.info("In Telegram, press Start. You'll get a confirmation and your first jobs within a minute.", { duration: 8000 });
     } catch (e: any) {
       toast.error(e.message ?? "Could not create the link.");
     } finally {
@@ -52,7 +52,7 @@ export function TelegramConnect({ compact = false }: { compact?: boolean }) {
             {status?.connected
               ? `Connected${status.handle ? ` as @${status.handle}` : ""}. ${status.enabled ? "Daily alerts are on." : "Alerts paused (send /resume to the bot)."}`
               : waiting
-                ? "Waiting for you to press Start in Telegram…"
+                ? "Press Start in Telegram. You'll get a confirmation message and today's jobs within a minute. If nothing arrives, click Connect again."
                 : "Get your daily job alerts in Telegram. One tap to connect."}
           </p>
         </div>

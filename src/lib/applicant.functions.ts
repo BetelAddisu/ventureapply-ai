@@ -110,6 +110,22 @@ export const completeOnboarding = createServerFn({ method: "POST" })
       .upsert({ user_id: context.userId, fields: merged as any, updated_at: new Date().toISOString() });
     if (aErr) throw new Error(aErr.message);
 
+    // First daily alert from the job title they're aiming for (sent as soon as they connect Telegram).
+    if (data.target_title.trim()) {
+      const { count: alertCount } = await context.supabase.from("job_alerts").select("id", { count: "exact", head: true }).eq("user_id", context.userId);
+      if (!alertCount) {
+        const pref = String(data.fields.duty_station_preferences ?? "");
+        const wt = String(data.fields.preferred_work_type ?? "Any").toLowerCase().replace("on-site", "onsite");
+        await context.supabase.from("job_alerts").insert({
+          user_id: context.userId,
+          query: data.target_title.split(",")[0].trim(),
+          country: pref && pref !== "Anywhere" ? pref : null,
+          work_type: ["remote", "hybrid", "onsite"].includes(wt) ? wt : "any",
+          source: "all",
+        });
+      }
+    }
+
     // First CV only: later edits to the CV and the profile stay independent.
     const { count } = await context.supabase
       .from("cvs")

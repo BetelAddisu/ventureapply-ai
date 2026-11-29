@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { randomBytes } from "node:crypto";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { botUsername, ensureWebhook, serviceClient } from "@/lib/telegram.server";
+import { runAlert, type AlertRow } from "@/lib/alerts.server";
 
 export type JobAlert = { id: string; query: string; country: string | null; work_type: string; source: string; active: boolean; last_run_at: string | null };
 
@@ -60,15 +61,20 @@ export const createAlert = createServerFn({ method: "POST" })
     if (!q) throw new Error("Type a job title or skill first.");
     const { count } = await context.supabase.from("job_alerts").select("id", { count: "exact", head: true }).eq("user_id", context.userId);
     if ((count ?? 0) >= MAX_ALERTS) throw new Error(`You can have up to ${MAX_ALERTS} daily alerts. Delete one first.`);
-    const { error } = await context.supabase.from("job_alerts").insert({
-      user_id: context.userId,
-      query: q,
-      country: data.country || null,
-      work_type: data.work_type,
-      source: data.source,
-    });
+    const { data: row, error } = await context.supabase
+      .from("job_alerts")
+      .insert({ user_id: context.userId, query: q, country: data.country || null, work_type: data.work_type, source: data.source })
+      .select("id, user_id, query, country, work_type, source")
+      .single();
     if (error) throw new Error(error.message);
-    return { ok: true };
+    // Telegram already connected? Send today's jobs now instead of waiting for 8:00.
+    const sb = serviceClient();
+    const { data: prof } = await sb.from("profiles").select("telegram_chat_id, notify_telegram").eq("id", context.userId).maybeSingle();
+    if (prof?.telegram_chat_id && prof.notify_telegram) {
+      const sent = await runAlert(sb, row as AlertRow, prof.telegram_chat_id).catch(() => 0);
+      return { ok: true, sentNow: sent, connected: true };
+    }
+    return { ok: true, sentNow: 0, connected: false };
   });
 
 export const deleteAlert = createServerFn({ method: "POST" })

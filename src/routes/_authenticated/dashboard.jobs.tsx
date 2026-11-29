@@ -65,11 +65,15 @@ function SearchBar({ onDone }: { onDone: () => void }) {
   const saveAlert = async () => {
     if (!keyword.trim()) return toast.error("Type a job title or skill first.");
     try {
-      await createAlertFn({
+      const r = await createAlertFn({
         data: { query: keyword.trim(), country: country === "anywhere" ? undefined : country, work_type: workType, source },
       });
       queryClient.invalidateQueries({ queryKey: ["job-alerts"] });
-      toast.success("Daily alert saved. New jobs will be sent to Telegram each morning.");
+      toast.success(
+        r.connected
+          ? `Daily alert saved. ${r.sentNow ? `${r.sentNow} jobs sent to your Telegram now.` : "No new jobs right now."} More every morning.`
+          : "Daily alert saved. Connect Telegram below to receive it.",
+      );
     } catch (e: any) {
       toast.error(e.message ?? "Could not save the alert.");
     }

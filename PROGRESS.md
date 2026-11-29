@@ -380,3 +380,18 @@ Checks: build passes; type errors 3 (unchanged; types.ts gained alert tables + r
 Local: webhook without/wrong secret → 403; cron without secret → 401; without service key → clear error.
 Not verified: linking + sending end to end (needs production: previews are access-protected and Vercel
 Cron runs on production only).
+
+### Telegram round 2 (2026-11-29)
+Betel: bot token was abused by someone → she revoked it and set a new one in Vercel (also rotated Groq).
+Preview test: "Start did nothing" — expected: webhook only reaches production (previews protected) and
+#41 isn't merged; the new bot also has no webhook yet (set automatically on first Connect in prod).
+Preview error "SUPABASE_SERVICE_ROLE_KEY not set": key was Production-only at build time → empty commit
+redeployed the preview.
+Changes (Betel's request: new users should get jobs immediately, not at 8:00):
+- `lib/alerts.server.ts`: shared `runAlert` / `runAlertsForUser` (cron now uses it).
+- Webhook: after "Connected", creates a first alert from target_title if none, then sends today's jobs.
+  Telegram retries handled (already-linked chat → no "expired" message).
+- `createAlert`: if Telegram connected, sends today's jobs immediately (toast shows how many).
+- Sign-up (`completeOnboarding`): creates the first alert from the target job title + preferred country/work type.
+- Connect button text: "You'll get a confirmation and your first jobs within a minute".
+Checks: build passes; type errors unchanged (3).

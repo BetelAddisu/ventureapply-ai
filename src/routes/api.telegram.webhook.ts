@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { esc, sendMessage, serviceClient, webhookSecret } from "@/lib/telegram.server";
+import { runAlertsForUser } from "@/lib/alerts.server";
 
 // POST /api/telegram/webhook — messages sent to the bot. Only Telegram knows the secret header.
 // "/start <code>" links the VentureApply account that created the one-time code.
@@ -25,7 +26,7 @@ export const Route = createFileRoute("/api/telegram/webhook")({
             const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
             const { data: prof } = await sb
               .from("profiles")
-              .select("id, full_name")
+              .select("id, full_name, target_title")
               .eq("telegram_link_code", code)
               .gte("telegram_link_created_at", since)
               .maybeSingle();
@@ -36,10 +37,22 @@ export const Route = createFileRoute("/api/telegram/webhook")({
                 .eq("id", prof.id);
               await sendMessage(
                 chatId,
-                `✅ Connected${prof.full_name ? `, ${esc(String(prof.full_name).split(" ")[0])}` : ""}!\n\nYou'll get your daily job alerts here. Create alerts on <a href="${APP}/dashboard/jobs">Find Jobs</a>.\n\n/alerts — your alerts\n/stop — pause alerts`,
+                `✅ Connected${prof.full_name ? `, ${esc(String(prof.full_name).split(" ")[0])}` : ""}!\n\nLooking for today's jobs for you now… After this you'll get new jobs every morning around 8:00.\n\n/alerts — your alerts · /stop — pause`,
               );
+              // No alert yet? Start one from the job title they gave at sign-up.
+              const { count } = await sb.from("job_alerts").select("id", { count: "exact", head: true }).eq("user_id", prof.id);
+              if (!count && prof.target_title) {
+                await sb.from("job_alerts").insert({ user_id: prof.id, query: String(prof.target_title).split(",")[0].trim(), work_type: "any", source: "all" });
+              }
+              const { alerts } = await runAlertsForUser(sb, prof.id, chatId);
+              if (!alerts) {
+                await sendMessage(chatId, `Create your first alert on <a href="${APP}/dashboard/jobs">Find Jobs</a>: search, then tap <b>Daily alert</b>.`);
+              }
               return new Response("ok");
             }
+            // Telegram retries slow webhooks: if this chat is already linked, the code was just used.
+            const { data: linked } = await sb.from("profiles").select("id").eq("telegram_chat_id", chatId).maybeSingle();
+            if (linked) return new Response("ok");
             await sendMessage(chatId, `That link has expired. In VentureApply open <b>Settings → Connect Telegram</b> to get a new one.`);
             return new Response("ok");
           }
