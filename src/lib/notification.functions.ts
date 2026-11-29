@@ -83,10 +83,10 @@ function formatTelegramJobAlert(jobs: JobAlert[]): string {
  * Send email notification (placeholder - requires email service integration)
  */
 export async function sendEmailNotification(email: string, subject: string, body: string): Promise<boolean> {
-  // TODO: Integrate with email service (Resend, SendGrid, etc.)
-  console.log(`[EMAIL] To: ${email}, Subject: ${subject}`);
-  console.log(`[EMAIL] Body: ${body}`);
-  return true;
+  // Not implemented yet (needs an email provider + VentureApply's own domain).
+  // Return false so nothing reports an email as sent.
+  console.warn(`[EMAIL] not sent (no email provider configured): ${subject}`);
+  return false;
 }
 
 /**
@@ -95,9 +95,9 @@ export async function sendEmailNotification(email: string, subject: string, body
 export async function sendWhatsAppNotification(phone: string, message: string): Promise<boolean> {
   // TODO: Integrate with WhatsApp Business API or use WhatsApp link
   // For now, generate a WhatsApp deep link
-  console.log(`[WHATSAPP] To: ${phone}`);
-  console.log(`[WHATSAPP] Message: ${message}`);
-  return true;
+  // Not implemented yet (WhatsApp Business API). Never report as sent.
+  console.warn(`[WHATSAPP] not sent (not configured)`);
+  return false;
 }
 
 /**

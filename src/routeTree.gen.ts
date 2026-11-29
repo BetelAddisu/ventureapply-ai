@@ -24,7 +24,9 @@ import { Route as AuthenticatedDashboardMatchesRouteImport } from './routes/_aut
 import { Route as AuthenticatedDashboardResumesRouteImport } from './routes/_authenticated/dashboard.resumes'
 import { Route as AuthenticatedDashboardSettingsRouteImport } from './routes/_authenticated/dashboard.settings'
 import { Route as AuthenticatedDashboardTailorRouteImport } from './routes/_authenticated/dashboard.tailor'
+import { Route as ApiCronDailyAlertsRouteImport } from './routes/api.cron.daily-alerts'
 import { Route as ApiExtensionSuggestRouteImport } from './routes/api.extension.suggest'
+import { Route as ApiTelegramWebhookRouteImport } from './routes/api.telegram.webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -109,9 +111,19 @@ const AuthenticatedDashboardTailorRoute =
     path: '/tailor',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const ApiCronDailyAlertsRoute = ApiCronDailyAlertsRouteImport.update({
+  id: '/api/cron/daily-alerts',
+  path: '/api/cron/daily-alerts',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiExtensionSuggestRoute = ApiExtensionSuggestRouteImport.update({
   id: '/api/extension/suggest',
   path: '/api/extension/suggest',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTelegramWebhookRoute = ApiTelegramWebhookRouteImport.update({
+  id: '/api/telegram/webhook',
+  path: '/api/telegram/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -129,7 +141,9 @@ export interface FileRoutesByFullPath {
   '/dashboard/resumes': typeof AuthenticatedDashboardResumesRoute
   '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/dashboard/tailor': typeof AuthenticatedDashboardTailorRoute
+  '/api/cron/daily-alerts': typeof ApiCronDailyAlertsRoute
   '/api/extension/suggest': typeof ApiExtensionSuggestRoute
+  '/api/telegram/webhook': typeof ApiTelegramWebhookRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
 }
 export interface FileRoutesByTo {
@@ -145,7 +159,9 @@ export interface FileRoutesByTo {
   '/dashboard/resumes': typeof AuthenticatedDashboardResumesRoute
   '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/dashboard/tailor': typeof AuthenticatedDashboardTailorRoute
+  '/api/cron/daily-alerts': typeof ApiCronDailyAlertsRoute
   '/api/extension/suggest': typeof ApiExtensionSuggestRoute
+  '/api/telegram/webhook': typeof ApiTelegramWebhookRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
 }
 export interface FileRoutesById {
@@ -164,7 +180,9 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/resumes': typeof AuthenticatedDashboardResumesRoute
   '/_authenticated/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/_authenticated/dashboard/tailor': typeof AuthenticatedDashboardTailorRoute
+  '/api/cron/daily-alerts': typeof ApiCronDailyAlertsRoute
   '/api/extension/suggest': typeof ApiExtensionSuggestRoute
+  '/api/telegram/webhook': typeof ApiTelegramWebhookRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
 }
 export interface FileRouteTypes {
@@ -183,7 +201,9 @@ export interface FileRouteTypes {
     | '/dashboard/resumes'
     | '/dashboard/settings'
     | '/dashboard/tailor'
+    | '/api/cron/daily-alerts'
     | '/api/extension/suggest'
+    | '/api/telegram/webhook'
     | '/dashboard/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -199,7 +219,9 @@ export interface FileRouteTypes {
     | '/dashboard/resumes'
     | '/dashboard/settings'
     | '/dashboard/tailor'
+    | '/api/cron/daily-alerts'
     | '/api/extension/suggest'
+    | '/api/telegram/webhook'
     | '/dashboard'
   id:
     | '__root__'
@@ -217,7 +239,9 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/resumes'
     | '/_authenticated/dashboard/settings'
     | '/_authenticated/dashboard/tailor'
+    | '/api/cron/daily-alerts'
     | '/api/extension/suggest'
+    | '/api/telegram/webhook'
     | '/_authenticated/dashboard/'
   fileRoutesById: FileRoutesById
 }
@@ -226,7 +250,9 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   PricingRoute: typeof PricingRoute
+  ApiCronDailyAlertsRoute: typeof ApiCronDailyAlertsRoute
   ApiExtensionSuggestRoute: typeof ApiExtensionSuggestRoute
+  ApiTelegramWebhookRoute: typeof ApiTelegramWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -336,11 +362,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardTailorRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/api/cron/daily-alerts': {
+      id: '/api/cron/daily-alerts'
+      path: '/api/cron/daily-alerts'
+      fullPath: '/api/cron/daily-alerts'
+      preLoaderRoute: typeof ApiCronDailyAlertsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/extension/suggest': {
       id: '/api/extension/suggest'
       path: '/api/extension/suggest'
       fullPath: '/api/extension/suggest'
       preLoaderRoute: typeof ApiExtensionSuggestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/telegram/webhook': {
+      id: '/api/telegram/webhook'
+      path: '/api/telegram/webhook'
+      fullPath: '/api/telegram/webhook'
+      preLoaderRoute: typeof ApiTelegramWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -394,7 +434,9 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   PricingRoute: PricingRoute,
+  ApiCronDailyAlertsRoute: ApiCronDailyAlertsRoute,
   ApiExtensionSuggestRoute: ApiExtensionSuggestRoute,
+  ApiTelegramWebhookRoute: ApiTelegramWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
