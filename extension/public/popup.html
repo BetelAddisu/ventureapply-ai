@@ -6,7 +6,7 @@
   <style>
     :root { --fg:#1e293b; --muted:#64748b; --border:#e2e8f0; --accent:#1d4ed8; --bg:#fff; --soft:#f8fafc; }
     * { box-sizing: border-box; }
-    body { min-width: 320px; margin: 0; font: 13px/1.45 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); }
+    body { width: 360px; margin: 0; font: 13px/1.45 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); }
     header { padding: 12px 14px; border-bottom: 1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
     header b { font-size: 14px; }
     main { padding: 12px 14px; }
@@ -24,7 +24,7 @@
   </style>
 </head>
 <body>
-  <header><b>VentureApply Assistant</b><span><button id="settingsBtn" class="link hidden">Settings</button> <button id="signout" class="link hidden">Sign out</button> <button id="close" class="link" title="Close" aria-label="Close panel" style="text-decoration:none;font-size:16px;margin-left:6px">✕</button></span></header>
+  <header><b>VentureApply Assistant</b><span><button id="settingsBtn" class="link hidden">Settings</button> <button id="signout" class="link hidden">Sign out</button></span></header>
   <main>
     <section id="login" class="hidden">
       <p class="muted">Sign in with your VentureApply email and password.</p>
@@ -36,25 +36,15 @@
     <section id="setup" class="hidden">
       <p><b>Quick setup</b> <span class="muted">(asked once, saved to your account)</span></p>
       <div class="item">
-        <p>1. Let the assistant fill forms on job sites.</p>
-        <button id="grant" class="primary">Allow VentureApply on job sites</button>
-        <p id="grantMsg" class="muted"></p>
-      </div>
-      <div class="item">
-        <label style="display:flex;gap:6px;align-items:center"><input id="s_auto" type="checkbox" checked style="width:auto;margin:0" /> 2. Fill each new page of an application automatically</label>
-        <label style="display:flex;gap:6px;align-items:center;margin-top:6px"><input id="s_save" type="checkbox" style="width:auto;margin:0" /> 3. Automatically save what I type to my profile</label>
-      </div>
-      <div class="item">
-        <p>4. Where should this panel stay?</p>
-        <label style="display:flex;gap:6px;align-items:center"><input type="radio" name="s_panel" value="tab" checked style="width:auto;margin:0" /> Only on the tab I open it on</label>
-        <label style="display:flex;gap:6px;align-items:center;margin-top:4px"><input type="radio" name="s_panel" value="all" style="width:auto;margin:0" /> On all tabs</label>
+        <label style="display:flex;gap:6px;align-items:center"><input id="s_auto" type="checkbox" checked style="width:auto;margin:0" /> 1. Fill each new page of an application automatically</label>
+        <label style="display:flex;gap:6px;align-items:center;margin-top:6px"><input id="s_save" type="checkbox" style="width:auto;margin:0" /> 2. Automatically save what I type to my profile</label>
       </div>
       <button id="saveSetup" class="primary">Save and start</button>
     </section>
     <section id="app" class="hidden">
       <p class="muted" id="who"></p>
       <button id="fill" class="primary">Fill this page</button>
-      <p class="muted">This panel stays open while you work. Nothing is submitted for you. Filled fields are outlined in blue: check them, then submit on the site.</p>
+      <p class="muted">Nothing is submitted for you. Clicking on the page closes this box; reopen it any time and it continues where you were. Filled fields are outlined in blue: check them, then submit on the site.</p>
       <div id="result"></div>
       <div class="row"><button id="collect">Save what I typed to my profile</button></div>
       <div class="row"><button id="submitted">I submitted this application</button></div>

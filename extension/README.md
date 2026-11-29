@@ -1,4 +1,4 @@
-# VentureApply Assistant (browser extension) — v0.4
+# VentureApply Assistant (browser extension) — v0.5
 
 Fills job application forms from your VentureApply Applicant profile, latest CV and saved
 answers. **It never submits, never ticks declarations, never signs.** You review and submit.
@@ -9,13 +9,14 @@ answers. **It never submits, never ticks declarations, never signs.** You review
 2. Open `brave://extensions` (Chrome: `chrome://extensions`, Edge: `edge://extensions`).
 3. Turn on **Developer mode** (top right).
 4. Click **Load unpacked** and choose the unzipped folder (the one with `manifest.json`).
-5. Pin "VentureApply Assistant" from the puzzle-piece menu. Clicking it opens a **side panel** that
-   stays open while you work on the form.
+5. Pin it: click the puzzle-piece icon in the toolbar → the pin next to "VentureApply Assistant".
+   Clicking the icon opens the assistant; clicking on the page closes it, and reopening continues
+   where you were (progress is remembered per job).
 
 ## Use
 1. Click the icon → sign in with your VentureApply email and password, then answer the **quick setup**
-   once (allow on job sites; auto-fill next pages; auto-save typing; panel on this tab only or all tabs).
-   Your choices are saved to your account. Change them any time via **Settings** in the panel; close it with **✕**.
+   once (auto-fill next pages; auto-save typing). Your choices are saved to your account; change them
+   via **Settings**.
    Sign in
    (magic-link-only accounts: set a password in VentureApply first).
 2. Open a job application form (e.g. a UNDP application page) → **Fill this page**.

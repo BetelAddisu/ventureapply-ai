@@ -441,3 +441,11 @@ Not verified: Brave side-panel behaviour (why it closed); real UNDP multi-step.
   panel scope. Saved locally + in `applicant_profiles.fields` (ext_* keys) → reinstall/new computer skips it.
   "Settings" link reopens it.
 Tests: content tests still pass. Not verified in a real browser (Brave side panel + permission prompt).
+
+### Extension v0.5 (2026-11-29) — back to the toolbar popup
+Betel (Brave): side panel ignored "this tab only", "Allow on job sites" did nothing, Save and start → Fill
+filled nothing. The popup version had worked "marvelously" → reverted to `default_popup` and dropped
+side panel + optional host permissions (popup click grants activeTab, like v0.2). Kept: per-job progress
++ auto-resume on reopen, auto-fill of next steps (runs in the page), opt-in autosave (background),
+In progress tracking, Save what I typed, fuzzy answer matching, setup (2 choices) saved to account.
+Pinning: puzzle icon → pin. Not verified in a real browser (headless extension loading not available).

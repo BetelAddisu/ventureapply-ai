@@ -1,4 +1,4 @@
-// VentureApply Assistant — side panel (stays open while you work on the form). Signs in with the user's VentureApply account (Supabase,
+// VentureApply Assistant — toolbar popup. Remembers progress per job, so reopening continues. Signs in with the user's VentureApply account (Supabase,
 // public publishable key), loads ONLY their own profile/CV/answers (row-level security),
 // injects the content script into the active tab on click, and saves new answers.
 import type { NeedsYou, Report } from "./content";
@@ -43,21 +43,11 @@ async function restoreTab(resume = true) {
   render(st.report);
   // Started this application before? Continue filling automatically (no AI, uses your saved data).
   if (resume && (await autoOn()) && (await sb.auth.getSession()).data.session) {
-    if (!(await hasAccess())) {
-      $("msg").textContent = "Click “Fill again” to continue (the browser needs your OK for this site).";
-      return;
-    }
     $("msg").textContent = "Resuming your application…";
     runFill(true);
   }
 }
 const autoSaveOn = async () => (await chrome.storage.local.get("va_autosave")).va_autosave === true;
-
-// ─── Site access: one-time "Allow on job sites" (optional host permission) ──────
-const ORIGINS = { origins: ["https://*/*", "http://*/*"] };
-const hasAccess = () => chrome.permissions.contains(ORIGINS) as Promise<boolean>;
-// Must be called directly inside a click handler (user gesture), before any await.
-const requestAccess = () => chrome.permissions.request(ORIGINS) as Promise<boolean>;
 
 // ─── Preferences: asked once in setup, kept locally AND in the account ─────────
 type Prefs = { auto: boolean; autosave: boolean; allTabs: boolean; done: boolean };
@@ -67,7 +57,6 @@ async function localPrefs(): Promise<Prefs> {
 }
 async function applyPrefs(p: Prefs, toAccount: boolean) {
   await chrome.storage.local.set({ va_auto: p.auto, va_autosave: p.autosave, va_panel_all_tabs: p.allTabs, va_setup_done: p.done });
-  chrome.runtime.sendMessage({ type: "VA_PANEL_MODE", allTabs: p.allTabs }).catch?.(() => {});
   if (toAccount) {
     const yn = (b: boolean) => (b ? "Yes" : "No");
     await saveProfileFields({ ext_autofill: yn(p.auto), ext_autosave: yn(p.autosave), ext_panel_all_tabs: yn(p.allTabs), ext_setup_done: "Yes" }).catch(() => {});
@@ -86,8 +75,6 @@ async function showSetup() {
   const p = await localPrefs();
   ($("s_auto") as HTMLInputElement).checked = p.auto;
   ($("s_save") as HTMLInputElement).checked = p.autosave;
-  (document.querySelector(`input[name="s_panel"][value="${p.allTabs ? "all" : "tab"}"]`) as HTMLInputElement).checked = true;
-  $("grantMsg").textContent = (await hasAccess()) ? "Allowed ✓" : "";
   show("setup", true);
   show("app", false);
 }
@@ -312,17 +299,12 @@ $("signout").addEventListener("click", async () => {
   await sb.auth.signOut();
   init();
 });
-$("fill").addEventListener("click", () => {
-  requestAccess().then((ok) => (ok ? runFill() : ($("result").innerHTML = '<p class="muted">The assistant needs your OK to fill forms on this site. Click Fill again and choose Allow.</p>')));
-});
-$("grant").addEventListener("click", () => {
-  requestAccess().then((ok) => ($("grantMsg").textContent = ok ? "Allowed ✓" : "Not allowed. You can allow it later when you click Fill."));
-});
+$("fill").addEventListener("click", () => runFill());
 $("saveSetup").addEventListener("click", async () => {
   const p: Prefs = {
     auto: ($("s_auto") as HTMLInputElement).checked,
     autosave: ($("s_save") as HTMLInputElement).checked,
-    allTabs: (document.querySelector('input[name="s_panel"]:checked') as HTMLInputElement)?.value === "all",
+    allTabs: false,
     done: true,
   };
   await applyPrefs(p, true);
@@ -331,7 +313,7 @@ $("saveSetup").addEventListener("click", async () => {
   restoreTab();
 });
 $("settingsBtn").addEventListener("click", showSetup);
-$("close").addEventListener("click", () => window.close());
+
 $("submitted").addEventListener("click", markSubmitted);
 $("collect").addEventListener("click", saveTyped);
 // The content script fills each new step of a multi-page form and reports here.
