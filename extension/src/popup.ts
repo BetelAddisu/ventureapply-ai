@@ -1,8 +1,9 @@
-// VentureApply Assistant — popup. Signs in with the user's VentureApply account (Supabase,
+// VentureApply Assistant — side panel (stays open while you work on the form). Signs in with the user's VentureApply account (Supabase,
 // public publishable key), loads ONLY their own profile/CV/answers (row-level security),
 // injects the content script into the active tab on click, and saves new answers.
 import { createClient } from "@supabase/supabase-js";
-import type { NeedsYou, Report } from "./content";
+import type { Collected, NeedsYou, Report } from "./content";
+import { questionKey } from "../../src/lib/applicant-fields";
 
 declare const chrome: any;
 
@@ -29,6 +30,28 @@ async function activeTab() {
   return tab as { id: number; url?: string; title?: string };
 }
 
+// One application per job: UNDP/Oracle steps (/apply/section/2…) and query strings collapse to the job URL.
+const jobUrl = (u?: string) => {
+  if (!u) return null;
+  try {
+    const x = new URL(u);
+    return `${x.origin}${x.pathname.replace(/\/apply(\/section\/\d+)?\/?.*$/i, "").replace(/\/$/, "")}`;
+  } catch {
+    return u;
+  }
+};
+
+// Remember the last result per tab, so closing/reopening the panel or switching tabs keeps your place.
+const tabKey = (id: number) => `va_tab_${id}`;
+const saveTabState = (id: number, report: Report) => chrome.storage.session.set({ [tabKey(id)]: report });
+async function restoreTab() {
+  const tab = await activeTab();
+  const st = (await chrome.storage.session.get(tabKey(tab.id)))[tabKey(tab.id)] as Report | undefined;
+  if (st) render(st);
+  else $("result").innerHTML = "";
+}
+const autoOn = async () => (await chrome.storage.local.get("va_auto")).va_auto !== false;
+
 async function loadData() {
   const { data: u } = await sb.auth.getUser();
   if (!u.user) throw new Error("Not signed in.");
@@ -50,8 +73,10 @@ async function runFill() {
     const tab = await activeTab();
     const { payload } = await loadData();
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content.js"] });
-    const report: Report = await chrome.tabs.sendMessage(tab.id, { type: "VA_FILL", payload });
+    const report: Report = await chrome.tabs.sendMessage(tab.id, { type: "VA_FILL", payload, auto: await autoOn() });
     render(report);
+    saveTabState(tab.id, report);
+    markInProgress(tab).catch(() => {});
   } catch (e: any) {
     $("result").innerHTML = `<p class="muted">Could not fill this page: ${esc(e.message ?? String(e))}</p>`;
   }
@@ -146,7 +171,7 @@ function render(r: Report) {
       const answer = ($("result").querySelector(`textarea[data-i="${i}"]`) as HTMLTextAreaElement).value.trim();
       if (!answer) return;
       const { data: u } = await sb.auth.getUser();
-      const key = needs[i].label.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 160);
+      const key = questionKey(needs[i].label);
       const { error } = await sb.from("saved_answers").upsert(
         { user_id: u.user!.id, question_key: key, question_text: needs[i].label, answer, updated_at: new Date().toISOString() },
         { onConflict: "user_id,question_key" },
@@ -157,10 +182,55 @@ function render(r: Report) {
   document.getElementById("refill")?.addEventListener("click", runFill);
 }
 
+/** First fill of a job's form → it appears in Applications as "In progress". */
+async function markInProgress(tab: { url?: string; title?: string }) {
+  const { data: u } = await sb.auth.getUser();
+  const url = jobUrl(tab.url);
+  if (!u.user || !url) return;
+  const { data: existing } = await sb.from("job_applications").select("id, status").eq("user_id", u.user.id).eq("url", url).limit(1).maybeSingle();
+  if (existing) {
+    if (existing.status === "queued") await sb.from("job_applications").update({ status: "processing" }).eq("id", existing.id);
+    return;
+  }
+  await sb.from("job_applications").insert({
+    user_id: u.user.id,
+    title: (tab.title ?? "Job application").replace(/\s*[-|–]\s*[^-|–]*careers?.*$/i, "").slice(0, 255),
+    company: new URL(url).hostname.replace(/^www\./, ""),
+    url,
+    status: "processing",
+    note: "Started with the VentureApply Assistant.",
+  });
+}
+
+/** Read what you typed on the page and save it to your profile + saved answers. */
+async function saveTyped() {
+  const msg = $("msg");
+  try {
+    const tab = await activeTab();
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content.js"] });
+    const got: Collected = await chrome.tabs.sendMessage(tab.id, { type: "VA_COLLECT" });
+    const { data: u } = await sb.auth.getUser();
+    const { data: row } = await sb.from("applicant_profiles").select("fields").eq("user_id", u.user!.id).maybeSingle();
+    const current = (row?.fields as Record<string, unknown>) ?? {};
+    const changed = Object.fromEntries(Object.entries(got.profile).filter(([k, v]) => String(current[k] ?? "") !== v));
+    if (Object.keys(changed).length) await saveProfileFields(changed);
+    const now = new Date().toISOString();
+    if (got.answers.length) {
+      await sb.from("saved_answers").upsert(
+        got.answers.map((a) => ({ user_id: u.user!.id, question_key: questionKey(a.question_text), question_text: a.question_text, answer: a.answer, updated_at: now })),
+        { onConflict: "user_id,question_key" },
+      );
+    }
+    msg.textContent = `Saved ${Object.keys(changed).length} profile detail(s) and ${got.answers.length} answer(s). They'll be filled for you next time.`;
+  } catch (e: any) {
+    msg.textContent = `Could not save: ${e.message ?? e}`;
+  }
+}
+
 async function markSubmitted() {
   const tab = await activeTab();
   const { userId } = await loadData();
-  const url = tab.url ?? null;
+  const url = jobUrl(tab.url);
   const { data: existing } = await sb.from("job_applications").select("id").eq("user_id", userId).eq("url", url).limit(1).maybeSingle();
   const now = new Date().toISOString();
   const res = existing
@@ -201,4 +271,18 @@ $("signout").addEventListener("click", async () => {
 });
 $("fill").addEventListener("click", runFill);
 $("submitted").addEventListener("click", markSubmitted);
-init();
+$("collect").addEventListener("click", saveTyped);
+const autoBox = $("auto") as HTMLInputElement;
+autoOn().then((on) => (autoBox.checked = on));
+autoBox.addEventListener("change", () => chrome.storage.local.set({ va_auto: autoBox.checked }));
+
+// The content script fills each new step of a multi-page form and reports here.
+chrome.runtime.onMessage.addListener(async (msg: any, sender: any) => {
+  if (msg?.type !== "VA_REPORT" || !sender.tab) return;
+  saveTabState(sender.tab.id, msg.report);
+  const tab = await activeTab();
+  if (tab.id === sender.tab.id) render(msg.report);
+});
+// Switching tabs shows that tab's last result.
+chrome.tabs.onActivated.addListener(() => restoreTab());
+init().then(restoreTab);

@@ -165,6 +165,28 @@ const RULES: Rule[] = [
 ];
 const ruleFor = (k: string) => RULES.find(([re]) => re.test(k.toLowerCase()));
 
+// ─── Saved-answer lookup: exact wording first, then "same key words" (deterministic, no AI) ──
+const STOP = new Set("a an the and or of to in on for with by at from is are was were be been do does did you your yours have has had any this that these those if please indicate provide state whether currently ever now".split(" "));
+const words = (s: string) => new Set(questionKey(s).split(" ").filter((w) => w.length > 2 && !STOP.has(w)));
+function makeAnswerFinder(list: { question_text: string; answer: string }[]) {
+  const exact = new Map(list.map((a) => [questionKey(a.question_text), a.answer]));
+  const indexed = list.map((a) => ({ w: words(a.question_text), answer: a.answer }));
+  // Declarations (strict) only ever match the exact wording the applicant answered.
+  return (q: string, strict = LEGAL.test(q)): string | undefined => {
+    const hit = exact.get(questionKey(q));
+    if (hit !== undefined || strict) return hit;
+    const w = words(q);
+    if (w.size < 3) return undefined;
+    let best: { score: number; answer: string } | undefined;
+    for (const c of indexed) {
+      const inter = [...w].filter((x) => c.w.has(x)).length;
+      const score = inter / (w.size + c.w.size - inter); // Jaccard similarity
+      if (score >= 0.75 && (!best || score > best.score)) best = { score, answer: c.answer };
+    }
+    return best?.answer;
+  };
+}
+
 function questionText(el: HTMLElement): string {
   const rg = el.closest("[role='radiogroup'][aria-labelledby]");
   const named = rg && clean(document.getElementById(rg.getAttribute("aria-labelledby")!)?.textContent);
@@ -180,7 +202,7 @@ function questionText(el: HTMLElement): string {
 export async function fill(payload: Payload): Promise<Report> {
   const { p, inferred, conflicts } = enrich(payload.profile ?? {}, payload.cv ?? {});
   const cv = payload.cv ?? {};
-  const answers = new Map(payload.answers.map((a) => [questionKey(a.question_text), a.answer]));
+  const findAnswer = makeAnswerFinder(payload.answers);
   const filled: string[] = [];
   const needsYou: NeedsYou[] = [];
   const missing = new Map<string, string>();
@@ -229,7 +251,7 @@ export async function fill(payload: Payload): Promise<Report> {
     }
     const legal = LEGAL.test(label);
     let v: string | string[] | undefined = legal || !rule ? undefined : rule[3](p, cv);
-    if (v === undefined && label) v = answers.get(questionKey(label));
+    if (v === undefined && label) v = findAnswer(label);
     const candidates = (Array.isArray(v) ? v : v !== undefined ? [String(v)] : []).filter((x) => x !== "");
 
     if (candidates.length) {
@@ -248,7 +270,7 @@ export async function fill(payload: Payload): Promise<Report> {
   const answerGroup = (q: string, options: HTMLElement[], text: (o: HTMLElement) => string, checked: (o: HTMLElement) => boolean) => {
     if (!q || seenQ.has(q) || options.some(checked)) return;
     seenQ.add(q);
-    const ans = answers.get(questionKey(q));
+    const ans = findAnswer(q);
     const target = ans && options.find((o) => text(o).toLowerCase() === ans.trim().toLowerCase());
     if (target) {
       target.click();
@@ -284,15 +306,96 @@ export async function fill(payload: Payload): Promise<Report> {
   };
 }
 
+export type Collected = { profile: Record<string, string>; answers: { question_text: string; answer: string }[] };
+
+/** Read what the applicant typed/chose on this page, mapped to profile fields and questions. */
+export function collect(): Collected {
+  const profile: Record<string, string> = {};
+  const answers: { question_text: string; answer: string }[] = [];
+  const dob: Record<string, string> = {};
+  let code = "";
+  let national = "";
+  document
+    .querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
+      "input:not([type=hidden]):not([type=radio]):not([type=checkbox]):not([type=file]):not([type=submit]):not([type=button]), textarea, select",
+    )
+    .forEach((el) => {
+      const value = el instanceof HTMLSelectElement ? clean(el.options[el.selectedIndex]?.text) : el.value.trim();
+      if (!value) return;
+      const label = labelOf(el);
+      const key = `${el.getAttribute("id") ?? ""} ${el.getAttribute("name") ?? ""}`.trim();
+      if (/signature|fullname/i.test(key + label)) return; // never store signatures
+      if (/country-codes/i.test(key)) return void (code = (value.match(/\+\d+/) ?? [""])[0]);
+      if (el.getAttribute("type") === "tel" || /phone number/i.test(label)) return void (national = value);
+      const part = key.match(/^(month|day|year)-.*date_of_birth/i)?.[1]?.toLowerCase();
+      if (part) return void (dob[part] = value);
+      const rule = ruleFor(`${key} ${label}`);
+      if (rule?.[1] && !LEGAL.test(label) && !/^(un_staff)$/.test(rule[1])) profile[rule[1]] = value;
+      else if (!rule && label.length > 25) answers.push({ question_text: label, answer: value });
+    });
+  if (dob.year && dob.month && dob.day) {
+    const m = MONTHS.findIndex((x) => x.toLowerCase().startsWith(dob.month.toLowerCase().slice(0, 3)));
+    const mm = String(m >= 0 ? m + 1 : Number(dob.month)).padStart(2, "0");
+    profile.date_of_birth = `${dob.year}-${mm}-${String(Number(dob.day)).padStart(2, "0")}`;
+  }
+  if (national) profile.phone = national.startsWith("+") ? national : `${code}${national.replace(/^0/, "")}`;
+  // Yes/No answers the applicant chose (their own answers, so declarations are fine to remember).
+  document.querySelectorAll<HTMLElement>("[data-qa]").forEach((box) => {
+    const on = box.querySelector<HTMLButtonElement>("button[role='radio'][aria-checked='true']");
+    if (!on) return;
+    const qa = box.getAttribute("data-qa")!;
+    const q = clean(document.querySelector(`label[for^="${CSS.escape(qa)}"]`)?.textContent);
+    if (q) answers.push({ question_text: q, answer: clean(on.textContent) });
+  });
+  const groups = new Map<string, HTMLInputElement[]>();
+  document.querySelectorAll<HTMLInputElement>("input[type=radio]").forEach((r) => groups.set(r.name, [...(groups.get(r.name) ?? []), r]));
+  for (const radios of groups.values()) {
+    const on = radios.find((r) => r.checked);
+    const q = on && questionText(radios[0]);
+    if (on && q) answers.push({ question_text: q, answer: labelOf(on) });
+  }
+  return { profile, answers };
+}
+
 declare const chrome: any;
-// Guard: the popup may inject this file more than once into the same tab.
+// Guard: the panel may inject this file more than once into the same tab.
 if (typeof chrome !== "undefined" && chrome.runtime?.onMessage && !(globalThis as any).__ventureApplyLoaded) {
   (globalThis as any).__ventureApplyLoaded = true;
+  let lastPayload: Payload | null = null;
+  let watching = false;
+  let lastHref = location.href;
+  let lastFieldCount = 0;
+  const fieldCount = () => document.querySelectorAll("input:not([type=hidden]), textarea, select").length;
+
+  // Multi-step forms (e.g. UNDP/Oracle) change the URL or swap the fields without a reload:
+  // fill each new step automatically and tell the side panel.
+  const watch = () => {
+    if (watching) return;
+    watching = true;
+    setInterval(async () => {
+      if (!lastPayload) return;
+      const changed = location.href !== lastHref || Math.abs(fieldCount() - lastFieldCount) > 3;
+      if (!changed) return;
+      lastHref = location.href;
+      await sleep(1500); // let the new step render
+      lastFieldCount = fieldCount();
+      const report = await fill(lastPayload);
+      chrome.runtime.sendMessage({ type: "VA_REPORT", url: location.href, report }).catch?.(() => {});
+    }, 1000);
+  };
+
   chrome.runtime.onMessage.addListener((msg: any, _sender: unknown, send: (r: unknown) => void) => {
     if (msg?.type === "VA_FILL") {
-      fill(msg.payload).then(send);
+      lastPayload = msg.payload;
+      lastHref = location.href;
+      fill(msg.payload).then((r) => {
+        lastFieldCount = fieldCount();
+        if (msg.auto) watch();
+        send(r);
+      });
       return true; // async response
     }
+    if (msg?.type === "VA_COLLECT") send(collect());
     if (msg?.type === "VA_PAGE") send({ url: location.href, title: document.title, platform: platform() });
   });
 }

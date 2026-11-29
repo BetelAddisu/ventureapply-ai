@@ -395,3 +395,25 @@ Changes (Betel's request: new users should get jobs immediately, not at 8:00):
 - Sign-up (`completeOnboarding`): creates the first alert from the target job title + preferred country/work type.
 - Connect button text: "You'll get a confirmation and your first jobs within a minute".
 Checks: build passes; type errors unchanged (3).
+
+## #41 merged (2026-11-29) — Telegram alerts live. Betel: "it worked amazing".
+
+## Extension v0.3 (2026-11-29) — branch `feature/extension-v03`
+Betel's questions: (1) is the job saved as in progress? → no, only on "I submitted"; (2) is extension
+input saved to the account? → yes for popup answers (profile + saved answers), not for what's typed on
+the site; (3) reused next time? → yes, exact wording only; (4) popup closes when clicking away.
+Changes:
+- **Side panel** instead of popup (manifest `side_panel`, `sidePanel` permission, background worker:
+  icon click opens panel). Per-tab last result in `chrome.storage.session`, restored on reopen/tab switch.
+- **Auto-fill next steps** (toggle, default on): content script watches URL/field changes after the first
+  fill and fills each new step, reporting to the panel. No new host permissions.
+- **In progress**: first fill → job_applications `processing` (UNDP step URLs collapse to the job URL);
+  "I submitted" → `submitted` on the same row.
+- **Save what I typed**: reads the page (profile fields, phone code + number → +251…, DOB parts, typed
+  answers, chosen Yes/No) → profile + saved answers.
+- **Looser answer matching**: exact wording, else key-word similarity ≥ 0.75 (Jaccard). **Declarations
+  exact-match only.**
+Tests (mock forms + saved UNDP page): reworded question matched ("No"); step 2 auto-filled City/Address/
+Postal code and reported; collect returned phone +251941147708 + answer; legal questions never auto-filled;
+exact saved disciplinary answer still applied.
+Not verified: side panel in a real browser; UNDP's real multi-step navigation.

@@ -6,7 +6,7 @@
   <style>
     :root { --fg:#1e293b; --muted:#64748b; --border:#e2e8f0; --accent:#1d4ed8; --bg:#fff; --soft:#f8fafc; }
     * { box-sizing: border-box; }
-    body { width: 360px; margin: 0; font: 13px/1.45 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); }
+    body { min-width: 320px; margin: 0; font: 13px/1.45 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); }
     header { padding: 12px 14px; border-bottom: 1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
     header b { font-size: 14px; }
     main { padding: 12px 14px; }
@@ -36,8 +36,10 @@
     <section id="app" class="hidden">
       <p class="muted" id="who"></p>
       <button id="fill" class="primary">Fill this page</button>
-      <p class="muted">Nothing is submitted for you. Filled fields are outlined in blue: check them, then submit on the site.</p>
+      <p class="muted">This panel stays open while you work. Nothing is submitted for you. Filled fields are outlined in blue: check them, then submit on the site.</p>
       <div id="result"></div>
+      <label class="muted" style="display:flex;gap:6px;align-items:center;margin:6px 0"><input id="auto" type="checkbox" style="width:auto;margin:0" /> Fill each new page of this application automatically</label>
+      <div class="row"><button id="collect">Save what I typed to my profile</button></div>
       <div class="row"><button id="submitted">I submitted this application</button></div>
       <p id="msg" class="muted"></p>
     </section>
