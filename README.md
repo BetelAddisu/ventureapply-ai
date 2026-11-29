@@ -1,285 +1,56 @@
-# VentureApply AI
+# VentureApply
 
-An AI-powered job application platform that helps you build professional resumes, discover opportunities across multiple job boards, and streamline your application workflow.
+Find the right jobs and apply faster: jobs from the UN, NGOs and top companies, CVs that fit each
+role, daily Telegram job alerts, and a browser assistant that fills application forms for the user to
+review. **Free during beta.** Live: https://ventureapply-ai.vercel.app
 
-## Architecture Overview
+## Features (as of 2026-11-29)
+| Area | What it does | Where |
+|---|---|---|
+| Sign-up wizard | 4 steps (name required, rest skippable, CV upload to prefill) → fills Applicant profile + creates first CV + first job alert | `src/routes/_authenticated/onboarding.tsx` |
+| Applicant profile | Standard application answers incl. UN fields, per-skill language levels, saved answers, saved logins | `dashboard.applicant.tsx`, `src/lib/applicant-*.ts` |
+| CV Builder | 7 templates, optional sections (certifications, volunteering, …), real-text multi-page PDF | `dashboard.cv-builder.tsx`, `src/components/cv-templates/` |
+| Find Jobs | Keyword · country · work type · source; 24 h shared cache; Daily alert button | `dashboard.jobs.tsx`, `src/lib/jobs.functions.ts`, `src/lib/job-sources.ts` |
+| Jobs for my CV | Search with a CV's job title, AI fit score + "what to add to your CV" | `dashboard.matches.tsx`, `src/lib/match.functions.ts` |
+| Applications | Saved / In progress / Applied / Not moving forward | `dashboard.agent.tsx` (URL kept), `src/lib/job-lists.functions.ts` |
+| Telegram alerts | One-tap connect (`t.me/<bot>?start=<code>`), ≤3 saved searches, daily 08:00 EAT, instant first jobs | `src/lib/alerts.*`, `src/lib/telegram.server.ts`, `src/routes/api.telegram.webhook.ts`, `src/routes/api.cron.daily-alerts.ts` |
+| Browser assistant | Fills forms (UNDP/Oracle first), resume per job, auto-fill each step, AI suggestions, saved logins, batch apply. Never submits / never answers declarations | `extension/` (see `extension/README.md`) |
+| Legal | Privacy Policy, Terms of Use | `src/routes/privacy.tsx`, `src/routes/terms.tsx` |
 
-```mermaid
-graph TB
-    subgraph Frontend["🌐 Frontend (React + TypeScript)"]
-        CVBuilder["🎨 CV Builder<br/>Interactive Editor"]
-        JobTracker["🔍 Job Tracker<br/>Discovery & Matching"]
-        ResumeVault["📊 Resume Vault<br/>Multi-Resume Storage"]
-        Settings["⚙️ Settings<br/>Profile & Notifications"]
-        AgentCommand["🤖 Agent Command<br/>AI Automation"]
-    end
+Job sources (all free except Google Jobs via SerpAPI): UN Careers RSS, ReliefWeb RSS, Greenhouse/Ashby
+company boards, Jobicy, SerpAPI Google Jobs. Daily alerts use free sources only unless set to "General".
 
-    subgraph Routing["🧭 TanStack Router"]
-        RouteTree["Route Tree<br/>Type-Safe Routes"]
-    end
+## Stack
+TypeScript · React 19 · TanStack Start/Router (pinned 1.168.x, Vite 7) · Nitro server functions and API
+routes · Supabase (Postgres, Auth, RLS; EU/Ireland) · Vercel (hosting + daily cron) · AI: Gemini → Groq →
+OpenRouter (`src/lib/ai.router.ts`) · Telegram Bot API · Chrome/Brave MV3 extension (esbuild).
 
-    subgraph Backend["⚡ Nitro Server Functions"]
-        JobsAPI["📡 Job Search API<br/>fetchJobs, matchJobs"]
-        CVAPI["📝 CV Processing API<br/>parseCV, listCVs"]
-        AuthAPI["🔐 Authentication<br/>requireSupabaseAuth"]
-    end
-
-    subgraph Database["🗄️ Supabase (PostgreSQL)"]
-        Auth["👤 Auth<br/>User Management"]
-        Profiles["👤 Profiles<br/>User Settings"]
-        CVs["📄 CVs<br/>Resume Storage"]
-        Jobs["💼 Scraped Jobs<br/>Job Listings"]
-        Applications["📬 Applications<br/>Job Tracking"]
-        AgentLogs["📜 Agent Logs<br/>Activity History"]
-    end
-
-    subgraph ExternalAPIs["🔌 External Services"]
-        SerpAPI["🔎 SerpAPI<br/>Google Jobs Engine"]
-        Jobicy["🌐 Jobicy<br/>Remote Jobs API"]
-        Telegram["📱 Telegram Bot<br/>@VentureApply_AIBot"]
-        Email["📧 Email Service<br/>Resend/SendGrid"]
-    end
-
-    subgraph AIProviders["🤖 AI Providers"]
-        Gemini["✨ Gemini<br/>Primary Model"]
-        Groq["⚡ Groq<br/>Fast Fallback"]
-        OpenRouter["🌐 OpenRouter<br/>Multi-Provider"]
-    end
-
-    %% Connections
-    Frontend --> Routing
-    Routing --> Backend
-    Backend --> Database
-    Backend --> ExternalAPIs
-    Backend --> AIProviders
-    
-    CVBuilder --> CVAPI
-    CVBuilder --> JobsAPI
-    JobTracker --> JobsAPI
-    JobTracker --> Database
-    ResumeVault --> Database
-    Settings --> Profiles
-    Settings --> Telegram
-    AgentCommand --> AIProviders
-    AgentCommand --> AgentLogs
-```
-
-## Data Flow
-
-```mermaid
-sequenceDiagram
-    participant User
-    participant Frontend
-    participant Server
-    participant Database
-    participant ExternalAPI
-
-    User->>Frontend: Create/Edit Resume
-    Frontend->>Server: Save CV (upsert)
-    Server->>Database: Insert/Update CV
-    Database-->>Server: Confirmation
-    Server-->>Frontend: Success Toast
-
-    User->>Frontend: Search Jobs
-    Frontend->>Server: fetchJobs(query)
-    Server->>SerpAPI: Search Google Jobs
-    Server->>Jobicy: Search Remote Jobs
-    SerpAPI-->>Server: Job Results
-    Jobicy-->>Server: Job Results
-    Server->>Server: Deduplicate & Merge
-    Server->>Database: Store Jobs
-    Database-->>Server: Saved Jobs
-    Server-->>Frontend: Job Feed
-
-    User->>Frontend: Match CV to Jobs
-    Frontend->>Server: matchJobs(cv_id)
-    Server->>AIProviders: Score with AI
-    AIProviders-->>Server: Match Scores
-    Server->>Database: Store Matches
-    Server-->>Frontend: Ranked Jobs
-
-    User->>Frontend: Enable Notifications
-    Frontend->>Database: Save Preferences
-    Database-->>Frontend: Preferences Saved
-    Server->>Telegram: Send Job Alert
-```
-
-## Features
-
-### 🎨 CV Builder
-- **Interactive Resume Editor** - Create and customize professional resumes with live preview
-- **Multiple Templates** - Choose from Minimalist, Creative, and Executive styles
-- **Inline Renaming** - Real-time resume naming with auto-save (500ms debounce)
-- **File Import** - Upload PDF or TXT files and let AI structure your CV
-- **PDF Export** - Export polished resumes with iframe-based rendering (no CSS inheritance issues)
-
-### 🔍 Job Discovery & Tracking
-- **Dual Job Search** - Searches both SerpAPI (Google Jobs) and Jobicy in parallel
-- **Smart Deduplication** - Removes duplicate listings across sources
-- **Location Filtering** - Filter by Remote, Hybrid, On-site, or Any location
-- **Live Feed** - Always see results immediately, even for previously searched keywords
-- **Job Matching** - Score your CV against discovered jobs
-
-### 📊 Resume Vault
-- **Multi-Resume Management** - Store and manage multiple resume versions
-- **Template Preview** - Preview any resume with different templates
-- **Quick Export** - Export any saved resume to PDF instantly
-
-### ⚙️ Settings & Notifications
-- **Profile Management** - Editable personal information (name, phone, title, summary, location)
-- **Multi-Channel Notifications** - Email, Telegram, and WhatsApp alerts
-- **Telegram Bot Integration** - Get job alerts via @VentureApply_AIBot
-
-### 🤖 Agent Command
-- **AI Agent** - Automated job application assistance
-
-## Tech Stack
-
-| Layer | Technology |
-|-------|------------|
-| **Frontend** | React, TypeScript, TanStack Router |
-| **Backend** | Nitro/Start Server Functions |
-| **Database** | Supabase (PostgreSQL) |
-| **AI/ML** | Google Gemini, Groq, OpenRouter (fallback) |
-| **Job APIs** | SerpAPI, Jobicy |
-| **UI** | shadcn/ui, Tailwind CSS, Lucide Icons |
-| **Notifications** | Telegram Bot API |
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js 18+
-- npm or pnpm
-- Supabase account
-- API keys (see below)
-
-### Environment Variables
-
-Create a `.env` file in the root directory:
-
-```env
-# Supabase
-PUBLIC_SUPABASE_URL=your_supabase_url
-PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
-
-# AI Providers (at least one required)
-GEMINI_API_KEY=your_gemini_api_key
-GROQ_API_KEY=your_groq_api_key
-OPENROUTER_API_KEY=your_openrouter_api_key
-
-# Job Discovery
-SERPAPI_KEY=your_serpapi_key
-```
-
-### Installation
-
+## Run, build, deploy
 ```bash
-# Clone the repository
-git clone https://github.com/BetelAddisu/ventureapply-ai.git
-cd ventureapply-ai
-
-# Install dependencies
-npm install
-
-# Run development server
-npm run dev
+npm ci
+npx vite dev            # local dev (needs the env vars below)
+npx vite build          # production build
+npx tsc --noEmit        # 3 known pre-existing type errors
+npm run build:extension # → extension/dist (load unpacked in brave://extensions)
 ```
+Deploy: merge to `main` → Vercel production. Every branch gets a Vercel preview (previews are
+access-protected: Telegram webhooks and cron only work on production).
 
-### Database Setup
+## Environment variables (Vercel; never commit values)
+| Name | Used for |
+|---|---|
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | Database / auth (public) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Background work (Telegram webhook, daily cron, linking) |
+| `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY` | AI features |
+| `SerpAPI` (or `SERPAPI_KEY`) | Google Jobs search |
+| `TELEGRAM_BOT_TOKEN` | Telegram bot (webhook secret is derived from it) |
+| `CRON_SECRET` | Vercel Cron → `/api/cron/daily-alerts` |
+| `CREDENTIALS_KEY` | AES-256-GCM key for saved portal logins (rotating it invalidates saved logins) |
 
-Run the Supabase migrations to set up the required tables:
-
-```bash
-# Apply migrations (using Supabase CLI or manual SQL execution)
-supabase db push
-```
-
-### Build for Production
-
-```bash
-npm run build
-npm run start
-```
-
-## Project Structure
-
-```
-ventureapply-ai/
-├── src/
-│   ├── components/          # Reusable UI components
-│   │   ├── app-sidebar.tsx  # Main navigation sidebar
-│   │   └── cv-templates/     # Resume template renderers
-│   ├── hooks/               # Custom React hooks
-│   │   └── use-cv-cache.ts  # CV data caching
-│   ├── integrations/        # Third-party integrations
-│   │   └── supabase/       # Supabase client & auth
-│   ├── lib/                 # Core utilities & server functions
-│   │   ├── jobs.functions.ts    # Job search & matching
-│   │   ├── cv.functions.ts      # CV parsing & listing
-│   │   ├── cv-extract.functions.ts # Profile extraction
-│   │   └── notification.functions.ts # Multi-channel notifications
-│   └── routes/              # Page routes
-│       └── _authenticated/  # Protected dashboard routes
-│           ├── dashboard.tsx        # Main dashboard
-│           ├── dashboard.cv-builder.tsx  # CV Builder
-│           ├── dashboard.jobs.tsx   # Job Tracker
-│           ├── dashboard.settings.tsx    # Settings
-│           └── dashboard.resumes.tsx     # Resume Vault
-├── supabase/
-│   └── migrations/          # Database migrations
-└── public/                  # Static assets
-```
-
-## API Reference
-
-### Job Search (`/api/search`)
-Fetches jobs from SerpAPI and Jobicy, merges results, and stores in database.
-
-**Request:**
-```typescript
-{
-  target_role?: string;      // Job search keyword
-  location_type?: "any" | "remote" | "hybrid" | "onsite";
-}
-```
-
-**Response:**
-```typescript
-{
-  inserted: number;          // Number of new jobs saved
-  total_found: number;       // Total jobs found
-  message: string;           // Human-readable status
-  used_cv_fallback: boolean; // Whether CV profile was used
-}
-```
-
-### CV Parsing (`/api/parse-cv`)
-Extracts structured CV data from raw text using AI.
-
-### Notifications
-Multi-channel notification system supporting:
-- Email (via Resend/SendGrid)
-- Telegram (via @VentureApply_AIBot)
-- WhatsApp
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-## License
-
-This project is private and proprietary.
-
-## Acknowledgments
-
-- [TanStack](https://tanstack.com/) - Routing and data management
-- [Supabase](https://supabase.com/) - Database and authentication
-- [shadcn/ui](https://ui.shadcn.com/) - Beautiful UI components
-- [SerpAPI](https://serpapi.com/) - Google Jobs data
-- [Jobicy](https://jobicy.com/) - Remote job listings
+## Documentation
+- `CLAUDE.md`: rules and quick facts for AI coding sessions
+- `PROGRESS.md`: full history of what was changed, verified, and still unknown
+- `docs/ROADMAP.md`: plan, status and open items
+- `docs/prd/01-job-discovery.md`, `docs/prd/02-assisted-apply.md`: feature plans
+- `docs/forms/oracle-recruiting-undp.md`: UNDP application form map
+- `extension/README.md`: install and use the browser assistant

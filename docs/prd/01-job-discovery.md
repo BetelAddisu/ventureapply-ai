@@ -1,7 +1,7 @@
 # PRD 01 — Job discovery ("looking up jobs")
 
-Status: **Draft — waiting for Betel's approval** (2026-11-28)
-Next PRD: 02 — Automated applying (not started; this PRD must not block it).
+Status: **Done** — approved 2026-11-28, built in M1–M3, merged (#34–#36).
+Next: PRD 02 — Assisted apply (approved; extension v0.1–v0.6 built, see docs/prd/02-assisted-apply.md).
 
 ## Problem (Verified from code, logs and DB)
 1. **Three overlapping places.** "Scan Jobs for Me" and "Find My Matches" appear on both

@@ -487,3 +487,10 @@ Fill my saved jobs (incl. CAPTCHA / no-login cases), and the Saved logins list o
 - Sign-up: "By creating an account you agree to the Terms and Privacy Policy".
 Checks: build passes; type errors unchanged (3); local render of /, /privacy, /terms OK; no horizontal
 scroll at 390 px (header "Sign in" hidden on phones).
+
+## #44 merged (2026-11-29) — Betel tested the landing / privacy / terms pages.
+
+## Handoff (2026-11-29) — project on hold
+Betel moved to another project. Docs refreshed: README rewritten for the current product (features,
+stack, env vars, run/deploy, docs map); CLAUDE.md status + routes + secrets + decisions; PRD 01 marked
+done; ROADMAP gained "Status and open items". Next session: start with ROADMAP open item 1 (test #43).
