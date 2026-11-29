@@ -208,6 +208,12 @@ export type Database = {
         Update: { user_id?: string; job_url?: string; sent_at?: string }
         Relationships: []
       }
+      portal_credentials: {
+        Row: { id: string; user_id: string; host: string; username: string; password_enc: string; updated_at: string }
+        Insert: { id?: string; user_id: string; host: string; username: string; password_enc: string; updated_at?: string }
+        Update: { id?: string; user_id?: string; host?: string; username?: string; password_enc?: string; updated_at?: string }
+        Relationships: []
+      }
       job_matches: {
         Row: {
           created_at: string

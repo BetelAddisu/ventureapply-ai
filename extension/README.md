@@ -1,4 +1,4 @@
-# VentureApply Assistant (browser extension) — v0.5
+# VentureApply Assistant (browser extension) — v0.6
 
 Fills job application forms from your VentureApply Applicant profile, latest CV and saved
 answers. **It never submits, never ticks declarations, never signs.** You review and submit.
@@ -33,6 +33,15 @@ answers. **It never submits, never ticks declarations, never signs.** You review
    - The job appears in VentureApply → Applications as **In progress** after the first fill.
 4. Submit on the site yourself, then click **I submitted this application** → it appears in
    VentureApply → Applications as Applied.
+
+## Saved logins and batch apply (v0.6)
+- On a portal's login page the assistant shows **Save this login** (type your details on the page first)
+  and, next time, **Sign me in**. Passwords are encrypted on the VentureApply server; manage them in
+  Applicant profile → Saved logins.
+- **Fill my saved jobs** opens your Saved jobs (up to 10) in background tabs, signs in with saved logins,
+  fills each form and marks it *In progress*. It never submits. Pages with a CAPTCHA, or without a saved
+  login, are marked **Needs you**. You can close the box; it keeps going (badge shows progress).
+- Install asks for access to all sites (needed for background tabs).
 
 ## Supported (v0.1)
 - Oracle Recruiting Cloud (UNDP Careers and others): personal, contact, address, date of birth,

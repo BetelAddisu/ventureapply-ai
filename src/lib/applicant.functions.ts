@@ -139,3 +139,25 @@ export const completeOnboarding = createServerFn({ method: "POST" })
     }
     return { ok: true, createdCv: !count };
   });
+
+// ─── Saved portal logins (passwords never leave the server here; only host + username) ───
+export const listSavedLogins = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("portal_credentials")
+      .select("id, host, username, updated_at")
+      .eq("user_id", context.userId)
+      .order("host");
+    if (error) throw new Error(error.message);
+    return (data ?? []) as { id: string; host: string; username: string; updated_at: string }[];
+  });
+
+export const deleteSavedLogin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => d)
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.from("portal_credentials").delete().eq("id", data.id).eq("user_id", context.userId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });

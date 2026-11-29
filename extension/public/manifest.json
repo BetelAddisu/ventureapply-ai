@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "VentureApply Assistant",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Fills job application forms from your VentureApply profile and CV. You review and submit.",
   "action": {
     "default_popup": "popup.html",
@@ -14,7 +14,9 @@
   ],
   "host_permissions": [
     "https://kbnyuzkaqojydujotars.supabase.co/*",
-    "https://ventureapply-ai.vercel.app/*"
+    "https://ventureapply-ai.vercel.app/*",
+    "https://*/*",
+    "http://*/*"
   ],
   "background": {
     "service_worker": "background.js"

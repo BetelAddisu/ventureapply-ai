@@ -11,7 +11,9 @@ export type AlertRow = { id: string; user_id: string; query: string; country: st
 
 /** Search one alert, send only jobs this user hasn't received yet. Returns how many were sent. */
 export async function runAlert(sb: SupabaseClient, a: AlertRow, chatId: string, opts: { quietIfNone?: boolean } = {}) {
-  const jobs = (await searchAllSources(a.query, a.work_type as LocationType, a.country ?? undefined, a.source as JobSource)).filter((j) => j.url);
+  // Save SerpAPI searches: alerts use only free sources unless set to "General job boards".
+  const source = (a.source === "general" ? "general" : a.source === "all" ? "free" : a.source) as JobSource;
+  const jobs = (await searchAllSources(a.query, a.work_type as LocationType, a.country ?? undefined, source)).filter((j) => j.url);
   const { data: already } = jobs.length
     ? await sb.from("alert_sent_jobs").select("job_url").eq("user_id", a.user_id).in("job_url", jobs.map((j) => j.url!))
     : { data: [] as { job_url: string }[] };

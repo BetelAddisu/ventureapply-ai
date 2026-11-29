@@ -314,6 +314,82 @@ $("saveSetup").addEventListener("click", async () => {
 });
 $("settingsBtn").addEventListener("click", showSetup);
 
+// ─── Saved logins ──────────────────────────────────────────────────────────
+async function authHeader() {
+  const { data } = await sb.auth.getSession();
+  return { authorization: `Bearer ${data.session?.access_token ?? ""}` };
+}
+let loginHost = "";
+async function checkLogin() {
+  try {
+    const tab = await activeTab();
+    if (!tab.url?.startsWith("http")) return;
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content.js"] });
+    const info = await chrome.tabs.sendMessage(tab.id, { type: "VA_LOGIN_INFO" });
+    if (!info?.login) return show("loginBox", false);
+    loginHost = info.host;
+    const r = await fetch(`${APP_URL}/api/extension/logins?host=${encodeURIComponent(loginHost)}`, { headers: await authHeader() });
+    const saved = await r.json().catch(() => ({}));
+    show("loginBox", true);
+    show("signMeIn", !!saved.found);
+    $("loginText").textContent = info.captcha
+      ? "This page has a CAPTCHA: please sign in yourself."
+      : saved.found
+        ? `Saved login for ${loginHost} (${saved.username}).`
+        : `No saved login for ${loginHost}. Type your username and password on the page, then save it here.`;
+  } catch {
+    /* page without access (e.g. browser pages): ignore */
+  }
+}
+$("signMeIn").addEventListener("click", async () => {
+  const tab = await activeTab();
+  const r = await fetch(`${APP_URL}/api/extension/logins?host=${encodeURIComponent(loginHost)}`, { headers: await authHeader() });
+  const saved = await r.json();
+  const res = await chrome.tabs.sendMessage(tab.id, { type: "VA_LOGIN_FILL", username: saved.username, password: saved.password, submit: true });
+  $("loginText").textContent = res?.ok ? "Signing you in…" : res?.reason ?? "Could not sign in.";
+});
+$("saveLogin").addEventListener("click", async () => {
+  const tab = await activeTab();
+  const typed = await chrome.tabs.sendMessage(tab.id, { type: "VA_LOGIN_COLLECT" });
+  if (!typed?.username || !typed?.password) return void ($("loginText").textContent = "Type your username and password on the page first.");
+  const r = await fetch(`${APP_URL}/api/extension/logins`, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...(await authHeader()) },
+    body: JSON.stringify({ host: loginHost, username: typed.username, password: typed.password }),
+  });
+  const out = await r.json().catch(() => ({}));
+  $("loginText").textContent = r.ok ? `Saved (encrypted) for ${loginHost}. Next time: "Sign me in".` : out.error ?? "Could not save.";
+  if (r.ok) show("signMeIn", true);
+});
+
+// ─── Batch apply ───────────────────────────────────────────────────────────
+const BATCH_LABEL: Record<string, string> = { waiting: "Waiting", filling: "Filling…", filled: "Filled ✓", needs_you: "Needs you", failed: "Failed" };
+function renderBatch(st: any) {
+  if (!st) return;
+  if (st.error) return void ($("batchStatus").innerHTML = `<p class="muted">${esc(st.error)}</p>`);
+  if (!st.items?.length) return void ($("batchStatus").innerHTML = '<p class="muted">No Saved jobs. Save jobs on VentureApply first (Find Jobs → Save).</p>');
+  ($("batch") as HTMLButtonElement).disabled = !!st.running;
+  $("batchStatus").innerHTML = st.items
+    .map(
+      (it: any) =>
+        `<div class="item"><span class="tag ${it.status === "filled" ? "question" : it.status === "needs_you" ? "legal" : "check"}">${BATCH_LABEL[it.status] ?? it.status}</span><div>${esc(it.title)}</div>${it.note ? `<p class="muted">${esc(it.note)}</p>` : ""}${it.tabId ? `<button data-tab="${it.tabId}">Open tab</button>` : ""}</div>`,
+    )
+    .join("");
+  $("batchStatus").querySelectorAll<HTMLButtonElement>("button[data-tab]").forEach((b) =>
+    b.addEventListener("click", () => chrome.tabs.update(Number(b.dataset.tab), { active: true }).catch(() => {})),
+  );
+}
+$("batch").addEventListener("click", () => {
+  $("batchStatus").innerHTML = '<p class="muted">Starting… you can close this box; it keeps going.</p>';
+  chrome.runtime.sendMessage({ type: "VA_BATCH_START" });
+});
+chrome.storage.local.get("va_batch").then((v: any) => renderBatch(v.va_batch));
+chrome.storage.onChanged.addListener((ch: any) => ch.va_batch && renderBatch(ch.va_batch.newValue));
+init().then(() => {
+  restoreTab();
+  checkLogin();
+});
+
 $("submitted").addEventListener("click", markSubmitted);
 $("collect").addEventListener("click", saveTyped);
 // The content script fills each new step of a multi-page form and reports here.
@@ -325,4 +401,4 @@ chrome.runtime.onMessage.addListener(async (msg: any, sender: any) => {
 });
 // Switching tabs shows that tab's last result.
 chrome.tabs.onActivated.addListener(() => restoreTab(false));
-init().then(restoreTab);
+
