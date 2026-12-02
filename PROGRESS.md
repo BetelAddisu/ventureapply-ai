@@ -620,3 +620,5 @@ Checks: build passes; type errors unchanged (3).
   and python-docx), Copy all, AI-use disclosure sentence when AI was used.
 - Find Grants: "Tailor a proposal" on each grant (sessionStorage hand-off). My projects: "Write a proposal".
 Checks: build passes; type errors unchanged (3).
+
+Review (fresh-context agent) fixes: saving a new project put the editor on an empty form (next save would wipe it) → saved row goes into the cache first; deleting re-selected the deleted project → selection set from the remaining list.
