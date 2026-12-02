@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/jobs/shared";
 import { extractDocumentText } from "@/lib/office-text";
 import { PROGRAMMES_REVIEWED } from "@/lib/grant-programmes";
 import { extractProjectFields, saveGrantProject } from "@/lib/grant-projects.functions";
+import { storeHandoff } from "@/lib/proposal-handoff";
 import { analyzeProject, rankGrants, searchGrants, type ProjectProfile, type RankedGrant } from "@/lib/grants.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/grants")({
@@ -270,6 +271,27 @@ function GrantsPage() {
 }
 
 function GrantRow({ g }: { g: RankedGrant }) {
+  const navigate = useNavigate();
+  const tailor = () => {
+    storeHandoff({
+      title: g.title,
+      funder: g.funder,
+      deadline: g.deadline ?? "",
+      url: g.url,
+      text: [
+        g.title,
+        `Funder: ${g.funder}`,
+        g.amount && `Amount: ${g.amount}`,
+        g.deadline ? `Deadline: ${g.deadline}` : g.window,
+        g.eligibility && `Eligibility: ${g.eligibility}`,
+        g.description,
+        "(Summary from Find Grants. For the best result, paste the full call and its application questions here.)",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    });
+    navigate({ to: "/dashboard/proposals", search: { id: undefined, project: undefined, from: "grant" } });
+  };
   const tone =
     g.score >= 70
       ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
@@ -315,11 +337,16 @@ function GrantRow({ g }: { g: RankedGrant }) {
             </p>
           ))}
       </div>
-      <Button size="sm" variant="outline" asChild className="shrink-0">
-        <a href={g.url} target="_blank" rel="noopener noreferrer">
-          Open call <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
-        </a>
-      </Button>
+      <div className="flex shrink-0 flex-row gap-2 sm:flex-col">
+        <Button size="sm" variant="outline" asChild>
+          <a href={g.url} target="_blank" rel="noopener noreferrer">
+            Open call <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
+          </a>
+        </Button>
+        <Button size="sm" variant="ghost" onClick={tailor}>
+          Tailor a proposal
+        </Button>
+      </div>
     </div>
   );
 }

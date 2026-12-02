@@ -1,8 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { FileUp, Loader2, Plus, Save, Sparkles, Trash2 } from "lucide-react";
+import { FileText, FileUp, Loader2, Plus, Save, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -263,6 +263,11 @@ function ProjectEditor({
         <div className="flex gap-2">
           {project && (
             <>
+              <Button variant="outline" asChild>
+                <Link to="/dashboard/proposals" search={{ id: undefined, project: project.id, from: undefined }}>
+                  <FileText className="mr-1.5 h-4 w-4" /> Write a proposal
+                </Link>
+              </Button>
               <Button variant="ghost" onClick={remove} disabled={!!busy} aria-label="Delete project">
                 <Trash2 className="h-4 w-4" />
               </Button>
