@@ -20,7 +20,7 @@ import {
 } from "@/lib/grant-projects.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/projects")({
-  validateSearch: (s: Record<string, unknown>) => ({ id: typeof s.id === "string" ? s.id : undefined }),
+  validateSearch: (s: Record<string, unknown>): { id?: string } => ({ id: typeof s.id === "string" ? s.id : undefined }),
   component: ProjectsPage,
 });
 

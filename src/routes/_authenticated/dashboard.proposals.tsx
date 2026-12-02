@@ -46,10 +46,10 @@ import {
 } from "@/lib/proposals.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/proposals")({
-  validateSearch: (s: Record<string, unknown>) => ({
+  validateSearch: (s: Record<string, unknown>): { id?: string; project?: string; from?: "grant" } => ({
     id: typeof s.id === "string" ? s.id : undefined,
     project: typeof s.project === "string" ? s.project : undefined,
-    from: s.from === "grant" ? ("grant" as const) : undefined,
+    from: s.from === "grant" ? "grant" : undefined,
   }),
   component: ProposalsPage,
 });
