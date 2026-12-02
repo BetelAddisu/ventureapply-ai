@@ -18,6 +18,7 @@ import { createAlert, deleteAlert, getTelegramStatus, listAlerts, MAX_ALERTS } f
 import { TelegramConnect } from "@/components/telegram-connect";
 import { toast } from "sonner";
 import { fetchJobs, logUserSearch, scrapeJob } from "@/lib/jobs.functions";
+import { RELOCATION_BOARDS } from "@/lib/relocation";
 import {
   listMyApplications,
   listMyJobs,
@@ -31,6 +32,7 @@ import {
   filterHint,
   relTime,
   sourceLabel,
+  RelocationBadge,
   type JobSource,
   type WorkType,
 } from "@/components/jobs/shared";
@@ -134,7 +136,31 @@ function SearchBar({ onDone }: { onDone: () => void }) {
         </Button>
       </div>
       <p className="mt-2 text-xs text-muted-foreground">{filterHint(country, workType)}</p>
+      {source === "relocation" && <RelocationBoards />}
     </Card>
+  );
+}
+
+// ─── Relocation boards we can't search for you: links to search them directly ──
+
+function RelocationBoards() {
+  return (
+    <div className="mt-3 rounded-md border border-border bg-muted/40 p-3">
+      <p className="text-xs text-muted-foreground">
+        This searches visa-sponsored jobs from Arbeitnow (mostly Europe). These boards also list jobs with visa
+        sponsorship or relocation, but can only be searched on their own sites:
+      </p>
+      <ul className="mt-2 grid gap-x-4 gap-y-1.5 text-xs sm:grid-cols-2">
+        {RELOCATION_BOARDS.map((b) => (
+          <li key={b.name}>
+            <a href={b.url} target="_blank" rel="noopener noreferrer" className="font-medium underline">
+              {b.name}
+            </a>
+            <span className="text-muted-foreground"> · {b.note}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -254,7 +280,17 @@ export function JobRow({
             </span>
           )}
           {job.salary_range && <span>{job.salary_range}</span>}
-          {job.source && <span>via {sourceLabel(job.source)}</span>}
+          {job.source === "arbeitnow" ? (
+            <span>
+              via{" "}
+              <a href="https://www.arbeitnow.com/" target="_blank" rel="noopener noreferrer" className="underline">
+                Arbeitnow
+              </a>
+            </span>
+          ) : (
+            job.source && <span>via {sourceLabel(job.source)}</span>
+          )}
+          {job.relocation && <RelocationBadge />}
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2">

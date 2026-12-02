@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { offersRelocation } from "@/lib/relocation";
 
 // Read-only lists shared by Find Jobs, For You and Applications.
 
@@ -13,6 +14,8 @@ export type ScrapedJob = {
   source: string | null;
   created_at: string;
   search_query: string | null;
+  /** Visa sponsorship / relocation help mentioned (computed on the server). */
+  relocation: boolean;
 };
 
 export type JobMatch = {
@@ -52,14 +55,23 @@ export const listMyJobs = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("user_scraped_jobs")
-      .select("search_query, created_at, job:scraped_jobs(id, job_title, company, url, salary_range, location, source)")
+      .select("search_query, created_at, job:scraped_jobs(id, job_title, company, url, salary_range, location, source, job_description)")
       .eq("user_id", context.userId)
       .order("created_at", { ascending: false })
       .limit(100);
     if (error) throw new Error(error.message);
     return (data ?? [])
       .filter((l: any) => l.job)
-      .map((l: any) => ({ ...l.job, created_at: l.created_at, search_query: l.search_query })) as ScrapedJob[];
+      .map((l: any) => {
+        // Send a yes/no flag instead of the (long) description.
+        const { job_description, ...job } = l.job;
+        return {
+          ...job,
+          relocation: offersRelocation(job.source, job_description),
+          created_at: l.created_at,
+          search_query: l.search_query,
+        };
+      }) as ScrapedJob[];
   });
 
 /** AI match scores for this user, best first. */

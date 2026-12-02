@@ -68,13 +68,13 @@ function matchesQuery(text: string, query: string) {
 const COUNTRY_ALIASES: Record<string, string[]> = {
   "united states": ["united states", "usa", "u.s.", " us", "us-", "us ", "san francisco", "new york", "seattle", "austin", "boston", "chicago", "los angeles", "denver", "washington", "atlanta", "miami", "remote - us", "remote, us"],
   "united kingdom": ["united kingdom", " uk", "uk ", "u.k.", "england", "london", "manchester", "edinburgh", "scotland"],
-  germany: ["germany", "deutschland", "berlin", "munich", "hamburg", "frankfurt", "bonn"],
-  netherlands: ["netherlands", "amsterdam", "the hague", "rotterdam"],
+  germany: ["germany", "deutschland", "berlin", "munich", "münchen", "cologne", "köln", "stuttgart", "düsseldorf", "hamburg", "frankfurt", "bonn"],
+  netherlands: ["netherlands", "amsterdam", "schiphol", "eindhoven", "utrecht", "the hague", "rotterdam"],
   france: ["france", "paris", "lyon"],
   ireland: ["ireland", "dublin"],
   spain: ["spain", "madrid", "barcelona"],
   sweden: ["sweden", "stockholm"],
-  switzerland: ["switzerland", "zurich", "geneva", "lausanne"],
+  switzerland: ["switzerland", "zurich", "zürich", "geneva", "lausanne"],
   canada: ["canada", "toronto", "vancouver", "montreal", "ottawa"],
   australia: ["australia", "sydney", "melbourne"],
   india: ["india", "bangalore", "bengaluru", "mumbai", "delhi", "hyderabad", "pune"],
@@ -252,4 +252,52 @@ export async function searchCompanyBoards(query: string, country?: string, workT
     }
   });
   return (await Promise.all([...gh, ...ashby])).flat().slice(0, 40);
+}
+
+// ─── Arbeitnow (free public API, visa-sponsorship jobs, mostly Europe) ──────
+// Terms (in the API's own response): free, "please do not abuse", link back to
+// arbeitnow.com. The feed has no keyword or country search, so we download it at
+// most once an hour per server instance and filter here. Each job is credited
+// "via Arbeitnow" in the UI and links to its arbeitnow.com page.
+const ARBEITNOW_URL = "https://www.arbeitnow.com/api/job-board-api?visa_sponsorship=true";
+const ARBEITNOW_PAGES = 2; // ~600 newest jobs
+let arbeitnowCache: { at: number; jobs: any[] } | null = null;
+
+async function arbeitnowFeed(): Promise<any[]> {
+  if (arbeitnowCache && Date.now() - arbeitnowCache.at < 60 * 60 * 1000) return arbeitnowCache.jobs;
+  const jobs: any[] = [];
+  for (let page = 1; page <= ARBEITNOW_PAGES; page++) {
+    const txt = await getText(`${ARBEITNOW_URL}&page=${page}`, 8_000, false);
+    if (!txt) break;
+    try {
+      const d = JSON.parse(txt);
+      jobs.push(...(d.data ?? []));
+      if (!d.links?.next) break;
+    } catch {
+      break;
+    }
+  }
+  if (jobs.length) arbeitnowCache = { at: Date.now(), jobs };
+  return jobs.length ? jobs : (arbeitnowCache?.jobs ?? []);
+}
+
+export async function searchArbeitnowVisa(query: string, country?: string, workType: WorkType = "any") {
+  const feed = await arbeitnowFeed();
+  return feed
+    .filter((j) => j.title && j.url)
+    .filter((j) => matchesQuery(`${j.title ?? ""} ${(j.tags ?? []).join(" ")}`, query))
+    .filter((j) => {
+      const loc = String(j.location ?? "");
+      return boardLocationOk(loc, !!j.remote || looksRemote(loc), country, workType);
+    })
+    .slice(0, 20)
+    .map<NormalizedJob>((j) => ({
+      job_title: String(j.title).trim().slice(0, 255),
+      company: String(j.company_name ?? "Arbeitnow").slice(0, 255),
+      job_description: `Visa sponsorship offered (listed on Arbeitnow). ${stripTags(decode(String(j.description ?? "")))}`.slice(0, 8000),
+      url: j.url ?? null,
+      salary_range: null,
+      location: j.remote && !looksRemote(String(j.location ?? "")) ? `${j.location ?? ""} (remote)`.trim() : (j.location ?? null),
+      source: "arbeitnow",
+    }));
 }

@@ -53,7 +53,7 @@ const FEATURES = [
   { icon: RefreshCw, title: "Track every application", desc: "Saved, in progress, applied: see where each application stands in one place." },
 ];
 
-const SOURCES = ["UN Careers", "ReliefWeb", "Google Jobs", "Greenhouse & Ashby company boards", "Jobicy (remote)"];
+const SOURCES = ["UN Careers", "ReliefWeb", "Google Jobs", "Greenhouse & Ashby company boards", "Jobicy (remote)", "Arbeitnow (visa sponsorship)"];
 
 const PRINCIPLES = [
   { icon: ShieldCheck, title: "You stay in control", desc: "The assistant never submits an application unless you allow it, and never answers declarations or legal questions for you." },

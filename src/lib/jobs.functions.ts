@@ -1,12 +1,13 @@
-import { searchCompanyBoards, searchReliefWeb, searchUnCareers } from "@/lib/job-sources";
+import { searchArbeitnowVisa, searchCompanyBoards, searchReliefWeb, searchUnCareers } from "@/lib/job-sources";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { extractSearchProfileFromCV } from "@/lib/cv-extract.functions";
 
 export type LocationType = "any" | "remote" | "hybrid" | "onsite";
 /** Which job sources to search. intl = UN Careers + ReliefWeb; companies = curated boards; general = Google Jobs (+Jobicy). */
+/** relocation = jobs with visa sponsorship (Arbeitnow). */
 /** "free" = everything except Google Jobs (no SerpAPI searches used): daily alerts default. */
-export type JobSource = "all" | "free" | "intl" | "companies" | "general";
+export type JobSource = "all" | "free" | "intl" | "companies" | "general" | "relocation";
 
 type NormalizedJob = {
   job_title: string;
@@ -155,6 +156,7 @@ export async function searchAllSources(
     want("general") ? searchSerpApiJobs(q, locationType, country) : [], // the only paid source
     want("companies") ? searchCompanyBoards(q, country, locationType) : [],
     useJobicy ? searchJobicyFallback(q) : [],
+    want("relocation") ? searchArbeitnowVisa(q, country, locationType) : [],
   ]);
   const seen = new Set<string>();
   const out: NormalizedJob[] = [];
@@ -166,7 +168,7 @@ export async function searchAllSources(
     out.push(job);
   }
   console.log(
-    `[search] "${q}" sources=${source}: un=${lists[0].length} reliefweb=${lists[1].length} google=${lists[2].length} companies=${lists[3].length} jobicy=${lists[4].length}`,
+    `[search] "${q}" sources=${source}: un=${lists[0].length} reliefweb=${lists[1].length} google=${lists[2].length} companies=${lists[3].length} jobicy=${lists[4].length} arbeitnow=${lists[5].length}`,
   );
   return out;
 }

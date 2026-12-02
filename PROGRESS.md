@@ -494,3 +494,24 @@ scroll at 390 px (header "Sign in" hidden on phones).
 Betel moved to another project. Docs refreshed: README rewritten for the current product (features,
 stack, env vars, run/deploy, docs map); CLAUDE.md status + routes + secrets + decisions; PRD 01 marked
 done; ROADMAP gained "Status and open items". Next session: start with ROADMAP open item 1 (test #43).
+
+## Visa sponsorship / relocation search (2026-12-02): branch `feature/relocation-sources`
+Idea and site list from Betel and a friend. Research: of the 14 sites, only Arbeitnow has a free public API
+(`www.arbeitnow.com/api/job-board-api?visa_sponsorship=true`; its terms, from the API response: free, "please
+do not abuse", link back, contact for commercial use). SEEK forbids scraping and needs a contract. AIESEC's API
+needs a login token. No free feed was found for the others (not checked directly: the sandbox blocks their hosts).
+- New source `searchArbeitnowVisa` (`job-sources.ts`): downloads 2 pages (~600 newest visa-sponsored jobs) at
+  most once an hour per server instance, filtered in the app by keyword (title + tags), country and work type.
+  Included in "All", "Free" (daily alerts) and the new "Visa sponsorship / relocation" source option.
+- "Visa / relocation" badge on job rows (`src/lib/relocation.ts`): Arbeitnow jobs, or postings whose text offers
+  visa sponsorship / relocation help; negated wording ("no visa sponsorship", "unable to sponsor") is ignored.
+  Computed on the server in `listMyJobs`, which sends only a yes/no flag, not the description.
+- Choosing the relocation source shows links to 10 boards (Jaabz, visasponsor.jobs, Relocate.me, Landing.jobs,
+  Japan Dev, TokyoDev, VanHack, Work in Lithuania, AIESEC, SEEK). Arbeitnow jobs credit "via Arbeitnow" with a link.
+- More city names for country matching (Zürich, München, Köln, Schiphol, Eindhoven…). Landing page lists Arbeitnow.
+- Not added: workbeyond.com and globalsponsorhub.com (as proposed).
+Checks: build passes; type errors unchanged (3); live feed test: "data" + Netherlands → 20 jobs, "developer"
++ Germany → 1, "manager" remote → 4; badge wording tests pass. No database change needed (no CHECK on source).
+Review (fresh-context agent): fixed 3 findings. (1) Negation after the phrase was missed ("Visa sponsorship
+is not available"). (2) Negation was too broad ("Non-EU applicants welcome, we provide visa sponsorship" got
+no badge). (3) Arbeitnow items without a title or link are skipped. 14 wording tests pass.
