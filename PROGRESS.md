@@ -536,3 +536,16 @@ extras beyond the plan, open items with owner and size, 5 proposed suggestions (
 ## PRD 03 Grant finder drafted (2026-12-02): docs/prd/03-grant-finder.md, waiting for Betel's approval.
 
 ## #49 merged (2026-12-02): Betel tested the visa preference on the preview, all passed (Telegram badge not tried: Telegram not connected yet).
+
+## Grant finder G1 (2026-12-02): branch `feature/grant-finder` (PRD 03, approved)
+- New page **Find Grants** (`/dashboard/grants`, sidebar group "Funding").
+  1. Upload PDF/.txt (reuses `extractCvText`) or paste text. 2. `analyzeProject`: AI project profile (title,
+  summary, sector, countries, stage, organisation type, funding needed, 3–5 search words); user can edit the words.
+  3. `searchGrants`: Grants.gov `search2` (+ `fetchOpportunity` for amount / eligibility / description) and the EU
+  Funding & Tenders search API (open + forthcoming calls; past deadlines and repeated entries removed), up to 4
+  words × 2 sources, interleaved, max 40. 4. `rankGrants`: AI fit score 0–100, one-line why, eligibility warning.
+  Results with fit 40+ shown, "Show all" for the rest; deadline + days left, amount (Grants.gov), "Open call" link.
+- Nothing stored (saving grants, alerts = G2). No database change. Privacy page: one sentence on the grant finder.
+- Network: `api.grants.gov` and `api.tech.ec.europa.eu` added to the session environment (Betel approved).
+Checks: build passes; type errors unchanged (3). Live source test: "solar energy" → 10 Grants.gov + 6 EU calls
+(~1.5 s), "digital skills youth" → 10 + 8. AI steps can only run on the preview (AI keys live in Vercel).

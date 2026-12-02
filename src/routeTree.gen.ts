@@ -21,6 +21,7 @@ import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authe
 import { Route as AuthenticatedDashboardAgentRouteImport } from './routes/_authenticated/dashboard.agent'
 import { Route as AuthenticatedDashboardApplicantRouteImport } from './routes/_authenticated/dashboard.applicant'
 import { Route as AuthenticatedDashboardCvBuilderRouteImport } from './routes/_authenticated/dashboard.cv-builder'
+import { Route as AuthenticatedDashboardGrantsRouteImport } from './routes/_authenticated/dashboard.grants'
 import { Route as AuthenticatedDashboardJobsRouteImport } from './routes/_authenticated/dashboard.jobs'
 import { Route as AuthenticatedDashboardMatchesRouteImport } from './routes/_authenticated/dashboard.matches'
 import { Route as AuthenticatedDashboardResumesRouteImport } from './routes/_authenticated/dashboard.resumes'
@@ -94,6 +95,12 @@ const AuthenticatedDashboardCvBuilderRoute =
     path: '/cv-builder',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardGrantsRoute =
+  AuthenticatedDashboardGrantsRouteImport.update({
+    id: '/grants',
+    path: '/grants',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardJobsRoute =
   AuthenticatedDashboardJobsRouteImport.update({
     id: '/jobs',
@@ -156,6 +163,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/agent': typeof AuthenticatedDashboardAgentRoute
   '/dashboard/applicant': typeof AuthenticatedDashboardApplicantRoute
   '/dashboard/cv-builder': typeof AuthenticatedDashboardCvBuilderRoute
+  '/dashboard/grants': typeof AuthenticatedDashboardGrantsRoute
   '/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/dashboard/matches': typeof AuthenticatedDashboardMatchesRoute
   '/dashboard/resumes': typeof AuthenticatedDashboardResumesRoute
@@ -177,6 +185,7 @@ export interface FileRoutesByTo {
   '/dashboard/agent': typeof AuthenticatedDashboardAgentRoute
   '/dashboard/applicant': typeof AuthenticatedDashboardApplicantRoute
   '/dashboard/cv-builder': typeof AuthenticatedDashboardCvBuilderRoute
+  '/dashboard/grants': typeof AuthenticatedDashboardGrantsRoute
   '/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/dashboard/matches': typeof AuthenticatedDashboardMatchesRoute
   '/dashboard/resumes': typeof AuthenticatedDashboardResumesRoute
@@ -201,6 +210,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/agent': typeof AuthenticatedDashboardAgentRoute
   '/_authenticated/dashboard/applicant': typeof AuthenticatedDashboardApplicantRoute
   '/_authenticated/dashboard/cv-builder': typeof AuthenticatedDashboardCvBuilderRoute
+  '/_authenticated/dashboard/grants': typeof AuthenticatedDashboardGrantsRoute
   '/_authenticated/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/_authenticated/dashboard/matches': typeof AuthenticatedDashboardMatchesRoute
   '/_authenticated/dashboard/resumes': typeof AuthenticatedDashboardResumesRoute
@@ -225,6 +235,7 @@ export interface FileRouteTypes {
     | '/dashboard/agent'
     | '/dashboard/applicant'
     | '/dashboard/cv-builder'
+    | '/dashboard/grants'
     | '/dashboard/jobs'
     | '/dashboard/matches'
     | '/dashboard/resumes'
@@ -246,6 +257,7 @@ export interface FileRouteTypes {
     | '/dashboard/agent'
     | '/dashboard/applicant'
     | '/dashboard/cv-builder'
+    | '/dashboard/grants'
     | '/dashboard/jobs'
     | '/dashboard/matches'
     | '/dashboard/resumes'
@@ -269,6 +281,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/agent'
     | '/_authenticated/dashboard/applicant'
     | '/_authenticated/dashboard/cv-builder'
+    | '/_authenticated/dashboard/grants'
     | '/_authenticated/dashboard/jobs'
     | '/_authenticated/dashboard/matches'
     | '/_authenticated/dashboard/resumes'
@@ -380,6 +393,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardCvBuilderRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/grants': {
+      id: '/_authenticated/dashboard/grants'
+      path: '/grants'
+      fullPath: '/dashboard/grants'
+      preLoaderRoute: typeof AuthenticatedDashboardGrantsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/jobs': {
       id: '/_authenticated/dashboard/jobs'
       path: '/jobs'
@@ -450,6 +470,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardAgentRoute: typeof AuthenticatedDashboardAgentRoute
   AuthenticatedDashboardApplicantRoute: typeof AuthenticatedDashboardApplicantRoute
   AuthenticatedDashboardCvBuilderRoute: typeof AuthenticatedDashboardCvBuilderRoute
+  AuthenticatedDashboardGrantsRoute: typeof AuthenticatedDashboardGrantsRoute
   AuthenticatedDashboardJobsRoute: typeof AuthenticatedDashboardJobsRoute
   AuthenticatedDashboardMatchesRoute: typeof AuthenticatedDashboardMatchesRoute
   AuthenticatedDashboardResumesRoute: typeof AuthenticatedDashboardResumesRoute
@@ -463,6 +484,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardAgentRoute: AuthenticatedDashboardAgentRoute,
     AuthenticatedDashboardApplicantRoute: AuthenticatedDashboardApplicantRoute,
     AuthenticatedDashboardCvBuilderRoute: AuthenticatedDashboardCvBuilderRoute,
+    AuthenticatedDashboardGrantsRoute: AuthenticatedDashboardGrantsRoute,
     AuthenticatedDashboardJobsRoute: AuthenticatedDashboardJobsRoute,
     AuthenticatedDashboardMatchesRoute: AuthenticatedDashboardMatchesRoute,
     AuthenticatedDashboardResumesRoute: AuthenticatedDashboardResumesRoute,
