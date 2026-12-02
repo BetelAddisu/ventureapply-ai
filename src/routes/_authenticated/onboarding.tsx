@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -57,6 +58,7 @@ function Choice({ active, onClick, title, sub }: { active: boolean; onClick: () 
 function Onboarding() {
   const navigate = useNavigate();
   const finishFn = useServerFn(completeOnboarding);
+  const queryClient = useQueryClient();
   const parseFn = useServerFn(parseCV);
   const fileRef = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState(0);
@@ -156,6 +158,7 @@ function Onboarding() {
           },
         },
       });
+      queryClient.invalidateQueries({ queryKey: ["applicant-profile"] });
       toast.success("Profile ready. Your CV is filled in.");
       navigate({ to: "/dashboard/cv-builder" });
     } catch (e: any) {

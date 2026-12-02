@@ -526,3 +526,4 @@ Note for later: Arbeitnow's terms ask for a monthly fee for commercial use, so c
 - Find Jobs: "Show only visa / relocation jobs (N)" tick box, shown when any saved job has the badge.
 - Telegram alerts: "🌍 Visa / relocation" line under jobs that offer it.
 Checks: build passes; type errors unchanged (3).
+Review (fresh-context agent): no bugs; applied its tip to refresh the cached profile after sign-up.
