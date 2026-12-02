@@ -284,6 +284,7 @@ async function arbeitnowFeed(): Promise<any[]> {
 export async function searchArbeitnowVisa(query: string, country?: string, workType: WorkType = "any") {
   const feed = await arbeitnowFeed();
   return feed
+    .filter((j) => j.title && j.url)
     .filter((j) => matchesQuery(`${j.title ?? ""} ${(j.tags ?? []).join(" ")}`, query))
     .filter((j) => {
       const loc = String(j.location ?? "");

@@ -512,3 +512,6 @@ needs a login token. No free feed was found for the others (not checked directly
 - Not added: workbeyond.com and globalsponsorhub.com (as proposed).
 Checks: build passes; type errors unchanged (3); live feed test: "data" + Netherlands → 20 jobs, "developer"
 + Germany → 1, "manager" remote → 4; badge wording tests pass. No database change needed (no CHECK on source).
+Review (fresh-context agent): fixed 3 findings. (1) Negation after the phrase was missed ("Visa sponsorship
+is not available"). (2) Negation was too broad ("Non-EU applicants welcome, we provide visa sponsorship" got
+no badge). (3) Arbeitnow items without a title or link are skipped. 14 wording tests pass.

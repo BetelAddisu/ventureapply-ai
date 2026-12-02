@@ -4,16 +4,22 @@
 // Kept strict: "relocation" alone also appears in unrelated text ("office relocation").
 const RELOCATION_RE =
   /\b(visa sponsorship|sponsor(?:s|ed|ing)? (?:your |a |the |work )?visas?|visas? (?:support|sponsorship|assistance)|work permit (?:support|sponsorship|assistance)|relocation (?:support|package|assistance|bonus|budget|allowance|help)|relocation is (?:offered|provided|available|supported)|help(?:s)? (?:you )?relocate|we (?:will |can )?(?:help with|support) (?:your )?relocation)\b/gi;
-// "No visa sponsorship", "we are unable to sponsor visas", "without relocation support"…
-const NEGATION_RE = /\b(no|not|non|unable|cannot|can't|can not|won't|without|don't|doesn't|do not|does not)\b[^.!?\n]{0,40}$/i;
+// Negation close by in the same clause (punctuation, "and" and "but" end a clause):
+// before: "No visa sponsorship", "we are unable to sponsor visas", "without relocation support"
+const NEG_BEFORE_RE = /\b(no|not|unable to|cannot|can't|can not|won't|without|don't|doesn't|do not|does not)\b[^.,;:!?\n]{0,15}$/i;
+// after: "Visa sponsorship is not available", "Relocation support: not provided", "... unavailable"
+const NEG_AFTER_RE = /^[^.,;!?\n]{0,25}\b(not|unavailable|none|n\/a)\b/i;
 
 /** True when the job is from a visa-sponsorship feed or its text promises visa / relocation help. */
 export function offersRelocation(source: string | null | undefined, text: string | null | undefined) {
   if (source === "arbeitnow") return true; // only the visa-sponsorship feed is used
   if (!text) return false;
   for (const m of text.matchAll(RELOCATION_RE)) {
-    const before = text.slice(Math.max(0, (m.index ?? 0) - 60), m.index);
-    if (!NEGATION_RE.test(before)) return true;
+    const at = m.index ?? 0;
+    // "and" / "but" also start a new clause: "no dress code and we offer visa sponsorship".
+    const before = text.slice(Math.max(0, at - 60), at).split(/\b(?:and|but|while)\b/i).pop() ?? "";
+    const after = text.slice(at + m[0].length, at + m[0].length + 40);
+    if (!NEG_BEFORE_RE.test(before) && !NEG_AFTER_RE.test(after)) return true;
   }
   return false;
 }
