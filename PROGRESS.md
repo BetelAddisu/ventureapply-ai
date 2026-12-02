@@ -577,3 +577,5 @@ Checks: build passes; type errors unchanged (3); fallback order tested with fake
 **To verify on the preview:** the new Groq/OpenRouter model ids (no keys in the sandbox to check them).
 
 ## #52 merged (2026-12-02): Betel tested the AI fallback fix on the preview ("worked well"). Merged into feature/grant-finder too.
+
+## G2 research (2026-12-02): docs/research/grant-funders-2026-12.md + shareable page. Recommendation: curated funder list; no reusable free feed of open calls. Waiting for Betel.
