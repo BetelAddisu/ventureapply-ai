@@ -518,3 +518,5 @@ no badge). (3) Arbeitnow items without a title or link are skipped. 14 wording t
 
 ## #46 merged (2026-12-02): Betel tested the relocation search on the preview and said "merge".
 Note for later: Arbeitnow's terms ask for a monthly fee for commercial use, so contact them before charging users.
+
+## PRD 03 Grant finder drafted (2026-12-02): docs/prd/03-grant-finder.md, waiting for Betel's approval.
