@@ -30,6 +30,7 @@ import { Route as AuthenticatedDashboardResumesRouteImport } from './routes/_aut
 import { Route as AuthenticatedDashboardSettingsRouteImport } from './routes/_authenticated/dashboard.settings'
 import { Route as AuthenticatedDashboardTailorRouteImport } from './routes/_authenticated/dashboard.tailor'
 import { Route as ApiCronDailyAlertsRouteImport } from './routes/api.cron.daily-alerts'
+import { Route as ApiExtensionGrantDraftRouteImport } from './routes/api.extension.grant-draft'
 import { Route as ApiExtensionLoginsRouteImport } from './routes/api.extension.logins'
 import { Route as ApiExtensionSuggestRouteImport } from './routes/api.extension.suggest'
 import { Route as ApiTelegramWebhookRouteImport } from './routes/api.telegram.webhook'
@@ -150,6 +151,11 @@ const ApiCronDailyAlertsRoute = ApiCronDailyAlertsRouteImport.update({
   path: '/api/cron/daily-alerts',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiExtensionGrantDraftRoute = ApiExtensionGrantDraftRouteImport.update({
+  id: '/api/extension/grant-draft',
+  path: '/api/extension/grant-draft',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiExtensionLoginsRoute = ApiExtensionLoginsRouteImport.update({
   id: '/api/extension/logins',
   path: '/api/extension/logins',
@@ -186,6 +192,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/dashboard/tailor': typeof AuthenticatedDashboardTailorRoute
   '/api/cron/daily-alerts': typeof ApiCronDailyAlertsRoute
+  '/api/extension/grant-draft': typeof ApiExtensionGrantDraftRoute
   '/api/extension/logins': typeof ApiExtensionLoginsRoute
   '/api/extension/suggest': typeof ApiExtensionSuggestRoute
   '/api/telegram/webhook': typeof ApiTelegramWebhookRoute
@@ -210,6 +217,7 @@ export interface FileRoutesByTo {
   '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/dashboard/tailor': typeof AuthenticatedDashboardTailorRoute
   '/api/cron/daily-alerts': typeof ApiCronDailyAlertsRoute
+  '/api/extension/grant-draft': typeof ApiExtensionGrantDraftRoute
   '/api/extension/logins': typeof ApiExtensionLoginsRoute
   '/api/extension/suggest': typeof ApiExtensionSuggestRoute
   '/api/telegram/webhook': typeof ApiTelegramWebhookRoute
@@ -237,6 +245,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/_authenticated/dashboard/tailor': typeof AuthenticatedDashboardTailorRoute
   '/api/cron/daily-alerts': typeof ApiCronDailyAlertsRoute
+  '/api/extension/grant-draft': typeof ApiExtensionGrantDraftRoute
   '/api/extension/logins': typeof ApiExtensionLoginsRoute
   '/api/extension/suggest': typeof ApiExtensionSuggestRoute
   '/api/telegram/webhook': typeof ApiTelegramWebhookRoute
@@ -264,6 +273,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings'
     | '/dashboard/tailor'
     | '/api/cron/daily-alerts'
+    | '/api/extension/grant-draft'
     | '/api/extension/logins'
     | '/api/extension/suggest'
     | '/api/telegram/webhook'
@@ -288,6 +298,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings'
     | '/dashboard/tailor'
     | '/api/cron/daily-alerts'
+    | '/api/extension/grant-draft'
     | '/api/extension/logins'
     | '/api/extension/suggest'
     | '/api/telegram/webhook'
@@ -314,6 +325,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/settings'
     | '/_authenticated/dashboard/tailor'
     | '/api/cron/daily-alerts'
+    | '/api/extension/grant-draft'
     | '/api/extension/logins'
     | '/api/extension/suggest'
     | '/api/telegram/webhook'
@@ -328,6 +340,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
   ApiCronDailyAlertsRoute: typeof ApiCronDailyAlertsRoute
+  ApiExtensionGrantDraftRoute: typeof ApiExtensionGrantDraftRoute
   ApiExtensionLoginsRoute: typeof ApiExtensionLoginsRoute
   ApiExtensionSuggestRoute: typeof ApiExtensionSuggestRoute
   ApiTelegramWebhookRoute: typeof ApiTelegramWebhookRoute
@@ -482,6 +495,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCronDailyAlertsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/extension/grant-draft': {
+      id: '/api/extension/grant-draft'
+      path: '/api/extension/grant-draft'
+      fullPath: '/api/extension/grant-draft'
+      preLoaderRoute: typeof ApiExtensionGrantDraftRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/extension/logins': {
       id: '/api/extension/logins'
       path: '/api/extension/logins'
@@ -563,6 +583,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
   ApiCronDailyAlertsRoute: ApiCronDailyAlertsRoute,
+  ApiExtensionGrantDraftRoute: ApiExtensionGrantDraftRoute,
   ApiExtensionLoginsRoute: ApiExtensionLoginsRoute,
   ApiExtensionSuggestRoute: ApiExtensionSuggestRoute,
   ApiTelegramWebhookRoute: ApiTelegramWebhookRoute,

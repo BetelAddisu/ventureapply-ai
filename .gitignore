@@ -11,3 +11,5 @@ dist/
 # Built browser extension
 extension/dist/
 ventureapply-assistant.zip
+extension-grants/dist/
+ventureapply-grant-assistant.zip

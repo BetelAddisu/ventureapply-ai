@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>VentureApply Grant Assistant</title>
+  <style>
+    :root { --fg:#1e293b; --muted:#64748b; --border:#e2e8f0; --accent:#047857; --bg:#fff; --soft:#f8fafc; --warn:#92400e; --warnbg:#fef3c7; }
+    * { box-sizing: border-box; }
+    body { width: 380px; margin: 0; font: 13px/1.45 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg); }
+    header { padding: 12px 14px; border-bottom: 1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+    header b { font-size: 14px; }
+    main { padding: 12px 14px; }
+    input, select, textarea { width: 100%; padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px; font: inherit; margin: 4px 0 8px; background: var(--bg); color: var(--fg); }
+    button { font: inherit; border-radius: 6px; padding: 7px 12px; cursor: pointer; border: 1px solid var(--border); background: var(--bg); color: var(--fg); }
+    button:disabled { opacity: .6; cursor: default; }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); width: 100%; font-weight: 600; }
+    button.small { padding: 3px 8px; font-size: 12px; }
+    button.link { border: 0; padding: 0; color: var(--muted); background: none; text-decoration: underline; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .item { border: 1px solid var(--border); border-radius: 6px; padding: 8px; margin: 8px 0; background: var(--soft); }
+    .item p { margin: 0 0 6px; }
+    .tag { display:inline-block; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding: 1px 6px; border-radius: 4px; margin-bottom: 4px; background:#e0e7ff; color:#3730a3; }
+    .tag.warn { background: var(--warnbg); color: var(--warn); }
+    .row { display:flex; gap:6px; margin-top: 6px; flex-wrap: wrap; }
+    .ok { color: #15803d; font-weight: 600; }
+    .answer { white-space: pre-wrap; max-height: 90px; overflow: auto; font-size: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 6px; }
+    .hidden { display: none; }
+    h3 { font-size: 12px; margin: 14px 0 4px; text-transform: none; }
+  </style>
+</head>
+<body>
+  <header><b>VentureApply Grant Assistant</b><button id="signout" class="link hidden">Sign out</button></header>
+  <main>
+    <section id="login" class="hidden">
+      <p class="muted">Sign in with your VentureApply email and password.</p>
+      <input id="email" type="email" placeholder="Email" autocomplete="username" />
+      <input id="password" type="password" placeholder="Password" autocomplete="current-password" />
+      <button id="signin" class="primary">Sign in</button>
+      <p id="loginMsg" class="muted"></p>
+    </section>
+    <section id="app" class="hidden">
+      <p class="muted" id="who"></p>
+      <label class="muted" for="proposal">Proposal for this application</label>
+      <select id="proposal"></select>
+      <p id="noProposals" class="muted hidden">No proposals yet. Create one in VentureApply → Proposals (paste the call, pick your project, draft answers), then come back.</p>
+      <button id="fill" class="primary">Fill this page</button>
+      <p class="muted">Fills empty fields only. Never submits, never ticks boxes, never fills declarations. Filled fields are outlined in green: check them, then submit on the site yourself.</p>
+      <div id="result"></div>
+      <h3>Answers in this proposal</h3>
+      <p class="muted">Click into a field on the form, then press <b>Insert</b>. For editors in frames, use <b>Copy</b> and paste.</p>
+      <div id="answers"></div>
+      <p id="msg" class="muted"></p>
+    </section>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
