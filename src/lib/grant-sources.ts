@@ -82,7 +82,7 @@ export async function searchGrantsGov(keyword: string, rows = 15): Promise<Grant
     return {
       id: `gg:${h.id}`,
       title: String(h.title ?? "").trim(),
-      funder: String(h.agencyName ?? h.agencyCode ?? "US government").trim(),
+      funder: String(h.agency ?? h.agencyName ?? h.agencyCode ?? "US government").trim(),
       source: "grants_gov" as const,
       deadline: mdyToIso(h.closeDate),
       amount: lo && hi && lo !== hi ? `${lo} – ${hi}` : (hi ?? lo),
@@ -103,14 +103,19 @@ export async function searchEuFunding(keyword: string, rows = 15): Promise<Grant
   const form = new FormData();
   form.append("query", new Blob([JSON.stringify(EU_QUERY)], { type: "application/json" }));
   form.append("languages", new Blob([JSON.stringify(["en"])], { type: "application/json" }));
-  const d = await postJson(`${EU_URL}&text=${encodeURIComponent(keyword)}&pageSize=${rows * 2}&pageNumber=1`, form, {});
+  const d = await postJson(`${EU_URL}&text=${encodeURIComponent(keyword)}&pageSize=${rows * 4}&pageNumber=1`, form, {});
   const today = new Date().toISOString().slice(0, 10);
   const seen = new Set<string>();
   const out: Grant[] = [];
+  // Many calls stay marked "open" after their last deadline, hence the larger page and the date filter below.
   for (const r of d?.results ?? []) {
     const m = r.metadata ?? {};
     const ident = String(first(m.identifier) ?? r.reference ?? "");
-    const url = String(r.url ?? first(m.url) ?? "");
+    // Topics come with a link to a JSON data file: link to the portal page instead.
+    let url = String(r.url ?? first(m.url) ?? "");
+    if (/\.json($|\?)/i.test(url)) {
+      url = ident ? `https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/topic-details/${encodeURIComponent(ident)}` : "";
+    }
     if (!url || seen.has(url)) continue; // the API repeats one call once per language/version
     seen.add(url);
     // Next deadline that is still in the future (calls can have several cut-off dates).

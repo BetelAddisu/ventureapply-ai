@@ -549,3 +549,8 @@ extras beyond the plan, open items with owner and size, 5 proposed suggestions (
 - Network: `api.grants.gov` and `api.tech.ec.europa.eu` added to the session environment (Betel approved).
 Checks: build passes; type errors unchanged (3). Live source test: "solar energy" → 10 Grants.gov + 6 EU calls
 (~1.5 s), "digital skills youth" → 10 + 8. AI steps can only run on the preview (AI keys live in Vercel).
+Review (fresh-context agent): fixed all 5 findings. (1) EU topic links pointed to a JSON data file → now the
+portal's topic page. (2+3) AI reply parsing: handles prose with brackets and `{"results":[...]}` wrappers,
+no crash. (4) Grants.gov funder shows the agency name (`agency`), not its code. (5) `rankGrants` validates and
+trims its input; only grants.gov / ec.europa.eu links are kept. Also: EU page size raised (many "open" calls
+are past their deadline and are filtered out); days-left counted by calendar date.

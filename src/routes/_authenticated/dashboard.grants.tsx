@@ -19,8 +19,13 @@ export const Route = createFileRoute("/_authenticated/dashboard/grants")({
 const SOURCE_LABEL: Record<RankedGrant["source"], string> = { grants_gov: "Grants.gov", eu: "EU Funding & Tenders" };
 const MIN_SCORE = 40; // weaker matches are hidden behind "Show all"
 
+// Whole days from today to the deadline date (Grants.gov closes at the start of US Eastern days, so
+// "closes today" may already be past for some calls: the funder's page has the exact time).
 function daysLeft(iso: string) {
-  const d = Math.ceil((new Date(`${iso}T23:59:59`).getTime() - Date.now()) / 86_400_000);
+  const today = new Date();
+  const start = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  const [y, m, d0] = iso.split("-").map(Number);
+  const d = Math.round((Date.UTC(y, m - 1, d0) - start) / 86_400_000);
   return d <= 0 ? "closes today" : d === 1 ? "1 day left" : `${d} days left`;
 }
 

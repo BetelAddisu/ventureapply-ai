@@ -25,11 +25,35 @@ function parseJson<T>(raw: string): T {
     .replace(/^```(?:json)?\s*/i, "")
     .replace(/```\s*$/i, "")
     .trim();
-  // Some models add a sentence before the JSON: take the outermost object/array.
-  const start = clean.search(/[[{]/);
-  const end = Math.max(clean.lastIndexOf("}"), clean.lastIndexOf("]"));
-  return JSON.parse(start >= 0 && end > start ? clean.slice(start, end + 1) : clean) as T;
+  try {
+    return JSON.parse(clean) as T;
+  } catch {
+    // Some models add prose around the JSON (which may itself contain brackets):
+    // try each "{" / "[" in turn up to the last closing bracket.
+    const end = Math.max(clean.lastIndexOf("}"), clean.lastIndexOf("]"));
+    for (let i = 0; i < clean.length && i < end; i++) {
+      if (clean[i] !== "{" && clean[i] !== "[") continue;
+      try {
+        return JSON.parse(clean.slice(i, end + 1)) as T;
+      } catch {
+        /* try the next bracket */
+      }
+    }
+    throw new Error("No JSON in the AI reply");
+  }
 }
+
+/** The ranking reply should be an array, but models sometimes wrap it: {"results":[...]}. */
+function asArray(v: unknown): any[] {
+  if (Array.isArray(v)) return v;
+  if (v && typeof v === "object") {
+    const inner = Object.values(v).find(Array.isArray);
+    if (inner) return inner as any[];
+  }
+  return [];
+}
+
+const str = (v: unknown, max: number) => String(v ?? "").slice(0, max);
 
 // ─── 1. Read the project document ───────────────────────────────────────────
 export const analyzeProject = createServerFn({ method: "POST" })
@@ -106,10 +130,32 @@ export const searchGrants = createServerFn({ method: "POST" })
 // ─── 3. Rank by fit with the AI ─────────────────────────────────────────────
 export const rankGrants = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { profile: ProjectProfile; grants: Grant[] }) => ({
-    profile: d.profile,
-    grants: (d.grants ?? []).slice(0, 40),
-  }))
+  .inputValidator((d: { profile: ProjectProfile; grants: Grant[] }) => {
+    const p: any = d?.profile ?? {};
+    const profile: ProjectProfile = {
+      title: str(p.title, 200),
+      summary: str(p.summary, 1000),
+      sector: str(p.sector, 200),
+      countries: str(p.countries, 300),
+      stage: str(p.stage, 50),
+      organisation_type: str(p.organisation_type, 100),
+      funding_needed: str(p.funding_needed, 100),
+      keywords: (Array.isArray(p.keywords) ? p.keywords : []).map((k: unknown) => str(k, 60)).slice(0, 5),
+    };
+    const grants: Grant[] = (Array.isArray(d?.grants) ? d.grants : []).slice(0, 40).map((g: any) => ({
+      id: str(g?.id, 200),
+      title: str(g?.title, 400),
+      funder: str(g?.funder, 200),
+      source: g?.source === "eu" ? "eu" : "grants_gov",
+      deadline: g?.deadline ? str(g.deadline, 10) : null,
+      amount: g?.amount ? str(g.amount, 100) : null,
+      eligibility: g?.eligibility ? str(g.eligibility, 600) : null,
+      description: str(g?.description, 1500),
+      // Only links to the two sources' own sites are shown.
+      url: /^https:\/\/(www\.grants\.gov|ec\.europa\.eu)\//.test(String(g?.url ?? "")) ? str(g.url, 500) : "",
+    }));
+    return { profile, grants: grants.filter((g) => g.id && g.title && g.url) };
+  })
   .handler(async ({ data }): Promise<RankedGrant[]> => {
     if (!data.grants.length) return [];
     const p = data.profile;
@@ -133,11 +179,11 @@ Return ONLY a JSON array, no markdown: [{"id":"","score":0,"why":"","eligibility
       `Organisation: ${p.organisation_type}\nFunding needed: ${p.funding_needed}\n\nCalls:\n\n${list}`;
     let scores: { id: string; score: number; why: string; eligibility_note?: string }[] = [];
     try {
-      scores = parseJson(await callAIText(prompt, system, { maxOutputTokens: 4096 }));
+      scores = asArray(parseJson(await callAIText(prompt, system, { maxOutputTokens: 4096 })));
     } catch (e: any) {
       console.error("[grants] ranking failed:", e?.message);
     }
-    const byId = new Map(scores.map((s) => [String(s.id), s]));
+    const byId = new Map(scores.filter((s) => s && typeof s === "object").map((s) => [String(s.id), s]));
     return data.grants
       .map((g) => {
         const s = byId.get(g.id);
