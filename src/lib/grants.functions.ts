@@ -4,6 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { callAIText } from "@/lib/ai.router";
 import { searchEuFunding, searchGrantsGov, type Grant } from "@/lib/grant-sources";
+import { curatedGrants } from "@/lib/grant-programmes";
 
 export type { Grant };
 
@@ -117,7 +118,7 @@ export const searchGrants = createServerFn({ method: "POST" })
     // Interleave so every keyword and source is represented, then de-duplicate.
     const out: Grant[] = [];
     const seen = new Set<string>();
-    for (let i = 0; out.length < 40 && lists.some((l) => i < l.length); i++) {
+    for (let i = 0; out.length < 36 && lists.some((l) => i < l.length); i++) {
       for (const l of lists) {
         const g = l[i];
         if (!g || seen.has(g.id)) continue;
@@ -125,8 +126,10 @@ export const searchGrants = createServerFn({ method: "POST" })
         out.push(g);
       }
     }
-    console.log(`[grants] keywords=${JSON.stringify(data.keywords)} candidates=${out.length}`);
-    return out.slice(0, 40);
+    // Plus the hand-picked programmes for African founders (small list, always included; the AI ranks them).
+    const curated = curatedGrants();
+    console.log(`[grants] keywords=${JSON.stringify(data.keywords)} databases=${Math.min(out.length, 36)} curated=${curated.length}`);
+    return [...out.slice(0, 36), ...curated];
   });
 
 // ─── 3. Rank by fit with the AI ─────────────────────────────────────────────
@@ -144,7 +147,11 @@ export const rankGrants = createServerFn({ method: "POST" })
       funding_needed: str(p.funding_needed, 100),
       keywords: (Array.isArray(p.keywords) ? p.keywords : []).map((k: unknown) => str(k, 60)).slice(0, 5),
     };
-    const grants: Grant[] = (Array.isArray(d?.grants) ? d.grants : []).slice(0, 40).map((g: any) => ({
+    // Hand-picked programmes come from the server's own list, never from the client.
+    const curated = new Map(curatedGrants().map((g) => [g.id, g]));
+    const sent: any[] = Array.isArray(d?.grants) ? d.grants : [];
+    const fromList = sent.map((g) => curated.get(String(g?.id))).filter((g): g is Grant => !!g);
+    const grants: Grant[] = sent.filter((g) => !String(g?.id ?? "").startsWith("cur:")).slice(0, 40).map((g: any) => ({
       id: str(g?.id, 200),
       title: str(g?.title, 400),
       funder: str(g?.funder, 200),
@@ -156,7 +163,7 @@ export const rankGrants = createServerFn({ method: "POST" })
       // Only links to the two sources' own sites are shown.
       url: /^https:\/\/(www\.grants\.gov|ec\.europa\.eu)\//.test(String(g?.url ?? "")) ? str(g.url, 500) : "",
     }));
-    return { profile, grants: grants.filter((g) => g.id && g.title && g.url) };
+    return { profile, grants: [...grants.filter((g) => g.id && g.title && g.url), ...fromList] };
   })
   .handler(async ({ data }): Promise<RankedGrant[]> => {
     if (!data.grants.length) return [];
@@ -164,7 +171,7 @@ export const rankGrants = createServerFn({ method: "POST" })
     const list = data.grants
       .map(
         (g) =>
-          `[${g.id}] ${g.title} | ${g.funder} | deadline ${g.deadline ?? "n/a"} | ${g.amount ?? ""}\n` +
+          `[${g.id}] ${g.title} | ${g.funder} | ${g.window ?? `deadline ${g.deadline ?? "n/a"}`} | ${g.amount ?? ""}\n` +
           `Eligibility: ${(g.eligibility ?? "see call").slice(0, 250)}\nAbout: ${g.description.slice(0, 350)}`,
       )
       .join("\n\n");
@@ -175,13 +182,15 @@ Return ONLY a JSON array, no markdown: [{"id":"","score":0,"why":"","eligibility
 - why: one short plain sentence (max 20 words) on the fit or the mismatch.
 - eligibility_note: a short warning if the call looks limited to applicants the project may not be
   (e.g. "US organisations only", "EU-based consortium required", "universities only"), else "".
+- Check the project's country, organisation type and stage against each call's eligibility text
+  (e.g. age limits, "Ethiopia", "sub-Saharan Africa", "women-led"); a clear mismatch = score below 30.
 - Never invent requirements that are not in the text.`;
     const prompt =
       `Project: ${p.title}\n${p.summary}\nSector: ${p.sector}\nCountries: ${p.countries}\nStage: ${p.stage}\n` +
       `Organisation: ${p.organisation_type}\nFunding needed: ${p.funding_needed}\n\nCalls:\n\n${list}`;
     let scores: { id: string; score: number; why: string; eligibility_note?: string }[] = [];
     try {
-      scores = asArray(parseJson(await callAIText(prompt, system, { maxOutputTokens: 4096 })));
+      scores = asArray(parseJson(await callAIText(prompt, system, { maxOutputTokens: 6144 })));
     } catch (e: any) {
       console.error("[grants] ranking failed:", e?.message);
     }

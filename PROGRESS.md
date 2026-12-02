@@ -579,3 +579,14 @@ Checks: build passes; type errors unchanged (3); fallback order tested with fake
 ## #52 merged (2026-12-02): Betel tested the AI fallback fix on the preview ("worked well"). Merged into feature/grant-finder too.
 
 ## G2 research (2026-12-02): docs/research/grant-funders-2026-12.md + shareable page. Recommendation: curated funder list; no reusable free feed of open calls. Waiting for Betel.
+
+## Grant finder G2 (2026-12-02): same branch `feature/grant-finder`; Betel accepted the recommendation
+- `src/lib/grant-programmes.ts`: the 24 researched programmes (funder, type, amount, eligibility, themes, usual
+  window months, official link, notes such as "Ethiopia likely not eligible" or "unconfirmed"). Reviewed date
+  shown on the page; review about twice a year.
+- Every search adds them to the Grants.gov / EU results (databases capped at 36); the AI ranks all together and
+  now also checks country, age and organisation type against eligibility (clear mismatch = below 30).
+- Programme rows show "Usually Jan – Mar" and a green "Usually open now" when this month is in the window
+  (windows over New Year handled). Source label "VentureApply list".
+- `rankGrants` takes hand-picked programmes from the server's own list by id, never from the client.
+Checks: build passes; type errors unchanged (3); list logic tested (24 programmes, ids unique, Dec–Jan window).

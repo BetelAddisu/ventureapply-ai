@@ -4,15 +4,19 @@
 // Each returns Grant[] and never throws (errors are logged, [] returned).
 
 export type Grant = {
-  id: string; // "gg:<id>" or "eu:<identifier>"
+  id: string; // "gg:<id>", "eu:<identifier>" or "cur:<programme id>"
   title: string;
   funder: string;
-  source: "grants_gov" | "eu";
+  source: "grants_gov" | "eu" | "curated";
   deadline: string | null; // ISO date (yyyy-mm-dd) or null when open-ended / unknown
   amount: string | null;
   eligibility: string | null;
   description: string; // plain text, trimmed
   url: string;
+  // Hand-picked programmes only (src/lib/grant-programmes.ts):
+  window?: string; // "Usually Jan – Mar"
+  open_now?: boolean;
+  note?: string | null;
 };
 
 const UA = "Mozilla/5.0 (compatible; VentureApply/1.0; +https://ventureapply-ai.vercel.app)";

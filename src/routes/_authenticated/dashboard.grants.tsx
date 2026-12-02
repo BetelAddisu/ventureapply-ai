@@ -10,13 +10,18 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { EmptyState } from "@/components/jobs/shared";
 import { extractDocumentText } from "@/lib/office-text";
+import { PROGRAMMES_REVIEWED } from "@/lib/grant-programmes";
 import { analyzeProject, rankGrants, searchGrants, type ProjectProfile, type RankedGrant } from "@/lib/grants.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/grants")({
   component: GrantsPage,
 });
 
-const SOURCE_LABEL: Record<RankedGrant["source"], string> = { grants_gov: "Grants.gov", eu: "EU Funding & Tenders" };
+const SOURCE_LABEL: Record<RankedGrant["source"], string> = {
+  grants_gov: "Grants.gov",
+  eu: "EU Funding & Tenders",
+  curated: "VentureApply list",
+};
 const MIN_SCORE = 40; // weaker matches are hidden behind "Show all"
 
 // Whole days from today to the deadline date (Grants.gov closes at the start of US Eastern days, so
@@ -101,7 +106,7 @@ function GrantsPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Find Grants</h1>
         <p className="text-sm text-muted-foreground">
-          Add your project (concept note, pitch deck or proposal). We read it, search open funding calls and rank them by fit.
+          Add your project (concept note, pitch deck or proposal). We read it, search open funding calls and programmes for African founders, and rank them by fit.
         </p>
       </div>
 
@@ -227,8 +232,9 @@ function GrantsPage() {
             </Card>
           )}
           <p className="text-xs text-muted-foreground">
-            Sources: Grants.gov (US) and the EU Funding &amp; Tenders portal. The fit score is the AI's estimate, not
-            advice. Always check eligibility and the deadline on the funder's page before applying.
+            Sources: Grants.gov (US), the EU Funding &amp; Tenders portal, and the VentureApply list of programmes for
+            African founders (checked {PROGRAMMES_REVIEWED}; windows are typical months from past years). The fit score
+            is the AI's estimate, not advice. Always check eligibility and the deadline on the funder's page before applying.
           </p>
         </section>
       )}
@@ -258,18 +264,29 @@ function GrantRow({ g }: { g: RankedGrant }) {
             <span className="flex items-center gap-1">
               <CalendarClock className="h-3.5 w-3.5" /> {g.deadline} · {daysLeft(g.deadline)}
             </span>
+          ) : g.window ? (
+            <span className="flex items-center gap-1">
+              <CalendarClock className="h-3.5 w-3.5" /> {g.window}
+            </span>
           ) : (
             <span>Deadline: see call</span>
+          )}
+          {g.open_now && (
+            <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-medium text-emerald-700 dark:text-emerald-400">
+              Usually open now
+            </span>
           )}
           {g.amount && <span>{g.amount}</span>}
           <span>via {SOURCE_LABEL[g.source]}</span>
         </div>
         {g.why && <p className="text-sm">{g.why}</p>}
-        {g.eligibility_note && (
-          <p className="flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
-            <TriangleAlert className="h-3.5 w-3.5 shrink-0" /> {g.eligibility_note}
-          </p>
-        )}
+        {[g.eligibility_note, g.note]
+          .filter((x, i, all): x is string => !!x && all.indexOf(x) === i)
+          .map((x) => (
+            <p key={x} className="flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
+              <TriangleAlert className="h-3.5 w-3.5 shrink-0" /> {x}
+            </p>
+          ))}
       </div>
       <Button size="sm" variant="outline" asChild className="shrink-0">
         <a href={g.url} target="_blank" rel="noopener noreferrer">
