@@ -1,27 +1,46 @@
 # VentureApply AI — Roadmap
 
-## Status and open items (2026-11-29, project on hold)
-**Done and live:** search fixes + security upgrade (#33), search quality / country / cache (#34), page
-structure + professional theme (#35), free sources (#36), CV templates + PDF export (#37), applicant profile,
-sign-up wizard, CV sections, sidebar (#38), Google link fix (#39), extension v0.1–v0.2 (#40), Telegram
-alerts (#41), extension v0.5 (#42), saved logins + batch apply + free-source alerts (#43, **untested**),
-privacy / terms / landing (#44).
+## Status and open items (updated 2026-12-02, project on hold)
 
-**Also live (2026-12-02):** visa sponsorship / relocation search (#46): Arbeitnow source, "Visa / relocation" badge,
-links to 10 relocation boards that have no free feed. Idea from Betel's friend. Tested by Betel. If the app ever
-charges users, email Arbeitnow first (their API terms ask for a fee for commercial use).
+### Original plan: 5 of 5 milestones done
+| Milestone | Status | PRs |
+|---|---|---|
+| M0 Housekeeping | Done, except old-branch deletion (GitHub refused it from the session; Betel's item) | #33, #34 |
+| M2 Structure + design | Done | #35 |
+| M3 Job sources | Done. Not added: Adzuna; The Muse (blocks automated requests), Himalayas (limited without a key). No separate "career portals" page: the relocation boards list covers relocation sites | #36, #39 |
+| M4 CV templates | Done: 3 fixed + 4 new = 7, PDF export | #37 |
+| M5 Applicant profile + assisted apply | Done: profile, sign-up wizard, extension, saved logins, batch fill (#43 untested) | #38, #40, #42, #43 |
 
-**Open items, in order:**
-1. Test #43 in Brave: Save this login / Sign me in, Fill my saved jobs (CAPTCHA + no-login cases), Saved logins list.
-2. UN Careers (Inspira) form map, when its maintenance ends (Betel saves the application pages).
-3. UNDP "Add" dialogs (work history, education, languages, licences).
-4. Contact email for Privacy/Terms (`CONTACT_EMAIL` in `src/components/site/legal.tsx`).
-5. Betel: Supabase leaked-password protection (plan permitting); GitHub "Automatically delete head branches";
-   delete old branches (script in PROGRESS.md / M0).
-6. Later: email alerts (needs domain), WhatsApp (after grant), Chrome Web Store ($5, after grant),
-   usage metrics for incubators, automated tests, the 3 remaining type errors.
-7. Known limits: Vercel Hobby keeps logs 1 h; ReliefWeb RSS is best-effort (bot protection); Google Jobs uses
-   SerpAPI quota (alerts avoid it by default).
+### Added beyond the plan
+Telegram daily alerts (#41), Privacy / Terms / landing page (#44), visa sponsorship / relocation search (#46:
+Arbeitnow source, "Visa / relocation" badge, links to 10 relocation boards; idea from Betel's friend, tested by
+Betel). If the app ever charges users, email Arbeitnow first (their API terms ask for a fee for commercial use).
+
+### Open items, in order
+| # | Item | Who | Size |
+|---|---|---|---|
+| 1 | Test #43 in Brave: Save this login / Sign me in, Fill my saved jobs (CAPTCHA + no-login cases), Saved logins list | Betel tests, Claude fixes | Small |
+| 2 | UN Careers (Inspira) form map, when its maintenance ends (Betel saves the application pages) | Both | 1 milestone |
+| 3 | UNDP "Add" dialogs (work history, education, languages, licences) | Claude | 1 milestone |
+| 4 | Contact email for Privacy/Terms (`CONTACT_EMAIL` in `src/components/site/legal.tsx`) | Betel gives address | Tiny |
+| 5 | Supabase leaked-password protection (plan permitting); GitHub "Automatically delete head branches"; delete old branches (script in PROGRESS.md / M0) | Betel | Small |
+| 6 | Later: email alerts (needs domain), WhatsApp (after grant), Chrome Web Store ($5, after grant), automated tests, the 3 remaining type errors | — | Later |
+
+### Suggestions (Proposed, not approved)
+Ordered by value for effort. Each needs Betel's approval first.
+1. **Usage dashboard for the grant / incubators.** Admin-only page with sign-ups, searches (`search_history`),
+   alerts saved and jobs sent per week. Needs an admin flag on Betel's account. About 1 milestone.
+2. **"I need visa sponsorship" in the profile.** One yes/no question at sign-up. If yes, Find Jobs starts
+   with the relocation source and can show only "Visa / relocation" jobs. Small.
+3. **Badge in Telegram alerts.** Add "🌍 Visa / relocation" to alert messages for those jobs. Tiny.
+4. **"Show only visa / relocation jobs" toggle** on the results list. Tiny.
+5. **Admin role** (from the 2026-12-02 discussion): Betel's existing account marked admin, for higher alert
+   limits for testers and the usage dashboard. No new email needed.
+
+### Known limits
+Vercel Hobby keeps logs 1 h and allows one daily cron; ReliefWeb RSS is best-effort (bot protection); Google Jobs
+uses SerpAPI quota (alerts avoid it by default); Arbeitnow is mostly Europe and tech roles; alerts: up to 3 saved
+searches per user, each sends up to 5 new jobs every morning, never the same job twice.
 
 ---
  (approved by Betel 2026-11-28, with clarifications below)
