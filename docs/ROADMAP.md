@@ -7,8 +7,9 @@ sign-up wizard, CV sections, sidebar (#38), Google link fix (#39), extension v0.
 alerts (#41), extension v0.5 (#42), saved logins + batch apply + free-source alerts (#43, **untested**),
 privacy / terms / landing (#44).
 
-**In progress (2026-12-02):** visa sponsorship / relocation search: Arbeitnow source, "Visa / relocation" badge,
-and links to 10 relocation boards that have no free feed (branch `feature/relocation-sources`, idea from Betel's friend).
+**Also live (2026-12-02):** visa sponsorship / relocation search (#46): Arbeitnow source, "Visa / relocation" badge,
+links to 10 relocation boards that have no free feed. Idea from Betel's friend. Tested by Betel. If the app ever
+charges users, email Arbeitnow first (their API terms ask for a fee for commercial use).
 
 **Open items, in order:**
 1. Test #43 in Brave: Save this login / Sign me in, Fill my saved jobs (CAPTCHA + no-login cases), Saved logins list.

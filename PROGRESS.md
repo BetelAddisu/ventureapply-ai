@@ -515,3 +515,6 @@ Checks: build passes; type errors unchanged (3); live feed test: "data" + Nether
 Review (fresh-context agent): fixed 3 findings. (1) Negation after the phrase was missed ("Visa sponsorship
 is not available"). (2) Negation was too broad ("Non-EU applicants welcome, we provide visa sponsorship" got
 no badge). (3) Arbeitnow items without a title or link are skipped. 14 wording tests pass.
+
+## #46 merged (2026-12-02): Betel tested the relocation search on the preview and said "merge".
+Note for later: Arbeitnow's terms ask for a monthly fee for commercial use, so contact them before charging users.
