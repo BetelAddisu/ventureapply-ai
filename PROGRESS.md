@@ -591,3 +591,17 @@ Checks: build passes; type errors unchanged (3); fallback order tested with fake
 - `rankGrants` takes hand-picked programmes from the server's own list by id, never from the client.
 Checks: build passes; type errors unchanged (3); list logic tested (24 programmes, ids unique, Dec–Jan window).
 Review (fresh-context agent): fixed both findings. Hand-picked ids are de-duplicated (a crafted request could repeat one thousands of times). Ranking now runs in parallel batches of 20 (2048 output tokens each), so each prompt fits Groq's free-tier limit and answers cannot be cut off; a failed batch marks only its own items "Not ranked".
+
+## PRD 04 approved (2026-12-02): Betel: "I agree … go ahead with 1, 2, 3" (tables, name "VentureApply Grant Assistant", concept note in P2)
+### P1 My projects: branch `feature/grant-projects`
+- DB (applied live + `supabase/migrations/20261202000000_grant_projects_proposals.sql`): `grant_projects`,
+  `grant_proposals`, RLS own rows only. Types added to `src/integrations/supabase/types.ts`.
+- `src/lib/grant-project-fields.ts`: 35 fields in 6 sections (organisation, team, problem/solution/market,
+  traction & impact, money & plan, links); `projectAsText` for AI prompts.
+- `src/lib/grant-projects.functions.ts`: list / save (max 10 projects) / delete; `extractProjectFields`: AI fills
+  the profile from a document, facts only.
+- Page **My projects** (`/dashboard/projects`, sidebar Funding): project tabs, "Fill from a document" (PDF, pptx,
+  docx, txt) or "Paste text" (fills only empty fields), sticky save bar with filled count.
+- Find Grants: "Save as a project" (fills and saves the full profile from the same text).
+- AI JSON helpers moved to `src/lib/ai-json.ts`. Privacy page: one line on projects and proposals.
+Checks: build passes; type errors unchanged (3).

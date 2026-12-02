@@ -1,5 +1,5 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
-import { FileText, Sparkles, Search, Target, ClipboardList, UserRound, LogOut, Zap, Settings, Home, FolderOpen, Landmark } from "lucide-react";
+import { FileText, Sparkles, Search, Target, ClipboardList, UserRound, LogOut, Zap, Settings, Home, FolderOpen, Landmark, FolderKanban } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent,
@@ -31,7 +31,10 @@ const groups: { label: string; items: NavItem[] }[] = [
   },
   {
     label: "Funding",
-    items: [{ title: "Find Grants", url: "/dashboard/grants", icon: Landmark, tier: "Free" }],
+    items: [
+      { title: "My projects", url: "/dashboard/projects", icon: FolderKanban, tier: "Free" },
+      { title: "Find Grants", url: "/dashboard/grants", icon: Landmark, tier: "Free" },
+    ],
   },
   {
     label: "Apply",
