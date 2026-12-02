@@ -554,3 +554,9 @@ portal's topic page. (2+3) AI reply parsing: handles prose with brackets and `{"
 no crash. (4) Grants.gov funder shows the agency name (`agency`), not its code. (5) `rankGrants` validates and
 trims its input; only grants.gov / ec.europa.eu links are kept. Also: EU page size raised (many "open" calls
 are past their deadline and are filtered out); days-left counted by calendar date.
+Betel's preview test (2026-12-02): the full flow works (profile read correctly for VentureApply itself), but
+matches were weak (best 20/100: Grants.gov/EU mostly fund research, US organisations, EU consortia).
+Follow-ups: upload now also accepts PowerPoint (.pptx) and Word (.docx) (`src/lib/office-text.ts`, browser
+built-in unzip, no new dependency; slides + speaker notes; old .ppt/.doc refused with a clear message). Search
+words now asked in funders' theme words ("youth employment", "entrepreneurship"), not product features.
+HTML entities in Grants.gov titles decoded. Better-fitting sources for African startups = G2 (see chat).

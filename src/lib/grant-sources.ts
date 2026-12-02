@@ -22,7 +22,10 @@ const stripTags = (s: string) =>
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
     .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&#39;|&apos;|&rsquo;|&lsquo;/g, "'")
+    .replace(/&ldquo;|&rdquo;/g, '"')
+    .replace(/&ndash;|&mdash;/g, "–")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/\s+/g, " ")
@@ -81,7 +84,7 @@ export async function searchGrantsGov(keyword: string, rows = 15): Promise<Grant
     const types = (s.applicantTypes ?? []).map((t: any) => t.description).filter(Boolean);
     return {
       id: `gg:${h.id}`,
-      title: String(h.title ?? "").trim(),
+      title: stripTags(String(h.title ?? "")),
       funder: String(h.agency ?? h.agencyName ?? h.agencyCode ?? "US government").trim(),
       source: "grants_gov" as const,
       deadline: mdyToIso(h.closeDate),

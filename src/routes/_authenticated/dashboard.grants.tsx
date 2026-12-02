@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { EmptyState } from "@/components/jobs/shared";
-import { extractCvText } from "@/lib/cv-file-text";
+import { extractDocumentText } from "@/lib/office-text";
 import { analyzeProject, rankGrants, searchGrants, type ProjectProfile, type RankedGrant } from "@/lib/grants.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/grants")({
@@ -47,7 +47,7 @@ function GrantsPage() {
   const onFile = async (file: File) => {
     setStep("reading");
     try {
-      const t = await extractCvText(file);
+      const t = await extractDocumentText(file);
       setText(t);
       setFileName(file.name);
       toast.success("Document read. Now press “Read my project”.");
@@ -101,7 +101,7 @@ function GrantsPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Find Grants</h1>
         <p className="text-sm text-muted-foreground">
-          Add your project (concept note, pitch or proposal). We read it, search open funding calls and rank them by fit.
+          Add your project (concept note, pitch deck or proposal). We read it, search open funding calls and rank them by fit.
         </p>
       </div>
 
@@ -114,13 +114,13 @@ function GrantsPage() {
             <input
               ref={fileRef}
               type="file"
-              accept=".pdf,.txt"
+              accept=".pdf,.txt,.pptx,.docx"
               className="hidden"
               onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])}
             />
             <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()} disabled={busy}>
               {step === "reading" ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <FileUp className="mr-1.5 h-3.5 w-3.5" />}
-              Upload PDF or text file
+              Upload PDF, PowerPoint or Word
             </Button>
           </div>
         </div>
@@ -134,7 +134,7 @@ function GrantsPage() {
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-muted-foreground">
-            Word file? Save it as PDF first. The text is only used for this search and is not stored.
+            PDF, PowerPoint (.pptx), Word (.docx) or text. The text is only used for this search and is not stored.
           </p>
           <Button onClick={analyze} disabled={busy || text.trim().length < 80}>
             {step === "analyzing" ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : null}

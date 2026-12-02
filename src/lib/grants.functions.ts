@@ -73,8 +73,10 @@ Rules:
 - organisation_type: e.g. "startup", "NGO / non-profit", "university", "social enterprise", "individual", or "".
 - countries: where the project works, comma-separated.
 - funding_needed: amount and currency if stated, else "".
-- keywords: 3 to 5 short English search phrases (1-3 words each) a grant database would match,
-  e.g. "solar energy", "smallholder farmers", "digital skills". No country names, no generic words like "project".
+- keywords: 3 to 5 short English search phrases (1-3 words each) in the words FUNDERS use for their
+  themes, not product features: e.g. "youth employment", "digital skills", "entrepreneurship",
+  "workforce development", "solar energy", "smallholder farmers". Start with the broadest theme.
+  No country names, no brand names, no generic words like "project" or "platform".
 - Use only what the document says. Use "" when something is not stated. Never invent facts.`;
     const raw = await callAIText(`Project document:\n\n${data.text}`, system, { maxOutputTokens: 1024 });
     let p: ProjectProfile;
