@@ -536,3 +536,18 @@ extras beyond the plan, open items with owner and size, 5 proposed suggestions (
 ## PRD 03 Grant finder drafted (2026-12-02): docs/prd/03-grant-finder.md, waiting for Betel's approval.
 
 ## #49 merged (2026-12-02): Betel tested the visa preference on the preview, all passed (Telegram badge not tried: Telegram not connected yet).
+
+## AI fallback fix (2026-12-02): branch `fix/ai-models`
+Betel hit "All AI providers failed" on the grant finder: Gemini 503 (overloaded, temporary), and both backups
+were broken: Groq retired `llama-3.3-70b-versatile`, OpenRouter retired `anthropic/claude-3-haiku`. So any busy
+moment for Gemini broke every AI feature (CV import, matching, tailoring, extension suggestions, grants).
+- `src/lib/ai.router.ts`: each provider tries a model list; busy (429/503) → one retry after 1.5 s; retired /
+  other error → next model. Defaults: Gemini `gemini-3.1-flash-lite`, `gemini-2.5-flash-lite`, `gemini-2.5-flash`;
+  Groq `openai/gpt-oss-120b`, `openai/gpt-oss-20b`, `llama-3.1-8b-instant`; OpenRouter `anthropic/claude-haiku-4.5`
+  (the model OpenRouter's error recommends; paid per use from the OpenRouter credit, only reached when all
+  others fail). Vercel env vars `GEMINI_MODELS` / `GROQ_MODELS` / `OPENROUTER_MODELS` (comma-separated) put
+  other models first without a code change. 30 s timeout per call.
+- Users now see "The AI service is busy or unavailable right now. Please try again in a minute."; full details
+  go to the server log (`[ai]`).
+Checks: build passes; type errors unchanged (3); fallback order tested with fake responses (4 scenarios).
+**To verify on the preview:** the new Groq/OpenRouter model ids (no keys in the sandbox to check them).
