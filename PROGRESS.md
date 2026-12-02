@@ -537,6 +537,30 @@ extras beyond the plan, open items with owner and size, 5 proposed suggestions (
 
 ## #49 merged (2026-12-02): Betel tested the visa preference on the preview, all passed (Telegram badge not tried: Telegram not connected yet).
 
+## Grant finder G1 (2026-12-02): branch `feature/grant-finder` (PRD 03, approved)
+- New page **Find Grants** (`/dashboard/grants`, sidebar group "Funding").
+  1. Upload PDF/.txt (reuses `extractCvText`) or paste text. 2. `analyzeProject`: AI project profile (title,
+  summary, sector, countries, stage, organisation type, funding needed, 3–5 search words); user can edit the words.
+  3. `searchGrants`: Grants.gov `search2` (+ `fetchOpportunity` for amount / eligibility / description) and the EU
+  Funding & Tenders search API (open + forthcoming calls; past deadlines and repeated entries removed), up to 4
+  words × 2 sources, interleaved, max 40. 4. `rankGrants`: AI fit score 0–100, one-line why, eligibility warning.
+  Results with fit 40+ shown, "Show all" for the rest; deadline + days left, amount (Grants.gov), "Open call" link.
+- Nothing stored (saving grants, alerts = G2). No database change. Privacy page: one sentence on the grant finder.
+- Network: `api.grants.gov` and `api.tech.ec.europa.eu` added to the session environment (Betel approved).
+Checks: build passes; type errors unchanged (3). Live source test: "solar energy" → 10 Grants.gov + 6 EU calls
+(~1.5 s), "digital skills youth" → 10 + 8. AI steps can only run on the preview (AI keys live in Vercel).
+Review (fresh-context agent): fixed all 5 findings. (1) EU topic links pointed to a JSON data file → now the
+portal's topic page. (2+3) AI reply parsing: handles prose with brackets and `{"results":[...]}` wrappers,
+no crash. (4) Grants.gov funder shows the agency name (`agency`), not its code. (5) `rankGrants` validates and
+trims its input; only grants.gov / ec.europa.eu links are kept. Also: EU page size raised (many "open" calls
+are past their deadline and are filtered out); days-left counted by calendar date.
+Betel's preview test (2026-12-02): the full flow works (profile read correctly for VentureApply itself), but
+matches were weak (best 20/100: Grants.gov/EU mostly fund research, US organisations, EU consortia).
+Follow-ups: upload now also accepts PowerPoint (.pptx) and Word (.docx) (`src/lib/office-text.ts`, browser
+built-in unzip, no new dependency; slides + speaker notes; old .ppt/.doc refused with a clear message). Search
+words now asked in funders' theme words ("youth employment", "entrepreneurship"), not product features.
+HTML entities in Grants.gov titles decoded. Better-fitting sources for African startups = G2 (see chat).
+
 ## AI fallback fix (2026-12-02): branch `fix/ai-models`
 Betel hit "All AI providers failed" on the grant finder: Gemini 503 (overloaded, temporary), and both backups
 were broken: Groq retired `llama-3.3-70b-versatile`, OpenRouter retired `anthropic/claude-3-haiku`. So any busy
@@ -551,3 +575,19 @@ moment for Gemini broke every AI feature (CV import, matching, tailoring, extens
   go to the server log (`[ai]`).
 Checks: build passes; type errors unchanged (3); fallback order tested with fake responses (4 scenarios).
 **To verify on the preview:** the new Groq/OpenRouter model ids (no keys in the sandbox to check them).
+
+## #52 merged (2026-12-02): Betel tested the AI fallback fix on the preview ("worked well"). Merged into feature/grant-finder too.
+
+## G2 research (2026-12-02): docs/research/grant-funders-2026-12.md + shareable page. Recommendation: curated funder list; no reusable free feed of open calls. Waiting for Betel.
+
+## Grant finder G2 (2026-12-02): same branch `feature/grant-finder`; Betel accepted the recommendation
+- `src/lib/grant-programmes.ts`: the 24 researched programmes (funder, type, amount, eligibility, themes, usual
+  window months, official link, notes such as "Ethiopia likely not eligible" or "unconfirmed"). Reviewed date
+  shown on the page; review about twice a year.
+- Every search adds them to the Grants.gov / EU results (databases capped at 36); the AI ranks all together and
+  now also checks country, age and organisation type against eligibility (clear mismatch = below 30).
+- Programme rows show "Usually Jan – Mar" and a green "Usually open now" when this month is in the window
+  (windows over New Year handled). Source label "VentureApply list".
+- `rankGrants` takes hand-picked programmes from the server's own list by id, never from the client.
+Checks: build passes; type errors unchanged (3); list logic tested (24 programmes, ids unique, Dec–Jan window).
+Review (fresh-context agent): fixed both findings. Hand-picked ids are de-duplicated (a crafted request could repeat one thousands of times). Ranking now runs in parallel batches of 20 (2048 output tokens each), so each prompt fits Groq's free-tier limit and answers cannot be cut off; a failed batch marks only its own items "Not ranked".

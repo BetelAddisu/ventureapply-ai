@@ -44,7 +44,9 @@ function Privacy() {
         Some features use AI: reading an uploaded CV, scoring how well a job matches your CV, tailoring suggestions,
         and suggested answers to job-specific questions. For these, the relevant text (for example your CV and the job
         description or question) is sent to an AI provider: <b>Google Gemini</b>, and as fallbacks <b>Groq</b> or{" "}
-        <b>OpenRouter</b>. Declarations and sensitive questions are not sent for AI suggestions.
+        <b>OpenRouter</b>. Declarations and sensitive questions are not sent for AI suggestions. The grant finder sends
+        the project text you add to the same AI providers to summarise it and rank funding calls; it is not stored.
+        Its search words (not your document) are sent to Grants.gov and the EU Funding &amp; Tenders portal.
       </p>
 
       <h2>4. Who helps us (service providers)</h2>
