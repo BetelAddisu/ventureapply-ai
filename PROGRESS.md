@@ -605,3 +605,4 @@ Review (fresh-context agent): fixed both findings. Hand-picked ids are de-duplic
 - Find Grants: "Save as a project" (fills and saves the full profile from the same text).
 - AI JSON helpers moved to `src/lib/ai-json.ts`. Privacy page: one line on projects and proposals.
 Checks: build passes; type errors unchanged (3).
+Review (fresh-context agent) fixes: saving a new project put the editor on an empty form (next save would wipe it) → saved row goes into the cache first; deleting re-selected the deleted project → selection set from the remaining list.

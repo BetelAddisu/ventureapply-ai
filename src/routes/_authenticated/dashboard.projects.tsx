@@ -78,12 +78,14 @@ function ProjectsPage() {
           key={selected}
           project={current}
           onSaved={(p) => {
-            qc.invalidateQueries({ queryKey: ["grant-projects"] });
+            // Put the saved row in the cache first, so the editor re-opens with it (not an empty form).
+            qc.setQueryData<GrantProject[]>(["grant-projects"], (old = []) => [p, ...old.filter((x) => x.id !== p.id)]);
             setSelected(p.id);
           }}
-          onDeleted={() => {
-            qc.invalidateQueries({ queryKey: ["grant-projects"] });
-            setSelected(null);
+          onDeleted={(id) => {
+            const rest = projects.filter((x) => x.id !== id);
+            qc.setQueryData<GrantProject[]>(["grant-projects"], rest);
+            setSelected(rest[0]?.id ?? "new");
           }}
         />
       )}
@@ -98,7 +100,7 @@ function ProjectEditor({
 }: {
   project?: GrantProject;
   onSaved: (p: GrantProject) => void;
-  onDeleted: () => void;
+  onDeleted: (id: string) => void;
 }) {
   const saveFn = useServerFn(saveGrantProject);
   const delFn = useServerFn(deleteGrantProject);
@@ -177,7 +179,7 @@ function ProjectEditor({
     try {
       await delFn({ data: { id: project.id } });
       toast.success("Project deleted.");
-      onDeleted();
+      onDeleted(project.id);
     } catch (e: any) {
       toast.error(e.message ?? "Could not delete.");
       setBusy("");
