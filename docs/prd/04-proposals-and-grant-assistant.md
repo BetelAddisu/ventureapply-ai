@@ -1,6 +1,6 @@
 # PRD 04: Proposal tailoring and grant-filling assistant
 
-Status: **Draft, waiting for Betel's approval** (2026-12-02).
+Status: **Approved** (2026-12-02). Betel: "I agree … go ahead with 1, 2, 3" (two tables, the three milestones, the name, the concept note). Built as PRs 54–56.
 Tags: **Stated** = Betel said it. **Proposed** = my suggestion. **To verify** = check during the build.
 Research: `docs/research/grant-applications-2026-12.md`.
 
