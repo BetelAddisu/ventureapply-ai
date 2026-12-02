@@ -1,6 +1,8 @@
 # PRD 03: Grant finder
 
-Status: **Draft, waiting for Betel's approval** (2026-12-02). Nothing is built yet.
+Status: **Approved** (2026-12-02). Betel: "what you came up with is good"; regions: any funding that is found
+(no regional limit). Betel shared the Grants.gov API docs: `search2` and `fetchOpportunity`, both POST to
+`https://api.grants.gov/v1/api/...`, no authentication. Start with G1.
 Tags: **Stated** = Betel said it. **Proposed** = my suggestion. **To verify** = check during the build.
 
 ## Idea (Stated)
