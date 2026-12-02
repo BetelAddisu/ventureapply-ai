@@ -383,9 +383,19 @@ function ProposalEditor({ id }: { id: string }) {
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState<"" | "saving" | "drafting">("");
   const [showCall, setShowCall] = useState(false);
+  // Latest state for async actions (drafting, saving) so they never work on a stale copy.
+  const pRef = useRef<Proposal | null>(null);
+  pRef.current = p;
   useEffect(() => {
     if (loaded && !p) setP(loaded);
   }, [loaded, p]);
+  // Warn before leaving with unsaved changes.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   const update = (patch: Partial<Proposal>) => {
     setP((cur) => (cur ? { ...cur, ...patch } : cur));
@@ -407,7 +417,8 @@ function ProposalEditor({ id }: { id: string }) {
       const saved = await saveFn({ data: cur });
       qc.setQueryData(["proposal", id], saved);
       qc.invalidateQueries({ queryKey: ["proposals"] });
-      setDirty(false);
+      // Only "saved" if nothing changed while the request was running.
+      if (pRef.current === cur) setDirty(false);
       if (!quiet) toast.success("Saved.");
     } catch (e: any) {
       toast.error(e.message ?? "Could not save.");
@@ -424,12 +435,17 @@ function ProposalEditor({ id }: { id: string }) {
     setBusy("drafting");
     try {
       const drafts = await draftFn({ data: { project_id: p.project_id, questions: empty, call: { title: p.title, funder: p.funder ?? "", call_info: p.call_info } } });
+      // Merge into the CURRENT state, and only into answers that are still empty
+      // (the user may have typed or redrafted while this was running).
       const now = new Date().toISOString();
+      const cur = pRef.current ?? p;
+      const fresh = Object.entries(drafts).filter(([k]) => !cur.answers[k]?.text.trim());
       const next: Proposal = {
-        ...p,
-        answers: { ...p.answers, ...Object.fromEntries(Object.entries(drafts).map(([k, v]) => [k, { text: v, ai: true, updated_at: now }])) },
+        ...cur,
+        answers: { ...cur.answers, ...Object.fromEntries(fresh.map(([k, v]) => [k, { text: v, ai: true, updated_at: now }])) },
       };
       setP(next);
+      setDirty(true);
       const missing = empty.length - Object.keys(drafts).length;
       toast.success(`Drafted ${Object.keys(drafts).length} answers${missing ? ` (${missing} failed, try again)` : ""}. Check each one.`);
       await save(next, true);
@@ -689,7 +705,7 @@ function AnswerCard({
         )}
       </div>
       {q.guidance && <p className="text-xs text-muted-foreground">{q.guidance}</p>}
-      <Textarea value={text} onChange={(e) => onChange(e.target.value)} rows={Math.min(18, Math.max(5, Math.ceil(text.length / 90)))} aria-label={`Answer ${n}`} placeholder="Write your answer, or press Draft." />
+      <Textarea value={text} readOnly={!!busy} onChange={(e) => onChange(e.target.value)} rows={Math.min(18, Math.max(5, Math.ceil(text.length / 90)))} aria-label={`Answer ${n}`} placeholder="Write your answer, or press Draft." />
       {adds > 0 && (
         <p className="text-xs text-amber-700 dark:text-amber-400">
           {adds} missing fact{adds > 1 ? "s" : ""} marked [add: …]. Replace them, or add the facts to your project and redraft.

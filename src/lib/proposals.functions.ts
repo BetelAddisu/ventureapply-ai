@@ -142,6 +142,16 @@ export const saveProposal = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }): Promise<Proposal> => {
     const { id, ...row } = data;
+    // A proposal can only point to one of the user's own projects.
+    if (row.project_id) {
+      const { data: own } = await context.supabase
+        .from("grant_projects")
+        .select("id")
+        .eq("id", row.project_id)
+        .eq("user_id", context.userId)
+        .maybeSingle();
+      if (!own) row.project_id = null;
+    }
     const now = new Date().toISOString();
     if (id) {
       const { data: r, error } = await context.supabase

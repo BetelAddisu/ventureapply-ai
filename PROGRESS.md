@@ -622,3 +622,4 @@ Checks: build passes; type errors unchanged (3).
 Checks: build passes; type errors unchanged (3).
 
 Review (fresh-context agent) fixes: saving a new project put the editor on an empty form (next save would wipe it) → saved row goes into the cache first; deleting re-selected the deleted project → selection set from the remaining list.
+Review (fresh-context agent) fixes for P2: "Draft empty answers" merges into the current state and only into still-empty answers (no lost typing); "saved" only when nothing changed during the request, plus a leave-page warning; an answer is read-only while the AI works on it; saveProposal only links the user's own projects.
