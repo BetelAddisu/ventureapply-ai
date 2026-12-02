@@ -3,6 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { searchAllSources, type JobSource, type LocationType } from "@/lib/jobs.functions";
 import { esc, sendMessage } from "@/lib/telegram.server";
+import { offersRelocation } from "@/lib/relocation";
 
 const APP = "https://ventureapply-ai.vercel.app";
 const PER_ALERT = 5;
@@ -23,7 +24,7 @@ export async function runAlert(sb: SupabaseClient, a: AlertRow, chatId: string, 
   const title = `“${esc(a.query)}”${where ? ` (${esc(where)})` : ""}`;
   if (fresh.length) {
     const lines = fresh.map(
-      (j, i) => `${i + 1}. <b>${esc(j.job_title)}</b>\n   ${esc(j.company)}${j.location ? ` · ${esc(j.location)}` : ""}\n   <a href="${esc(j.url!)}">Open job</a>`,
+      (j, i) => `${i + 1}. <b>${esc(j.job_title)}</b>\n   ${esc(j.company)}${j.location ? ` · ${esc(j.location)}` : ""}\n   ${offersRelocation(j.source, j.job_description) ? "🌍 Visa / relocation\n   " : ""}<a href="${esc(j.url!)}">Open job</a>`,
     );
     const res = await sendMessage(
       chatId,

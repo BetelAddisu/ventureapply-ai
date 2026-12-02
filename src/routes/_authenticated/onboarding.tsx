@@ -84,6 +84,7 @@ function Onboarding() {
   const [workType, setWorkType] = useState("");
   const [notice, setNotice] = useState("");
   const [salary, setSalary] = useState("");
+  const [sponsorship, setSponsorship] = useState("");
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setEmail((e) => e || data.user?.email || ""));
@@ -142,6 +143,8 @@ function Onboarding() {
             notice_period: notice,
             salary_expectation: salary,
             languages: langRows,
+            // Only when answered, so an empty answer never overwrites one saved earlier.
+            ...(sponsorship ? { needs_sponsorship: sponsorship } : {}),
           },
           cv: {
             profile: { name: name.trim(), title, email, phone, summary, location },
@@ -397,6 +400,19 @@ function Onboarding() {
                       ))}
                     </SelectContent>
                   </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Do you need visa sponsorship?</Label>
+                  <Select value={sponsorship || undefined} onValueChange={setSponsorship}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose…" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Yes">Yes, to work abroad</SelectItem>
+                      <SelectItem value="No">No</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">If yes, Find Jobs starts with visa-sponsored jobs.</p>
                 </div>
                 <div className="space-y-1.5 sm:col-span-2">
                   <p className="text-sm font-medium">Daily job alerts (optional)</p>
