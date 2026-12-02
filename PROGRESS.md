@@ -640,3 +640,11 @@ Review (fresh-context agent) fixes for P2: "Draft empty answers" merges into the
 Checks: build passes; type errors unchanged (3); extension builds and type-checks; sample-form test in
 headless Chromium: 6 fields filled (4 project + 2 tailored), declaration checkbox and signature untouched,
 user's text kept, too-long answer reported, Insert works in a contenteditable editor, nothing submitted.
+Review (fresh-context agent), all 7 fixed: rich-text writes select only inside the target editor and only
+fill empty editors (no page-wide select-all, no textContent wipe); Insert adds at the cursor and never replaces
+text; the draft route re-reads and appends (no lost web edits) and reports `saved` honestly (40-question cap);
+saveProposal keeps questions added elsewhere and the editor merges them on refetch; select options: exact,
+number-in-range (15 → "11-50", not "151-200") or clear prefix only; one-word labels ("Budget") can match;
+listener re-registers after an extension reload. Also: wrapper editors use their inner editor, labels are not
+taken from a whole form block. Browser test re-run: all cases pass (range select, one-word match, insert keeps
+text, declaration and signature untouched, nothing submitted).

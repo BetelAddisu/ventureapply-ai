@@ -72,21 +72,31 @@ export const Route = createFileRoute("/api/extension/grant-draft")({
         const done = questions.filter((q) => drafts[q.id]);
         if (!done.length) return json({ error: "The AI could not draft answers right now. Please try again in a minute." }, 503);
 
-        // Save into the proposal so the user can edit them in VentureApply.
+        // Save into the proposal so the user can edit them in VentureApply. Re-read right before writing and
+        // append (never overwrite), so edits saved in the web app meanwhile are kept.
         const now = new Date().toISOString();
-        const oldQs = Array.isArray(prop.questions) ? (prop.questions as any[]) : [];
-        const oldAs = (prop.answers && typeof prop.answers === "object" ? prop.answers : {}) as Record<string, unknown>;
-        await sb
-          .from("grant_proposals")
-          .update({
-            questions: [...oldQs, ...done].slice(0, 40),
-            answers: { ...oldAs, ...Object.fromEntries(done.map((q) => [q.id, { text: drafts[q.id], ai: true, updated_at: now }])) },
-            updated_at: now,
-          })
-          .eq("id", prop.id)
-          .eq("user_id", u.user.id);
+        let saved = false;
+        const { data: fresh } = await sb.from("grant_proposals").select("questions, answers").eq("id", prop.id).eq("user_id", u.user.id).single();
+        if (fresh) {
+          const oldQs = Array.isArray(fresh.questions) ? (fresh.questions as any[]) : [];
+          const oldAs = (fresh.answers && typeof fresh.answers === "object" ? fresh.answers : {}) as Record<string, unknown>;
+          const add = done.slice(0, Math.max(0, 40 - oldQs.length));
+          if (add.length) {
+            const { error: upErr } = await sb
+              .from("grant_proposals")
+              .update({
+                questions: [...oldQs, ...add],
+                answers: { ...oldAs, ...Object.fromEntries(add.map((q) => [q.id, { text: drafts[q.id], ai: true, updated_at: now }])) },
+                updated_at: now,
+              })
+              .eq("id", prop.id)
+              .eq("user_id", u.user.id);
+            if (upErr) console.error("[grant-draft] save failed:", upErr.message);
+            saved = !upErr && add.length === done.length;
+          }
+        }
 
-        return json({ answers: done.map((q) => ({ text: q.text, answer: drafts[q.id] })) });
+        return json({ saved, answers: done.map((q) => ({ text: q.text, answer: drafts[q.id] })) });
       },
     },
   },

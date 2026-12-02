@@ -206,7 +206,9 @@ async function draftMissing(items: Unmatched[]) {
     if (!res.ok) throw new Error(body.error ?? `Error ${res.status}`);
     drafted = [...drafted, ...(body.answers ?? []).map((a: any) => ({ question: String(a.text), answer: String(a.answer) }))];
     renderAnswers();
-    msg(`Drafted ${body.answers?.length ?? 0} answers. Press Fill this page again to put them in, then check each one.`);
+    msg(
+      `Drafted ${body.answers?.length ?? 0} answers${body.saved ? " and saved them to the proposal" : " (not all could be saved to the proposal: it may be full, so copy what you need)"}. Press Fill this page again to put them in, then check each one.`,
+    );
     btn.textContent = "Drafted";
   } catch (e: any) {
     msg(e.message ?? String(e));

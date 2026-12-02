@@ -155,6 +155,22 @@ export const saveProposal = createServerFn({ method: "POST" })
     }
     const now = new Date().toISOString();
     if (id) {
+      // Keep questions added elsewhere since the editor loaded (e.g. drafted by the Grant Assistant
+      // extension): the editor never deletes questions, so anything it doesn't know is kept.
+      const { data: existing } = await context.supabase
+        .from("grant_proposals")
+        .select("questions, answers")
+        .eq("id", id)
+        .eq("user_id", context.userId)
+        .maybeSingle();
+      if (existing) {
+        const known = new Set(row.questions.map((q) => q.id));
+        const extra = cleanQuestions(existing.questions).filter((q) => !known.has(q.id));
+        if (extra.length) {
+          row.questions = [...row.questions, ...extra].slice(0, 40);
+          row.answers = { ...cleanAnswers(existing.answers, extra), ...row.answers };
+        }
+      }
       const { data: r, error } = await context.supabase
         .from("grant_proposals")
         .update({ ...row, updated_at: now } as any)

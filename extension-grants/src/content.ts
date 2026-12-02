@@ -34,6 +34,8 @@ function fields(): Field[] {
     const r = el.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) return false;
     if ((el as HTMLInputElement).disabled || (el as HTMLInputElement).readOnly) return false;
+    // A wrapper (e.g. role=textbox) around a real editor: use the inner editor only.
+    if (!el.isContentEditable && !(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) && el.querySelector("[contenteditable]")) return false;
     if (el.closest("[contenteditable=true]") && el.closest("[contenteditable=true]") !== el && el.getAttribute("contenteditable") == null) return false;
     return true;
   });
@@ -63,7 +65,8 @@ function labelOf(el: HTMLElement): string {
         .map((c) => c.textContent)
         .join(" "),
     );
-    if (text.length >= 4 && text.length <= 800) return text;
+    if (text.length > 400) break; // reached a block with many questions: no clear label
+    if (text.length >= 4) return text;
   }
   return clean(el.getAttribute("placeholder") || el.getAttribute("name"));
 }
@@ -92,10 +95,53 @@ function outline(el: HTMLElement) {
   el.style.outlineOffset = "1px";
 }
 
+/** Pick a select option: exact text, a number inside a range ("11-50"), or a clear text match. */
+function pickOption(el: HTMLSelectElement, value: string): HTMLOptionElement | undefined {
+  const v = value.trim().toLowerCase();
+  if (!v) return undefined;
+  const opts = [...el.options].filter((o) => o.value !== "");
+  const exact = opts.find((o) => clean(o.text).toLowerCase() === v);
+  if (exact) return exact;
+  const num = Number(v.replace(/[^\d.]/g, ""));
+  if (/^\D*\d[\d,.]*\D*$/.test(v) && Number.isFinite(num)) {
+    // Numbers only match ranges like "11-50", "11 to 50", "200+" (never a substring: 15 ≠ 151-200).
+    return opts.find((o) => {
+      const t = clean(o.text).replace(/,/g, "");
+      const r = /(\d+)\s*(?:-|–|to)\s*(\d+)/.exec(t);
+      if (r) return num >= Number(r[1]) && num <= Number(r[2]);
+      const plus = /(\d+)\s*\+|more than\s*(\d+)|over\s*(\d+)/i.exec(t);
+      return plus ? num >= Number(plus[1] ?? plus[2] ?? plus[3]) : false;
+    });
+  }
+  return v.length >= 3 ? opts.find((o) => clean(o.text).toLowerCase().startsWith(v)) : undefined;
+}
+
+/** The editable element itself, or the editor inside a wrapper (role=textbox divs etc.). */
+function editableOf(el: HTMLElement): HTMLElement | null {
+  if (el.isContentEditable) return el;
+  return el.querySelector<HTMLElement>("[contenteditable=''], [contenteditable=true]");
+}
+
+/** Type into a rich-text editor at a range inside it only (never a page-wide select-all). */
+function typeInEditor(ed: HTMLElement, value: string, replaceAll: boolean): boolean {
+  ed.focus();
+  if (!(document.activeElement === ed || ed.contains(document.activeElement))) return false;
+  const sel = window.getSelection();
+  if (!sel) return false;
+  const inside = sel.rangeCount > 0 && ed.contains(sel.getRangeAt(0).commonAncestorContainer);
+  if (replaceAll || !inside) {
+    const range = document.createRange();
+    range.selectNodeContents(ed);
+    if (!replaceAll) range.collapse(false); // append at the end
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+  return document.execCommand("insertText", false, value);
+}
+
 function write(el: Field, value: string): boolean {
   if (el instanceof HTMLSelectElement) {
-    const v = value.toLowerCase();
-    const opt = [...el.options].find((o) => clean(o.text).toLowerCase() === v) ?? [...el.options].find((o) => v && clean(o.text).toLowerCase().includes(v));
+    const opt = pickOption(el, value);
     if (!opt) return false;
     el.value = opt.value;
   } else if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
@@ -104,10 +150,9 @@ function write(el: Field, value: string): boolean {
     Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(el, value);
     el.dispatchEvent(new Event("input", { bubbles: true }));
   } else {
-    // Rich-text editors (Quill, ProseMirror, Draft.js…): type through the editor's own input handling.
-    el.focus();
-    document.execCommand("selectAll", false);
-    if (!document.execCommand("insertText", false, value)) el.textContent = value;
+    const ed = editableOf(el as HTMLElement);
+    if (!ed || clean(ed.textContent)) return false; // only empty editors
+    if (!typeInEditor(ed, value, true)) return false;
   }
   for (const t of ["change", "blur"]) el.dispatchEvent(new Event(t, { bubbles: true }));
   outline(el as HTMLElement);
@@ -118,12 +163,16 @@ function write(el: Field, value: string): boolean {
 const STOP = new Set("a an the and or of to in for on with your you our we is are be this that what how why which who please describe explain tell us about give provide list briefly max maximum words characters".split(" "));
 const tokens = (t: string) => new Set(t.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)));
 function similarity(a: string, b: string) {
+  if (clean(a).toLowerCase() === clean(b).toLowerCase()) return 1;
   const A = tokens(a);
   const B = tokens(b);
   if (!A.size || !B.size) return 0;
   let shared = 0;
   for (const w of A) if (B.has(w)) shared++;
-  return shared < 2 ? 0 : shared / Math.min(A.size, B.size);
+  const min = Math.min(A.size, B.size);
+  // Short labels ("Budget", "Impact") need all their words; longer ones at least two shared words.
+  if (shared < 2 && !(min <= 2 && shared === min)) return 0;
+  return shared / min;
 }
 
 // Short organisation fields → project profile keys.
@@ -214,22 +263,35 @@ function fill(payload: FillPayload): FillReport {
   return report;
 }
 
-/** Insert text into the field the user last clicked (works in most editors). */
+/** Insert text at the cursor of the field the user last clicked; never replaces what is there. */
 function insert(text: string): { ok: boolean; error?: string } {
   let el = document.activeElement as HTMLElement | null;
   while (el && el.shadowRoot?.activeElement) el = el.shadowRoot.activeElement as HTMLElement;
   if (!el || el === document.body) return { ok: false, error: "Click into the form field first, then press Insert." };
   if (el.tagName === "IFRAME") return { ok: false, error: "This editor is inside a frame. Use Copy and paste it (Ctrl+V)." };
-  if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el.isContentEditable)) {
-    return { ok: false, error: "The selected element is not a text field. Click into the field first." };
-  }
   if (LEGAL.test(labelOf(el))) return { ok: false, error: "This looks like a declaration. Please fill it yourself." };
-  write(el, text);
+  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+    const start = el.selectionStart ?? el.value.length;
+    const end = el.selectionEnd ?? el.value.length;
+    const before = el.value.slice(0, start);
+    const sep = before && !/\s$/.test(before) ? " " : "";
+    el.setRangeText(sep + text, start, end, "end");
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+    outline(el);
+    return { ok: true };
+  }
+  const ed = editableOf(el);
+  if (!ed) return { ok: false, error: "The selected element is not a text field. Click into the field first." };
+  if (!typeInEditor(ed, text, false)) return { ok: false, error: "Could not type into this editor. Use Copy and paste it (Ctrl+V)." };
+  outline(ed);
   return { ok: true };
 }
 
-if (!(window as any).__vgListening) {
-  (window as any).__vgListening = true;
+// One listener per extension runtime (a reloaded extension injects again and must listen again).
+const RUNTIME = chrome.runtime.id ?? "vg";
+if ((window as any).__vgListening !== RUNTIME) {
+  (window as any).__vgListening = RUNTIME;
   chrome.runtime.onMessage.addListener((msg: any, _sender: any, reply: (r: unknown) => void) => {
     if (msg?.type === "VG_FILL") reply(fill(msg.payload as FillPayload));
     else if (msg?.type === "VG_INSERT") reply(insert(String(msg.text ?? "")));

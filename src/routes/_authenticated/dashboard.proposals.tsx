@@ -376,7 +376,7 @@ function ProposalEditor({ id }: { id: string }) {
   const delFn = useServerFn(deleteProposal);
   const draftFn = useServerFn(draftAnswers);
   const projectsFn = useServerFn(listGrantProjects);
-  const { data: loaded, error } = useQuery({ queryKey: ["proposal", id], queryFn: () => getFn({ data: { id } }), staleTime: Infinity });
+  const { data: loaded, error } = useQuery({ queryKey: ["proposal", id], queryFn: () => getFn({ data: { id } }), refetchOnWindowFocus: true });
   const { data: projects = [] } = useQuery({ queryKey: ["grant-projects"], queryFn: () => projectsFn() });
 
   const [p, setP] = useState<Proposal | null>(null);
@@ -387,8 +387,24 @@ function ProposalEditor({ id }: { id: string }) {
   const pRef = useRef<Proposal | null>(null);
   pRef.current = p;
   useEffect(() => {
-    if (loaded && !p) setP(loaded);
-  }, [loaded, p]);
+    if (!loaded) return;
+    if (!p) return setP(loaded);
+    // Questions added elsewhere (Grant Assistant drafts) appear here without touching local edits.
+    const known = new Set(p.questions.map((q) => q.id));
+    const extra = loaded.questions.filter((q) => !known.has(q.id));
+    if (extra.length) {
+      setP((cur) =>
+        cur
+          ? {
+              ...cur,
+              questions: [...cur.questions, ...extra],
+              answers: { ...Object.fromEntries(extra.flatMap((q) => (loaded.answers[q.id] ? [[q.id, loaded.answers[q.id]]] : []))), ...cur.answers },
+            }
+          : cur,
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded]);
   // Warn before leaving with unsaved changes.
   useEffect(() => {
     if (!dirty) return;
