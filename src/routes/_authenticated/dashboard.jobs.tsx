@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,7 @@ import { TelegramConnect } from "@/components/telegram-connect";
 import { toast } from "sonner";
 import { fetchJobs, logUserSearch, scrapeJob } from "@/lib/jobs.functions";
 import { RELOCATION_BOARDS } from "@/lib/relocation";
+import { getApplicantProfile } from "@/lib/applicant.functions";
 import {
   listMyApplications,
   listMyJobs,
@@ -58,7 +59,15 @@ function SearchBar({ onDone }: { onDone: () => void }) {
   const [country, setCountry] = useState("anywhere");
   const [workType, setWorkType] = useState<WorkType>("any");
   const [source, setSource] = useState<JobSource>("all");
+  const [sourceTouched, setSourceTouched] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Users who said they need visa sponsorship start with visa-sponsored jobs.
+  const profileFn = useServerFn(getApplicantProfile);
+  const { data: profile } = useQuery({ queryKey: ["applicant-profile"], queryFn: () => profileFn(), staleTime: 5 * 60_000 });
+  const needsVisa = profile?.fields?.needs_sponsorship === "Yes";
+  useEffect(() => {
+    if (needsVisa && !sourceTouched) setSource("relocation");
+  }, [needsVisa, sourceTouched]);
   const fetchJobsFn = useServerFn(fetchJobs);
   const logSearchFn = useServerFn(logUserSearch);
   const createAlertFn = useServerFn(createAlert);
@@ -127,7 +136,14 @@ function SearchBar({ onDone }: { onDone: () => void }) {
           onWorkType={setWorkType}
           disabled={busy}
         />
-        <SourceSelect value={source} onChange={setSource} disabled={busy} />
+        <SourceSelect
+          value={source}
+          onChange={(v) => {
+            setSourceTouched(true);
+            setSource(v);
+          }}
+          disabled={busy}
+        />
         <Button onClick={run} disabled={busy} className="sm:w-[120px]">
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Search"}
         </Button>
@@ -318,7 +334,9 @@ function FindJobs() {
   const { data: apps } = useSuspenseQuery(appsQO);
   const [linkOpen, setLinkOpen] = useState(false);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [visaOnly, setVisaOnly] = useState(false);
   const trackFn = useServerFn(trackApplication);
+  const visaCount = useMemo(() => jobs.filter((j) => j.relocation).length, [jobs]);
 
   const savedJobIds = useMemo(() => new Set(apps.map((a) => a.job_id).filter(Boolean)), [apps]);
 
@@ -326,12 +344,13 @@ function FindJobs() {
   const groups = useMemo(() => {
     const m = new Map<string, ScrapedJob[]>();
     for (const j of jobs) {
+      if (visaOnly && !j.relocation) continue;
       const k = j.search_query ?? "Added by link";
       if (!m.has(k)) m.set(k, []);
       m.get(k)!.push(j);
     }
     return [...m.entries()];
-  }, [jobs]);
+  }, [jobs, visaOnly]);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["my-jobs"] });
 
@@ -372,12 +391,28 @@ function FindJobs() {
       <AlertsPanel />
       <AddByLink open={linkOpen} onClose={() => setLinkOpen(false)} onDone={refresh} />
 
+      {(visaCount > 0 || visaOnly) && (
+        <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="h-4 w-4 accent-primary"
+            checked={visaOnly}
+            onChange={(e) => setVisaOnly(e.target.checked)}
+          />
+          Show only visa / relocation jobs <span className="text-muted-foreground">({visaCount})</span>
+        </label>
+      )}
+
       {groups.length === 0 ? (
         <Card className="border-border">
           <EmptyState
             icon={<Search className="h-7 w-7" />}
-            title="No searches yet"
-            desc="Search for a job title above. To find jobs that fit your CV instead, use Jobs for my CV."
+            title={visaOnly ? "No visa / relocation jobs yet" : "No searches yet"}
+            desc={
+              visaOnly
+                ? "Try the source “Visa sponsorship / relocation”, or untick the filter to see all jobs."
+                : "Search for a job title above. To find jobs that fit your CV instead, use Jobs for my CV."
+            }
           />
         </Card>
       ) : (

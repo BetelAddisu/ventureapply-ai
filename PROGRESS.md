@@ -519,9 +519,20 @@ no badge). (3) Arbeitnow items without a title or link are skipped. 14 wording t
 ## #46 merged (2026-12-02): Betel tested the relocation search on the preview and said "merge".
 Note for later: Arbeitnow's terms ask for a monthly fee for commercial use, so contact them before charging users.
 
+## Visa preference (2026-12-02): branch `feature/visa-preference`; Betel approved suggestions 2–4
+- Sign-up wizard (step 4) asks "Do you need visa sponsorship?" (optional). Saved to the existing applicant
+  profile field `needs_sponsorship` ("Yes"/"No"), only when answered. No database change.
+- Find Jobs: if the profile says Yes, the source starts as "Visa sponsorship / relocation" (until the user changes it).
+- Find Jobs: "Show only visa / relocation jobs (N)" tick box, shown when any saved job has the badge.
+- Telegram alerts: "🌍 Visa / relocation" line under jobs that offer it.
+Checks: build passes; type errors unchanged (3).
+Review (fresh-context agent): no bugs; applied its tip to refresh the cached profile after sign-up.
+
 ## Status summary (2026-12-02): docs only
 ROADMAP "Status and open items" rewritten: milestone table (original plan 5/5 done, with what was skipped),
 extras beyond the plan, open items with owner and size, 5 proposed suggestions (not approved), known limits
 (incl. what "save up to 3 searches" means: 3 different saved searches, up to 5 new jobs each per morning).
 
 ## PRD 03 Grant finder drafted (2026-12-02): docs/prd/03-grant-finder.md, waiting for Betel's approval.
+
+## #49 merged (2026-12-02): Betel tested the visa preference on the preview, all passed (Telegram badge not tried: Telegram not connected yet).

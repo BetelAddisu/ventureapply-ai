@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -57,6 +58,7 @@ function Choice({ active, onClick, title, sub }: { active: boolean; onClick: () 
 function Onboarding() {
   const navigate = useNavigate();
   const finishFn = useServerFn(completeOnboarding);
+  const queryClient = useQueryClient();
   const parseFn = useServerFn(parseCV);
   const fileRef = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState(0);
@@ -84,6 +86,7 @@ function Onboarding() {
   const [workType, setWorkType] = useState("");
   const [notice, setNotice] = useState("");
   const [salary, setSalary] = useState("");
+  const [sponsorship, setSponsorship] = useState("");
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setEmail((e) => e || data.user?.email || ""));
@@ -142,6 +145,8 @@ function Onboarding() {
             notice_period: notice,
             salary_expectation: salary,
             languages: langRows,
+            // Only when answered, so an empty answer never overwrites one saved earlier.
+            ...(sponsorship ? { needs_sponsorship: sponsorship } : {}),
           },
           cv: {
             profile: { name: name.trim(), title, email, phone, summary, location },
@@ -153,6 +158,7 @@ function Onboarding() {
           },
         },
       });
+      queryClient.invalidateQueries({ queryKey: ["applicant-profile"] });
       toast.success("Profile ready. Your CV is filled in.");
       navigate({ to: "/dashboard/cv-builder" });
     } catch (e: any) {
@@ -397,6 +403,19 @@ function Onboarding() {
                       ))}
                     </SelectContent>
                   </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Do you need visa sponsorship?</Label>
+                  <Select value={sponsorship || undefined} onValueChange={setSponsorship}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose…" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Yes">Yes, to work abroad</SelectItem>
+                      <SelectItem value="No">No</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">If yes, Find Jobs starts with visa-sponsored jobs.</p>
                 </div>
                 <div className="space-y-1.5 sm:col-span-2">
                   <p className="text-sm font-medium">Daily job alerts (optional)</p>
