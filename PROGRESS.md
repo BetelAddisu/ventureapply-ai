@@ -591,3 +591,5 @@ Checks: build passes; type errors unchanged (3); fallback order tested with fake
 - `rankGrants` takes hand-picked programmes from the server's own list by id, never from the client.
 Checks: build passes; type errors unchanged (3); list logic tested (24 programmes, ids unique, Dec–Jan window).
 Review (fresh-context agent): fixed both findings. Hand-picked ids are de-duplicated (a crafted request could repeat one thousands of times). Ranking now runs in parallel batches of 20 (2048 output tokens each), so each prompt fits Groq's free-tier limit and answers cannot be cut off; a failed batch marks only its own items "Not ranked".
+
+## PRD 04 drafted (2026-12-02): proposal tailoring + Grant Assistant extension; research in docs/research/grant-applications-2026-12.md. #51 (grant finder G1+G2) merged after Betel tested it.
