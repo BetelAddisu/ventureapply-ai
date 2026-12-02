@@ -110,7 +110,7 @@ export function EmptyState({ icon, title, desc }: { icon: ReactNode; title: stri
   );
 }
 
-export type JobSource = "all" | "intl" | "companies" | "general";
+export type JobSource = "all" | "intl" | "companies" | "general" | "relocation";
 
 export function SourceSelect({
   value,
@@ -131,6 +131,7 @@ export function SourceSelect({
         <SelectItem value="intl">UN &amp; international orgs</SelectItem>
         <SelectItem value="companies">Top companies</SelectItem>
         <SelectItem value="general">General job boards</SelectItem>
+        <SelectItem value="relocation">Visa sponsorship / relocation</SelectItem>
       </SelectContent>
     </Select>
   );
@@ -139,6 +140,7 @@ export function SourceSelect({
 const SOURCE_LABEL: Record<string, string> = {
   serpapi: "Google Jobs",
   jobicy: "Jobicy",
+  arbeitnow: "Arbeitnow",
   reliefweb: "ReliefWeb",
   un_careers: "UN Careers",
   greenhouse: "company careers site",
@@ -146,3 +148,15 @@ const SOURCE_LABEL: Record<string, string> = {
   manual: "added by link",
 };
 export const sourceLabel = (s: string | null) => (s ? (SOURCE_LABEL[s] ?? s) : "");
+
+/** Small badge for jobs that mention visa sponsorship or relocation help. */
+export function RelocationBadge() {
+  return (
+    <span
+      className="inline-flex items-center rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400"
+      title="The posting mentions visa sponsorship or relocation help. Check the details on the employer's page."
+    >
+      Visa / relocation
+    </span>
+  );
+}
