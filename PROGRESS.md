@@ -590,3 +590,4 @@ Checks: build passes; type errors unchanged (3); fallback order tested with fake
   (windows over New Year handled). Source label "VentureApply list".
 - `rankGrants` takes hand-picked programmes from the server's own list by id, never from the client.
 Checks: build passes; type errors unchanged (3); list logic tested (24 programmes, ids unique, Dec–Jan window).
+Review (fresh-context agent): fixed both findings. Hand-picked ids are de-duplicated (a crafted request could repeat one thousands of times). Ranking now runs in parallel batches of 20 (2048 output tokens each), so each prompt fits Groq's free-tier limit and answers cannot be cut off; a failed batch marks only its own items "Not ranked".

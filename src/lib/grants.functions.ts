@@ -150,7 +150,8 @@ export const rankGrants = createServerFn({ method: "POST" })
     // Hand-picked programmes come from the server's own list, never from the client.
     const curated = new Map(curatedGrants().map((g) => [g.id, g]));
     const sent: any[] = Array.isArray(d?.grants) ? d.grants : [];
-    const fromList = sent.map((g) => curated.get(String(g?.id))).filter((g): g is Grant => !!g);
+    const curatedIds = [...new Set(sent.map((g) => String(g?.id ?? "")).filter((id) => curated.has(id)))];
+    const fromList = curatedIds.map((id) => curated.get(id)!);
     const grants: Grant[] = sent.filter((g) => !String(g?.id ?? "").startsWith("cur:")).slice(0, 40).map((g: any) => ({
       id: str(g?.id, 200),
       title: str(g?.title, 400),
@@ -168,13 +169,6 @@ export const rankGrants = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<RankedGrant[]> => {
     if (!data.grants.length) return [];
     const p = data.profile;
-    const list = data.grants
-      .map(
-        (g) =>
-          `[${g.id}] ${g.title} | ${g.funder} | ${g.window ?? `deadline ${g.deadline ?? "n/a"}`} | ${g.amount ?? ""}\n` +
-          `Eligibility: ${(g.eligibility ?? "see call").slice(0, 250)}\nAbout: ${g.description.slice(0, 350)}`,
-      )
-      .join("\n\n");
     const system = `You match funding calls to a project. Be strict and honest.
 Return ONLY a JSON array, no markdown: [{"id":"","score":0,"why":"","eligibility_note":""}]
 - One entry per call listed, same ids.
@@ -185,15 +179,29 @@ Return ONLY a JSON array, no markdown: [{"id":"","score":0,"why":"","eligibility
 - Check the project's country, organisation type and stage against each call's eligibility text
   (e.g. age limits, "Ethiopia", "sub-Saharan Africa", "women-led"); a clear mismatch = score below 30.
 - Never invent requirements that are not in the text.`;
-    const prompt =
+    const project =
       `Project: ${p.title}\n${p.summary}\nSector: ${p.sector}\nCountries: ${p.countries}\nStage: ${p.stage}\n` +
-      `Organisation: ${p.organisation_type}\nFunding needed: ${p.funding_needed}\n\nCalls:\n\n${list}`;
-    let scores: { id: string; score: number; why: string; eligibility_note?: string }[] = [];
-    try {
-      scores = asArray(parseJson(await callAIText(prompt, system, { maxOutputTokens: 6144 })));
-    } catch (e: any) {
-      console.error("[grants] ranking failed:", e?.message);
-    }
+      `Organisation: ${p.organisation_type}\nFunding needed: ${p.funding_needed}`;
+    const describe = (g: Grant) =>
+      `[${g.id}] ${g.title} | ${g.funder} | ${g.window ?? `deadline ${g.deadline ?? "n/a"}`} | ${g.amount ?? ""}\n` +
+      `Eligibility: ${(g.eligibility ?? "see call").slice(0, 220)}\nAbout: ${g.description.slice(0, 280)}`;
+    // Batches of 20 in parallel: each prompt stays small enough for every provider's limits
+    // (Groq's free tier counts input + max tokens per minute) and its answer can't be cut off.
+    const batches: Grant[][] = [];
+    for (let i = 0; i < data.grants.length; i += 20) batches.push(data.grants.slice(i, i + 20));
+    type Score = { id: string; score: number; why: string; eligibility_note?: string };
+    const results = await Promise.all(
+      batches.map(async (batch): Promise<Score[]> => {
+        try {
+          const prompt = `${project}\n\nCalls:\n\n${batch.map(describe).join("\n\n")}`;
+          return asArray(parseJson(await callAIText(prompt, system, { maxOutputTokens: 2048 })));
+        } catch (e: any) {
+          console.error("[grants] ranking batch failed:", e?.message);
+          return [];
+        }
+      }),
+    );
+    const scores = results.flat();
     const byId = new Map(scores.filter((s) => s && typeof s === "object").map((s) => [String(s.id), s]));
     return data.grants
       .map((g) => {
@@ -201,7 +209,7 @@ Return ONLY a JSON array, no markdown: [{"id":"","score":0,"why":"","eligibility
         return {
           ...g,
           score: Math.max(0, Math.min(100, Math.round(Number(s?.score ?? 0)))),
-          why: String(s?.why ?? (scores.length ? "" : "Not ranked: the AI was unavailable. Check the call yourself.")),
+          why: s ? String(s.why ?? "") : "Not ranked: the AI was unavailable. Check the call yourself.",
           eligibility_note: s?.eligibility_note ? String(s.eligibility_note) : null,
         };
       })
