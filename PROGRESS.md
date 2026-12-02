@@ -518,3 +518,8 @@ no badge). (3) Arbeitnow items without a title or link are skipped. 14 wording t
 
 ## #46 merged (2026-12-02): Betel tested the relocation search on the preview and said "merge".
 Note for later: Arbeitnow's terms ask for a monthly fee for commercial use, so contact them before charging users.
+
+## Status summary (2026-12-02): docs only
+ROADMAP "Status and open items" rewritten: milestone table (original plan 5/5 done, with what was skipped),
+extras beyond the plan, open items with owner and size, 5 proposed suggestions (not approved), known limits
+(incl. what "save up to 3 searches" means: 3 different saved searches, up to 5 new jobs each per morning).

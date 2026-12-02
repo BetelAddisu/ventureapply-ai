@@ -17,7 +17,7 @@ Rules:
 - Local Node fetch needs `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt` in this sandbox.
 - ReliefWeb RSS has bot protection: keep requests rare (24 h cache), never loop.
 Current status (2026-11-29): ON HOLD (Betel moved to another project). All PRs up to #46 merged and live (#46 = visa / relocation search, 2026-12-02).
-Untested in a browser: #43 (saved logins, batch apply). Open items: see docs/ROADMAP.md "Status and open items".
+Untested in a browser: #43 (saved logins, batch apply). Open items + proposed suggestions: see docs/ROADMAP.md "Status and open items" (original plan: 5/5 milestones done).
 Key server routes: /api/extension/suggest, /api/extension/logins, /api/telegram/webhook, /api/cron/daily-alerts.
 Secrets (Vercel): SUPABASE_SERVICE_ROLE_KEY, CRON_SECRET, CREDENTIALS_KEY, TELEGRAM_BOT_TOKEN, AI keys, SerpAPI.
 Extension: `npm run build:extension` → extension/dist; popup UI (side panel was unreliable in Brave).
