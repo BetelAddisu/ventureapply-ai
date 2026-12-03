@@ -1,6 +1,9 @@
 # PRD 05: Separate "Jobs" and "Funding" sections + website update
 
-Status: **Draft, waiting for Betel's approval** (2026-12-03).
+Status: **Approved** (2026-12-03). Betel: sidebar switch OK, "I agree with everything", incl. the wizard question.
+**Wording (Stated):** never "fund your idea" or "fund": VentureApply does not give money. It helps people *find*
+funding (grants, prizes, programmes) for their project or startup and prepare stronger applications, just like
+it helps them find jobs and apply. Headline chosen: "Find jobs and funding that fit you. Apply with less effort." 
 Tags: **Stated** = Betel said it. **Proposed** = my suggestion.
 
 ## Idea (Stated)
@@ -20,7 +23,7 @@ sign-in, but different tabs / sections. Update the website information too.
   sets which section opens first. Nothing is locked: both sections stay available to everyone.
 
 ## On the website (Proposed)
-- Hero: "Find a job. Fund your idea." with two tabs, **I'm looking for a job** / **I'm looking for funding**.
+- Hero: "Find jobs and funding that fit you. Apply with less effort." with two tabs, **I'm looking for a job** / **I'm looking for funding**.
   Each tab shows its own "how it works", features and sources. Links `/#jobs` and `/#funding` open the right tab
   (useful to share).
 - Updated facts: funding features (grant finder with Grants.gov, EU portal and 24 African programmes, proposal
