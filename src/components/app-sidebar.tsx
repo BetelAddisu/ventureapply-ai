@@ -6,7 +6,7 @@ import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent,
   SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar,
 } from "@/components/ui/sidebar";
-import { rememberedSection, rememberSection, SECTION_HOME, sectionOfPath, type AppSection } from "@/lib/sections";
+import { isHomePath, rememberedSection, rememberSection, SECTION_HOME, sectionOfPath, type AppSection } from "@/lib/sections";
 import { toast } from "sonner";
 import { useCVCache } from "@/hooks/use-cv-cache";
 
@@ -68,12 +68,14 @@ export function AppSidebar() {
   const navigate = useNavigate();
   const { hasUnsavedCache, clearCache, cachedTitle } = useCVCache();
   // The section follows the page you're on; on shared pages (settings) it's the one you chose last.
-  const [section, setSection] = useState<AppSection>("jobs");
+  // Initial value from the URL only, so server and first client render agree (no flash on Funding pages).
+  const [section, setSection] = useState<AppSection>(() => sectionOfPath(path) ?? "jobs");
   useEffect(() => {
     const fromPath = sectionOfPath(path);
-    const next = fromPath ?? rememberedSection();
-    setSection(next);
-    if (fromPath) rememberSection(fromPath);
+    setSection(fromPath ?? rememberedSection());
+    // Jobs home is where everyone lands after sign-in: don't let it overwrite the remembered section
+    // (Jobs home itself sends Funding users on to Funding home). The switch remembers explicit choices.
+    if (fromPath && !isHomePath(path)) rememberSection(fromPath);
   }, [path]);
   const switchTo = (s: AppSection) => {
     if (s === section) return;

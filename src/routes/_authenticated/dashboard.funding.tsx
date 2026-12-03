@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { ArrowRight, BriefcaseBusiness, CalendarClock, ExternalLink, FilePen, FolderKanban, Landmark, Plus, Puzzle } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -21,10 +22,12 @@ function FundingHome() {
   const { data: projects = [], isLoading: lp } = useQuery({ queryKey: ["grant-projects"], queryFn: () => projectsFn() });
   const { data: proposals = [], isLoading: lq } = useQuery({ queryKey: ["proposals"], queryFn: () => proposalsFn() });
 
-  const month = new Date().getMonth() + 1;
-  const next = (month % 12) + 1;
-  const openNow = PROGRAMMES.filter((p) => inWindow(p.window, month));
-  const openingNext = PROGRAMMES.filter((p) => !inWindow(p.window, month) && inWindow(p.window, next));
+  // The user's own month, set after mount (the server runs in UTC: avoids a hydration mismatch).
+  const [month, setMonth] = useState<number | null>(null);
+  useEffect(() => setMonth(new Date().getMonth() + 1), []);
+  const next = month ? (month % 12) + 1 : null;
+  const openNow = month ? PROGRAMMES.filter((p) => inWindow(p.window, month)) : [];
+  const openingNext = month && next ? PROGRAMMES.filter((p) => !inWindow(p.window, month) && inWindow(p.window, next)) : [];
   const active = proposals.filter((p) => p.status !== "submitted");
 
   const steps = [
@@ -148,7 +151,9 @@ function FundingHome() {
           From the VentureApply list of programmes for African founders (checked {PROGRAMMES_REVIEWED}). Windows are typical
           months from past years: always check the official page.
         </p>
-        {[...openNow.map((p) => ({ p, when: "Usually open now" })), ...openingNext.map((p) => ({ p, when: "Usually opens next month" }))].length === 0 ? (
+        {month === null ? (
+          <p className="text-sm text-muted-foreground">Loading…</p>
+        ) : [...openNow.map((p) => ({ p, when: "Usually open now" })), ...openingNext.map((p) => ({ p, when: "Usually opens next month" }))].length === 0 ? (
           <p className="text-sm text-muted-foreground">None of the listed programmes usually opens this month or next. Find Grants searches all sources.</p>
         ) : (
           <ul className="grid gap-2 md:grid-cols-2">

@@ -672,3 +672,4 @@ Wording rule (Betel): never "fund your idea" / "fund": VentureApply helps people
   or decide) updated.
 Checks: build passes; type errors unchanged (3); landing checked in Chromium at 1280 px and 390 px (tabs, hash
 links, no sideways scroll, no console errors).
+Review (fresh-context agent), 3 fixed: the sidebar remembered "jobs" on Jobs home before the first-landing check (Funding users never reached Funding home) → Jobs home no longer overwrites the remembered section; sidebar starts from the URL (no Jobs-menu flash on Funding pages); Funding home computes the month after mount (no server/client mismatch).

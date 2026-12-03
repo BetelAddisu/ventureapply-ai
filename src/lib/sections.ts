@@ -8,9 +8,11 @@ export const JOBS_PATHS = ["/dashboard/applicant", "/dashboard/cv-builder", "/da
 
 const under = (path: string, list: string[]) => list.some((p) => path === p || path.startsWith(p + "/"));
 
-/** The section a page belongs to, or null for shared pages (dashboard home, settings). */
+export const isHomePath = (path: string) => path === "/dashboard" || path === "/dashboard/";
+
+/** The section a page belongs to ("/dashboard" is Jobs home), or null for shared pages (settings). */
 export function sectionOfPath(path: string): AppSection | null {
-  if (path === "/dashboard" || path === "/dashboard/") return "jobs"; // Jobs home
+  if (isHomePath(path)) return "jobs"; // Jobs home
   if (under(path, FUNDING_PATHS)) return "funding";
   if (under(path, JOBS_PATHS)) return "jobs";
   return null;
