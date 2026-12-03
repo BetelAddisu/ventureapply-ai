@@ -19,6 +19,7 @@ function Privacy() {
       <ul>
         <li><b>Account:</b> your email address and password (passwords are handled by our authentication provider and never stored in readable form).</li>
         <li><b>Your CVs and profile:</b> what you enter or upload: name, contact details, work history, education, skills, languages and other CV sections.</li>
+        <li><b>Your grant projects and proposals:</b> the project details, documents' text and proposal drafts you save. Only you can see them.</li>
         <li><b>Applicant profile:</b> answers to common application questions (for example address, date of birth, nationality, work eligibility, notice period, salary expectation). Some are sensitive and optional (gender, marital status, disability); we only use them if you fill them in.</li>
         <li><b>Saved answers:</b> your answers to application questions, so you don't have to type them again.</li>
         <li><b>Job activity:</b> searches you run, jobs you save, applications you track, and daily job alerts you set up.</li>
