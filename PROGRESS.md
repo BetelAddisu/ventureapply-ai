@@ -605,4 +605,21 @@ Review (fresh-context agent): fixed both findings. Hand-picked ids are de-duplic
 - Find Grants: "Save as a project" (fills and saves the full profile from the same text).
 - AI JSON helpers moved to `src/lib/ai-json.ts`. Privacy page: one line on projects and proposals.
 Checks: build passes; type errors unchanged (3).
+
+### P2 Proposals: branch `feature/proposals` (built on `feature/grant-projects`)
+- `src/lib/proposals.functions.ts`: list / get / save (max 50) / delete; `analyzeCall` (title, funder, deadline,
+  amount, eligibility, summary, criteria, questions with limits + guidance; suggests sections when the call has
+  no questions); `draftAnswers` (from the project profile only, `[add: …]` for missing facts, limit-aware,
+  parallel batches of ≤4 questions, long answers alone); `reviseAnswer` (shorter / stronger / simpler / fit the
+  limit); `checkAnswer` (reviewer score 0–10, strengths, improvements against the criteria). Optional 2-page
+  concept note = an extra question.
+- Page **Proposals** (`/dashboard/proposals`): list with progress; new proposal (paste / upload call PDF, Word,
+  pptx → check details, edit questions and limits, concept note, choose project); editor with live word/char
+  counter, Draft / Redraft / Fit the limit / Shorter / Stronger / Simpler / Check / Copy / Undo per answer,
+  "Draft empty answers", status, Word export (`src/lib/docx-export.ts`, no library; checked with LibreOffice
+  and python-docx), Copy all, AI-use disclosure sentence when AI was used.
+- Find Grants: "Tailor a proposal" on each grant (sessionStorage hand-off). My projects: "Write a proposal".
+Checks: build passes; type errors unchanged (3).
+
 Review (fresh-context agent) fixes: saving a new project put the editor on an empty form (next save would wipe it) → saved row goes into the cache first; deleting re-selected the deleted project → selection set from the remaining list.
+Review (fresh-context agent) fixes for P2: "Draft empty answers" merges into the current state and only into still-empty answers (no lost typing); "saved" only when nothing changed during the request, plus a leave-page warning; an answer is read-only while the AI works on it; saveProposal only links the user's own projects.

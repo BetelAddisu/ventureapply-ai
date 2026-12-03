@@ -25,6 +25,7 @@ import { Route as AuthenticatedDashboardGrantsRouteImport } from './routes/_auth
 import { Route as AuthenticatedDashboardJobsRouteImport } from './routes/_authenticated/dashboard.jobs'
 import { Route as AuthenticatedDashboardMatchesRouteImport } from './routes/_authenticated/dashboard.matches'
 import { Route as AuthenticatedDashboardProjectsRouteImport } from './routes/_authenticated/dashboard.projects'
+import { Route as AuthenticatedDashboardProposalsRouteImport } from './routes/_authenticated/dashboard.proposals'
 import { Route as AuthenticatedDashboardResumesRouteImport } from './routes/_authenticated/dashboard.resumes'
 import { Route as AuthenticatedDashboardSettingsRouteImport } from './routes/_authenticated/dashboard.settings'
 import { Route as AuthenticatedDashboardTailorRouteImport } from './routes/_authenticated/dashboard.tailor'
@@ -120,6 +121,12 @@ const AuthenticatedDashboardProjectsRoute =
     path: '/projects',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardProposalsRoute =
+  AuthenticatedDashboardProposalsRouteImport.update({
+    id: '/proposals',
+    path: '/proposals',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardResumesRoute =
   AuthenticatedDashboardResumesRouteImport.update({
     id: '/resumes',
@@ -174,6 +181,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/dashboard/matches': typeof AuthenticatedDashboardMatchesRoute
   '/dashboard/projects': typeof AuthenticatedDashboardProjectsRoute
+  '/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
   '/dashboard/resumes': typeof AuthenticatedDashboardResumesRoute
   '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/dashboard/tailor': typeof AuthenticatedDashboardTailorRoute
@@ -197,6 +205,7 @@ export interface FileRoutesByTo {
   '/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/dashboard/matches': typeof AuthenticatedDashboardMatchesRoute
   '/dashboard/projects': typeof AuthenticatedDashboardProjectsRoute
+  '/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
   '/dashboard/resumes': typeof AuthenticatedDashboardResumesRoute
   '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/dashboard/tailor': typeof AuthenticatedDashboardTailorRoute
@@ -223,6 +232,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/_authenticated/dashboard/matches': typeof AuthenticatedDashboardMatchesRoute
   '/_authenticated/dashboard/projects': typeof AuthenticatedDashboardProjectsRoute
+  '/_authenticated/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
   '/_authenticated/dashboard/resumes': typeof AuthenticatedDashboardResumesRoute
   '/_authenticated/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/_authenticated/dashboard/tailor': typeof AuthenticatedDashboardTailorRoute
@@ -249,6 +259,7 @@ export interface FileRouteTypes {
     | '/dashboard/jobs'
     | '/dashboard/matches'
     | '/dashboard/projects'
+    | '/dashboard/proposals'
     | '/dashboard/resumes'
     | '/dashboard/settings'
     | '/dashboard/tailor'
@@ -272,6 +283,7 @@ export interface FileRouteTypes {
     | '/dashboard/jobs'
     | '/dashboard/matches'
     | '/dashboard/projects'
+    | '/dashboard/proposals'
     | '/dashboard/resumes'
     | '/dashboard/settings'
     | '/dashboard/tailor'
@@ -297,6 +309,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/jobs'
     | '/_authenticated/dashboard/matches'
     | '/_authenticated/dashboard/projects'
+    | '/_authenticated/dashboard/proposals'
     | '/_authenticated/dashboard/resumes'
     | '/_authenticated/dashboard/settings'
     | '/_authenticated/dashboard/tailor'
@@ -434,6 +447,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardProjectsRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/proposals': {
+      id: '/_authenticated/dashboard/proposals'
+      path: '/proposals'
+      fullPath: '/dashboard/proposals'
+      preLoaderRoute: typeof AuthenticatedDashboardProposalsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/resumes': {
       id: '/_authenticated/dashboard/resumes'
       path: '/resumes'
@@ -494,6 +514,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardJobsRoute: typeof AuthenticatedDashboardJobsRoute
   AuthenticatedDashboardMatchesRoute: typeof AuthenticatedDashboardMatchesRoute
   AuthenticatedDashboardProjectsRoute: typeof AuthenticatedDashboardProjectsRoute
+  AuthenticatedDashboardProposalsRoute: typeof AuthenticatedDashboardProposalsRoute
   AuthenticatedDashboardResumesRoute: typeof AuthenticatedDashboardResumesRoute
   AuthenticatedDashboardSettingsRoute: typeof AuthenticatedDashboardSettingsRoute
   AuthenticatedDashboardTailorRoute: typeof AuthenticatedDashboardTailorRoute
@@ -509,6 +530,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardJobsRoute: AuthenticatedDashboardJobsRoute,
     AuthenticatedDashboardMatchesRoute: AuthenticatedDashboardMatchesRoute,
     AuthenticatedDashboardProjectsRoute: AuthenticatedDashboardProjectsRoute,
+    AuthenticatedDashboardProposalsRoute: AuthenticatedDashboardProposalsRoute,
     AuthenticatedDashboardResumesRoute: AuthenticatedDashboardResumesRoute,
     AuthenticatedDashboardSettingsRoute: AuthenticatedDashboardSettingsRoute,
     AuthenticatedDashboardTailorRoute: AuthenticatedDashboardTailorRoute,
