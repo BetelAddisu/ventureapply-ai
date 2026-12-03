@@ -648,3 +648,5 @@ number-in-range (15 → "11-50", not "151-200") or clear prefix only; one-word l
 listener re-registers after an extension reload. Also: wrapper editors use their inner editor, labels are not
 taken from a whole form block. Browser test re-run: all cases pass (range select, one-word match, insert keeps
 text, declaration and signature untouched, nothing submitted).
+
+## #54–56 merged (2026-12-03): Betel looked through the preview ("everything looks correct") and asked to merge; full testing pending. PRD 05 drafted: Jobs | Funding sections + website update.
