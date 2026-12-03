@@ -5,6 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { callAIText } from "@/lib/ai.router";
 import { asArray, parseJson } from "@/lib/ai-json";
 import { cleanProjectFields, projectAsText } from "@/lib/grant-project-fields";
+import { draftQuestions, limitText, WRITING_RULES } from "@/lib/proposal-drafting";
 
 export type LimitUnit = "words" | "characters";
 export type Question = { id: string; text: string; limit: number | null; unit: LimitUnit | null; guidance?: string };
@@ -154,6 +155,22 @@ export const saveProposal = createServerFn({ method: "POST" })
     }
     const now = new Date().toISOString();
     if (id) {
+      // Keep questions added elsewhere since the editor loaded (e.g. drafted by the Grant Assistant
+      // extension): the editor never deletes questions, so anything it doesn't know is kept.
+      const { data: existing } = await context.supabase
+        .from("grant_proposals")
+        .select("questions, answers")
+        .eq("id", id)
+        .eq("user_id", context.userId)
+        .maybeSingle();
+      if (existing) {
+        const known = new Set(row.questions.map((q) => q.id));
+        const extra = cleanQuestions(existing.questions).filter((q) => !known.has(q.id));
+        if (extra.length) {
+          row.questions = [...row.questions, ...extra].slice(0, 40);
+          row.answers = { ...cleanAnswers(existing.answers, extra), ...row.answers };
+        }
+      }
       const { data: r, error } = await context.supabase
         .from("grant_proposals")
         .update({ ...row, updated_at: now } as any)
@@ -225,8 +242,6 @@ Return ONLY a JSON object, no markdown:
   });
 
 // ─── 2. Draft answers from the project ──────────────────────────────────────
-const limitText = (q: Question) => (q.limit ? `max ${q.limit} ${q.unit ?? "words"}` : "no limit given: about 150-250 words");
-
 async function loadProject(context: any, projectId: string) {
   const { data, error } = await context.supabase
     .from("grant_projects")
@@ -238,15 +253,6 @@ async function loadProject(context: any, projectId: string) {
   return projectAsText(data.name, cleanProjectFields(data.fields));
 }
 
-const WRITING_RULES = `Writing rules:
-- Use ONLY facts from the project profile. Never invent numbers, names, partners, dates, results or quotes.
-- Where a needed fact is missing, write a short placeholder like [add: number of users in 2026] instead.
-- Answer exactly the question asked, in its order of sub-points; reuse the call's own key words.
-- Lead with the direct answer, then evidence (figures with dates/sources from the profile).
-- Outcomes: specific and measurable (baseline → target → date) when the profile gives the numbers.
-- First person plural ("we"), plain, confident, no hype, no filler; short paragraphs or bullet points.
-- Stay within the limit, leaving about 5% margin.`;
-
 export const draftAnswers = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { project_id: string; questions: Question[]; call: { title?: string; funder?: string; call_info?: CallInfo } }) => ({
@@ -257,43 +263,7 @@ export const draftAnswers = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<Record<string, string>> => {
     if (!data.questions.length) return {};
     const project = await loadProject(context, data.project_id);
-    const ci = data.call.call_info;
-    const callText =
-      `Call: ${data.call.title}${data.call.funder ? ` (${data.call.funder})` : ""}\n${ci.summary}\n` +
-      (ci.eligibility ? `Eligibility: ${ci.eligibility}\n` : "") +
-      (ci.criteria.length ? `Evaluation criteria:\n- ${ci.criteria.join("\n- ")}\n` : "");
-    const system = `You draft grant application answers for the applicant, tailored to one funding call.
-${WRITING_RULES}
-- Write each answer so it scores well on the evaluation criteria that apply to it.
-Return ONLY a JSON object mapping each question id to its answer text: {"<id>":"answer", ...}`;
-    // Small batches in parallel keep every reply short enough for all AI providers.
-    const batches: Question[][] = [];
-    for (const q of data.questions) {
-      const last = batches[batches.length - 1];
-      const big = (q.limit ?? 250) > 600;
-      if (!last || big || last.length >= 4 || last.some((x) => (x.limit ?? 250) > 600)) batches.push([q]);
-      else last.push(q);
-    }
-    const results = await Promise.all(
-      batches.map(async (batch) => {
-        const words = batch.reduce((n, q) => n + (q.unit === "characters" ? (q.limit ?? 1500) / 5 : q.limit ?? 250), 0);
-        const qs = batch
-          .map((q) => `[${q.id}] ${q.text} (${limitText(q)})${q.guidance ? `\nGuidance: ${q.guidance}` : ""}${q.id === CONCEPT_NOTE.id ? "\nFormat: headed sections, about two pages." : ""}`)
-          .join("\n\n");
-        try {
-          const raw = await callAIText(`${callText}\n${project}\n\nQuestions:\n\n${qs}`, system, {
-            maxOutputTokens: Math.min(8192, Math.round(words * 2.2) + 400),
-            temperature: 0.4,
-          });
-          const r = parseJson<Record<string, unknown>>(raw);
-          return Object.fromEntries(batch.filter((q) => typeof r?.[q.id] === "string").map((q) => [q.id, String(r[q.id]).trim()]));
-        } catch (e: any) {
-          console.error("[proposals] draft batch failed:", e?.message);
-          return {};
-        }
-      }),
-    );
-    const out = Object.assign({}, ...results) as Record<string, string>;
+    const out = await draftQuestions(project, data.call, data.questions);
     if (!Object.keys(out).length) throw new Error("The AI could not draft answers right now. Please try again in a minute.");
     return out;
   });

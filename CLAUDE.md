@@ -18,8 +18,10 @@ Rules:
 - ReliefWeb RSS has bot protection: keep requests rare (24 h cache), never loop.
 Current status (2026-11-29): ON HOLD (Betel moved to another project). All PRs up to #50 merged and live (#46 visa / relocation search, #49 visa preference, 2026-12-02).
 Untested in a browser: #43 (saved logins, batch apply). Open items + proposed suggestions: see docs/ROADMAP.md "Status and open items" (original plan: 5/5 milestones done).
-Key server routes: /api/extension/suggest, /api/extension/logins, /api/telegram/webhook, /api/cron/daily-alerts.
+Key server routes: /api/extension/suggest, /api/extension/logins, /api/extension/grant-draft, /api/telegram/webhook, /api/cron/daily-alerts.
 Secrets (Vercel): SUPABASE_SERVICE_ROLE_KEY, CRON_SECRET, CREDENTIALS_KEY, TELEGRAM_BOT_TOKEN, AI keys, SerpAPI.
 Extension: `npm run build:extension` → extension/dist; popup UI (side panel was unreliable in Brave).
+Grant Assistant extension (PRD 04 P3): `npm run build:grant-extension` → extension-grants/dist. Grants: Find Grants,
+My projects, Proposals (`src/lib/grant*.ts`, `src/lib/proposal*.ts`); tables grant_projects, grant_proposals.
 Decisions: never submit applications or answer declarations for the user; no paid APIs before the grant;
 email alerts wait for a domain; WhatsApp after the grant.

@@ -623,3 +623,28 @@ Checks: build passes; type errors unchanged (3).
 
 Review (fresh-context agent) fixes: saving a new project put the editor on an empty form (next save would wipe it) → saved row goes into the cache first; deleting re-selected the deleted project → selection set from the remaining list.
 Review (fresh-context agent) fixes for P2: "Draft empty answers" merges into the current state and only into still-empty answers (no lost typing); "saved" only when nothing changed during the request, plus a leave-page warning; an answer is read-only while the AI works on it; saveProposal only links the user's own projects.
+
+### P3 VentureApply Grant Assistant: branch `feature/grant-assistant` (built on `feature/proposals`)
+- Separate extension `extension-grants/` (v0.1.0, `npm run build:grant-extension`; activeTab only, no
+  all-sites host permission). Popup: sign in, choose a proposal, **Fill this page**, report (filled / too long /
+  yours to answer / needs an answer), **Draft these with AI** for unmatched questions, answer list with
+  **Insert** (into the field the user clicked) and **Copy**.
+- Content script: fills EMPTY fields only; short organisation fields from the project (name, website,
+  countries, year founded, registration, legal form, team size, stage, sector, one-liner, amount, links;
+  select options matched); long questions from the proposal's answers by question-wording similarity, else
+  the closest project field; respects word / character limits (reports instead of cutting); skips
+  declarations, consents, certifications, signatures, checkboxes and submit buttons.
+- `POST /api/extension/grant-draft` (Bearer token, RLS): drafts answers for unmatched form questions from the
+  project and saves them into the proposal. Drafting core shared with the Proposals page:
+  `src/lib/proposal-drafting.ts` (output budget now has headroom for "thinking" models).
+Checks: build passes; type errors unchanged (3); extension builds and type-checks; sample-form test in
+headless Chromium: 6 fields filled (4 project + 2 tailored), declaration checkbox and signature untouched,
+user's text kept, too-long answer reported, Insert works in a contenteditable editor, nothing submitted.
+Review (fresh-context agent), all 7 fixed: rich-text writes select only inside the target editor and only
+fill empty editors (no page-wide select-all, no textContent wipe); Insert adds at the cursor and never replaces
+text; the draft route re-reads and appends (no lost web edits) and reports `saved` honestly (40-question cap);
+saveProposal keeps questions added elsewhere and the editor merges them on refetch; select options: exact,
+number-in-range (15 → "11-50", not "151-200") or clear prefix only; one-word labels ("Budget") can match;
+listener re-registers after an extension reload. Also: wrapper editors use their inner editor, labels are not
+taken from a whole form block. Browser test re-run: all cases pass (range select, one-word match, insert keeps
+text, declaration and signature untouched, nothing submitted).
