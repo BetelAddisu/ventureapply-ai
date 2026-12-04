@@ -648,3 +648,28 @@ number-in-range (15 → "11-50", not "151-200") or clear prefix only; one-word l
 listener re-registers after an extension reload. Also: wrapper editors use their inner editor, labels are not
 taken from a whole form block. Browser test re-run: all cases pass (range select, one-word match, insert keeps
 text, declaration and signature untouched, nothing submitted).
+
+## #54–56 merged (2026-12-03): Betel looked through the preview ("everything looks correct") and asked to merge; full testing pending. PRD 05 drafted: Jobs | Funding sections + website update.
+
+## PRD 05 Jobs | Funding sections + website (2026-12-03): branch `feature/jobs-funding-sections`; approved by Betel
+Wording rule (Betel): never "fund your idea" / "fund": VentureApply helps people FIND funding and apply.
+- `src/lib/sections.ts` + sidebar: **Jobs | Funding** switch; each section shows its own pages (Jobs: Jobs home,
+  Applicant profile, CV Builder, AI Tailor, Resume Vault, Find Jobs, Jobs for my CV, Applications; Funding: Funding
+  home, My projects, Find Grants, Proposals, Grant Assistant). Follows the current page, remembers the last choice
+  (localStorage); shared pages (Settings) keep it. Nothing is locked.
+- New **Funding home** (`dashboard.funding.tsx`): 4 steps with "done" marks, proposals in progress, projects with
+  % filled, programmes usually open this month / next month, links.
+- New **Grant Assistant** page (`dashboard.grant-assistant.tsx`): what it does / never does, before you start,
+  install steps (beta: zip shared by the team; not in the Chrome Web Store yet).
+- Jobs home: label "Jobs", "Applications" instead of the inaccurate "Auto-Applied", link to Funding; first landing
+  per browser session opens Funding home for Funding users.
+- Sign-up wizard: "What brings you here? A job / Funding / Both" (sets the first section; Funding users can finish
+  after their name and land on My projects).
+- Website (`src/routes/index.tsx`): headline "Find jobs and funding that fit you. Apply with less effort.", tabs
+  "I'm looking for a job" / "I'm looking for funding" with their own steps, features, sources and "who it helps";
+  `/#jobs` and `/#funding` open the right tab; note "VentureApply doesn't give grants…"; new principle "Facts, not
+  inventions"; page title / description updated. README, Privacy (grant sources) and Terms (we don't give grants
+  or decide) updated.
+Checks: build passes; type errors unchanged (3); landing checked in Chromium at 1280 px and 390 px (tabs, hash
+links, no sideways scroll, no console errors).
+Review (fresh-context agent), 3 fixed: the sidebar remembered "jobs" on Jobs home before the first-landing check (Funding users never reached Funding home) → Jobs home no longer overwrites the remembered section; sidebar starts from the URL (no Jobs-menu flash on Funding pages); Funding home computes the month after mount (no server/client mismatch).

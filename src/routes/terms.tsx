@@ -17,8 +17,9 @@ function Terms() {
 
       <h2>1. The service</h2>
       <p>
-        VentureApply helps you build CVs, find jobs from public sources, track applications, receive job alerts and fill
-        in application forms. It is in <b>beta</b>: features may change, and it is provided free of charge for now. We
+        VentureApply helps you build CVs, find jobs and funding opportunities (grants, prizes, programmes) from public
+        sources, prepare proposals, track applications, receive job alerts and fill in application forms. VentureApply does
+        not give grants or jobs and has no say in any funder's or employer's decision. It is in <b>beta</b>: features may change, and it is provided free of charge for now. We
         will tell you before introducing any paid plans.
       </p>
 

@@ -10,7 +10,7 @@ function Privacy() {
   return (
     <LegalPage title="Privacy Policy">
       <p>
-        VentureApply helps you build your CV, find jobs and fill in job applications. This policy explains, in plain
+        VentureApply helps you build your CV, find jobs and grants, prepare applications and fill in application forms. This policy explains, in plain
         language, what information we keep, why, who helps us process it, and the choices you have. VentureApply is in
         beta and free to use.
       </p>
@@ -57,6 +57,7 @@ function Privacy() {
         <li><b>Google, Groq, OpenRouter</b>: AI features described above.</li>
         <li><b>Telegram</b>: delivering job alerts if you connect it.</li>
         <li><b>SerpAPI (Google Jobs)</b>, <b>UN Careers</b>, <b>ReliefWeb</b> and public company job boards: we send your search terms to find jobs; we do not send your profile.</li>
+        <li><b>Grants.gov</b> and the <b>EU Funding &amp; Tenders portal</b>: we send the grant finder's search words to find funding calls; we do not send your project documents.</li>
       </ul>
       <p>These providers process data on our behalf to run the service. Some are located outside your country.</p>
 
