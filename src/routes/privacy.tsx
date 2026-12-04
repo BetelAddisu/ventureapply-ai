@@ -10,7 +10,7 @@ function Privacy() {
   return (
     <LegalPage title="Privacy Policy">
       <p>
-        VentureApply helps you build your CV, find jobs and fill in job applications. This policy explains, in plain
+        VentureApply helps you build your CV, find jobs and grants, prepare applications and fill in application forms. This policy explains, in plain
         language, what information we keep, why, who helps us process it, and the choices you have. VentureApply is in
         beta and free to use.
       </p>
@@ -19,6 +19,7 @@ function Privacy() {
       <ul>
         <li><b>Account:</b> your email address and password (passwords are handled by our authentication provider and never stored in readable form).</li>
         <li><b>Your CVs and profile:</b> what you enter or upload: name, contact details, work history, education, skills, languages and other CV sections.</li>
+        <li><b>Your grant projects and proposals:</b> the project details, documents' text and proposal drafts you save. Only you can see them.</li>
         <li><b>Applicant profile:</b> answers to common application questions (for example address, date of birth, nationality, work eligibility, notice period, salary expectation). Some are sensitive and optional (gender, marital status, disability); we only use them if you fill them in.</li>
         <li><b>Saved answers:</b> your answers to application questions, so you don't have to type them again.</li>
         <li><b>Job activity:</b> searches you run, jobs you save, applications you track, and daily job alerts you set up.</li>
@@ -56,6 +57,7 @@ function Privacy() {
         <li><b>Google, Groq, OpenRouter</b>: AI features described above.</li>
         <li><b>Telegram</b>: delivering job alerts if you connect it.</li>
         <li><b>SerpAPI (Google Jobs)</b>, <b>UN Careers</b>, <b>ReliefWeb</b> and public company job boards: we send your search terms to find jobs; we do not send your profile.</li>
+        <li><b>Grants.gov</b> and the <b>EU Funding &amp; Tenders portal</b>: we send the grant finder's search words to find funding calls; we do not send your project documents.</li>
       </ul>
       <p>These providers process data on our behalf to run the service. Some are located outside your country.</p>
 

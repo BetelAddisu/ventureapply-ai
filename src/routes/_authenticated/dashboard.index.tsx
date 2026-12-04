@@ -1,8 +1,9 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
-import { FileText, Sparkles, Search, Bot, ArrowRight } from "lucide-react";
+import { FileText, Sparkles, Search, Bot, ArrowRight, HandCoins } from "lucide-react";
+import { rememberedSection } from "@/lib/sections";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
   component: DashboardHome,
@@ -16,6 +17,17 @@ interface DashboardMetrics {
 }
 
 function DashboardHome() {
+  const navigate = useNavigate();
+  // After sign-in (once per browser session), open the section the user uses: Funding users land on Funding home.
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("va-landed")) return;
+      sessionStorage.setItem("va-landed", "1");
+    } catch {
+      return;
+    }
+    if (rememberedSection() === "funding") navigate({ to: "/dashboard/funding", replace: true });
+  }, [navigate]);
   const [name, setName] = useState<string>("");
   const [metrics, setMetrics] = useState<DashboardMetrics>({
     totalCVs: 0,
@@ -69,13 +81,13 @@ function DashboardHome() {
     { label: "Saved CVs", value: metrics.totalCVs },
     { label: "Matched Jobs", value: metrics.matchedJobs },
     { label: "Tailored", value: metrics.tailoredCVs },
-    { label: "Auto-Applied", value: metrics.appliedJobs },
+    { label: "Applications", value: metrics.appliedJobs },
   ];
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
-        <p className="text-xs uppercase tracking-widest text-muted-foreground">Console</p>
+        <p className="text-xs uppercase tracking-widest text-muted-foreground">Jobs</p>
         <div className="mt-1 flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-semibold">Welcome back{name ? `, ${name.split(" ")[0]}` : ""}</h1>
           <span className="rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground">All features free during beta</span>
@@ -97,6 +109,16 @@ function DashboardHome() {
               </Card>
             ))}
       </div>
+
+      <Link to="/dashboard/funding" className="group block">
+        <Card className="flex items-center gap-3 border-dashed border-border p-4 text-sm transition hover:border-primary/50">
+          <HandCoins className="h-4 w-4 text-primary" />
+          <span className="flex-1">
+            Looking for grants or programmes for a project or startup? <b>Open the Funding section</b>.
+          </span>
+          <ArrowRight className="h-4 w-4 text-muted-foreground transition group-hover:translate-x-1" />
+        </Card>
+      </Link>
 
       <div className="grid gap-4 md:grid-cols-2">
         {cards.map((c) => (

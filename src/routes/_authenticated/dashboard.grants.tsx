@@ -1,7 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useRef, useState } from "react";
-import { CalendarClock, ExternalLink, FileUp, Landmark, Loader2, Search, TriangleAlert } from "lucide-react";
+import { CalendarClock, ExternalLink, FileUp, FolderPlus, Landmark, Loader2, Search, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { EmptyState } from "@/components/jobs/shared";
 import { extractDocumentText } from "@/lib/office-text";
 import { PROGRAMMES_REVIEWED } from "@/lib/grant-programmes";
+import { extractProjectFields, saveGrantProject } from "@/lib/grant-projects.functions";
+import { storeHandoff } from "@/lib/proposal-handoff";
 import { analyzeProject, rankGrants, searchGrants, type ProjectProfile, type RankedGrant } from "@/lib/grants.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/grants")({
@@ -38,6 +40,26 @@ function GrantsPage() {
   const analyzeFn = useServerFn(analyzeProject);
   const searchFn = useServerFn(searchGrants);
   const rankFn = useServerFn(rankGrants);
+  const extractProjectFn = useServerFn(extractProjectFields);
+  const saveProjectFn = useServerFn(saveGrantProject);
+  const navigate = useNavigate();
+  const [savingProject, setSavingProject] = useState(false);
+
+  // Keep the project for proposals: fill the full project profile from the same text and save it.
+  const saveAsProject = async () => {
+    setSavingProject(true);
+    try {
+      const r = await extractProjectFn({ data: { text } });
+      const p = await saveProjectFn({ data: { name: r.name || profile?.title || "My project", fields: r.fields } });
+      toast.success(`Saved “${p.name}” to My projects.`, {
+        action: { label: "Open", onClick: () => navigate({ to: "/dashboard/projects", search: { id: p.id } }) },
+      });
+    } catch (e: any) {
+      toast.error(e.message ?? "Could not save the project.");
+    } finally {
+      setSavingProject(false);
+    }
+  };
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [text, setText] = useState("");
@@ -151,7 +173,13 @@ function GrantsPage() {
       {/* 2. Profile */}
       {profile && (
         <Card className="space-y-3 border-border p-4 sm:p-5">
-          <h2 className="text-sm font-semibold">2. Check what we understood</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold">2. Check what we understood</h2>
+            <Button variant="outline" size="sm" onClick={saveAsProject} disabled={busy || savingProject}>
+              {savingProject ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <FolderPlus className="mr-1.5 h-3.5 w-3.5" />}
+              Save as a project
+            </Button>
+          </div>
           {profile.title && <p className="text-sm font-medium">{profile.title}</p>}
           {profile.summary && <p className="text-sm text-muted-foreground">{profile.summary}</p>}
           <dl className="grid gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
@@ -243,6 +271,27 @@ function GrantsPage() {
 }
 
 function GrantRow({ g }: { g: RankedGrant }) {
+  const navigate = useNavigate();
+  const tailor = () => {
+    storeHandoff({
+      title: g.title,
+      funder: g.funder,
+      deadline: g.deadline ?? "",
+      url: g.url,
+      text: [
+        g.title,
+        `Funder: ${g.funder}`,
+        g.amount && `Amount: ${g.amount}`,
+        g.deadline ? `Deadline: ${g.deadline}` : g.window,
+        g.eligibility && `Eligibility: ${g.eligibility}`,
+        g.description,
+        "(Summary from Find Grants. For the best result, paste the full call and its application questions here.)",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    });
+    navigate({ to: "/dashboard/proposals", search: { id: undefined, project: undefined, from: "grant" } });
+  };
   const tone =
     g.score >= 70
       ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
@@ -288,11 +337,16 @@ function GrantRow({ g }: { g: RankedGrant }) {
             </p>
           ))}
       </div>
-      <Button size="sm" variant="outline" asChild className="shrink-0">
-        <a href={g.url} target="_blank" rel="noopener noreferrer">
-          Open call <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
-        </a>
-      </Button>
+      <div className="flex shrink-0 flex-row gap-2 sm:flex-col">
+        <Button size="sm" variant="outline" asChild>
+          <a href={g.url} target="_blank" rel="noopener noreferrer">
+            Open call <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
+          </a>
+        </Button>
+        <Button size="sm" variant="ghost" onClick={tailor}>
+          Tailor a proposal
+        </Button>
+      </div>
     </div>
   );
 }

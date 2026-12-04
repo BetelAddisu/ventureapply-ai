@@ -208,6 +208,18 @@ export type Database = {
         Update: { user_id?: string; job_url?: string; sent_at?: string }
         Relationships: []
       }
+      grant_projects: {
+        Row: { id: string; user_id: string; name: string; fields: Json; created_at: string; updated_at: string }
+        Insert: { id?: string; user_id: string; name: string; fields?: Json; created_at?: string; updated_at?: string }
+        Update: { id?: string; user_id?: string; name?: string; fields?: Json; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      grant_proposals: {
+        Row: { id: string; user_id: string; project_id: string | null; title: string; funder: string | null; deadline: string | null; call_url: string | null; call_text: string; call_info: Json; questions: Json; answers: Json; status: string; created_at: string; updated_at: string }
+        Insert: { id?: string; user_id: string; project_id?: string | null; title: string; funder?: string | null; deadline?: string | null; call_url?: string | null; call_text?: string; call_info?: Json; questions?: Json; answers?: Json; status?: string; created_at?: string; updated_at?: string }
+        Update: { id?: string; user_id?: string; project_id?: string | null; title?: string; funder?: string | null; deadline?: string | null; call_url?: string | null; call_text?: string; call_info?: Json; questions?: Json; answers?: Json; status?: string; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
       portal_credentials: {
         Row: { id: string; user_id: string; host: string; username: string; password_enc: string; updated_at: string }
         Insert: { id?: string; user_id: string; host: string; username: string; password_enc: string; updated_at?: string }

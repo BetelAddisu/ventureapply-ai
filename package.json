@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "build:extension": "node extension/build.mjs"
+    "build:extension": "node extension/build.mjs",
+    "build:grant-extension": "node extension-grants/build.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

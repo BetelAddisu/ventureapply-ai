@@ -21,13 +21,18 @@ import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authe
 import { Route as AuthenticatedDashboardAgentRouteImport } from './routes/_authenticated/dashboard.agent'
 import { Route as AuthenticatedDashboardApplicantRouteImport } from './routes/_authenticated/dashboard.applicant'
 import { Route as AuthenticatedDashboardCvBuilderRouteImport } from './routes/_authenticated/dashboard.cv-builder'
+import { Route as AuthenticatedDashboardFundingRouteImport } from './routes/_authenticated/dashboard.funding'
+import { Route as AuthenticatedDashboardGrantAssistantRouteImport } from './routes/_authenticated/dashboard.grant-assistant'
 import { Route as AuthenticatedDashboardGrantsRouteImport } from './routes/_authenticated/dashboard.grants'
 import { Route as AuthenticatedDashboardJobsRouteImport } from './routes/_authenticated/dashboard.jobs'
 import { Route as AuthenticatedDashboardMatchesRouteImport } from './routes/_authenticated/dashboard.matches'
+import { Route as AuthenticatedDashboardProjectsRouteImport } from './routes/_authenticated/dashboard.projects'
+import { Route as AuthenticatedDashboardProposalsRouteImport } from './routes/_authenticated/dashboard.proposals'
 import { Route as AuthenticatedDashboardResumesRouteImport } from './routes/_authenticated/dashboard.resumes'
 import { Route as AuthenticatedDashboardSettingsRouteImport } from './routes/_authenticated/dashboard.settings'
 import { Route as AuthenticatedDashboardTailorRouteImport } from './routes/_authenticated/dashboard.tailor'
 import { Route as ApiCronDailyAlertsRouteImport } from './routes/api.cron.daily-alerts'
+import { Route as ApiExtensionGrantDraftRouteImport } from './routes/api.extension.grant-draft'
 import { Route as ApiExtensionLoginsRouteImport } from './routes/api.extension.logins'
 import { Route as ApiExtensionSuggestRouteImport } from './routes/api.extension.suggest'
 import { Route as ApiTelegramWebhookRouteImport } from './routes/api.telegram.webhook'
@@ -95,6 +100,18 @@ const AuthenticatedDashboardCvBuilderRoute =
     path: '/cv-builder',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardFundingRoute =
+  AuthenticatedDashboardFundingRouteImport.update({
+    id: '/funding',
+    path: '/funding',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardGrantAssistantRoute =
+  AuthenticatedDashboardGrantAssistantRouteImport.update({
+    id: '/grant-assistant',
+    path: '/grant-assistant',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardGrantsRoute =
   AuthenticatedDashboardGrantsRouteImport.update({
     id: '/grants',
@@ -111,6 +128,18 @@ const AuthenticatedDashboardMatchesRoute =
   AuthenticatedDashboardMatchesRouteImport.update({
     id: '/matches',
     path: '/matches',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardProjectsRoute =
+  AuthenticatedDashboardProjectsRouteImport.update({
+    id: '/projects',
+    path: '/projects',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardProposalsRoute =
+  AuthenticatedDashboardProposalsRouteImport.update({
+    id: '/proposals',
+    path: '/proposals',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardResumesRoute =
@@ -134,6 +163,11 @@ const AuthenticatedDashboardTailorRoute =
 const ApiCronDailyAlertsRoute = ApiCronDailyAlertsRouteImport.update({
   id: '/api/cron/daily-alerts',
   path: '/api/cron/daily-alerts',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiExtensionGrantDraftRoute = ApiExtensionGrantDraftRouteImport.update({
+  id: '/api/extension/grant-draft',
+  path: '/api/extension/grant-draft',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiExtensionLoginsRoute = ApiExtensionLoginsRouteImport.update({
@@ -163,13 +197,18 @@ export interface FileRoutesByFullPath {
   '/dashboard/agent': typeof AuthenticatedDashboardAgentRoute
   '/dashboard/applicant': typeof AuthenticatedDashboardApplicantRoute
   '/dashboard/cv-builder': typeof AuthenticatedDashboardCvBuilderRoute
+  '/dashboard/funding': typeof AuthenticatedDashboardFundingRoute
+  '/dashboard/grant-assistant': typeof AuthenticatedDashboardGrantAssistantRoute
   '/dashboard/grants': typeof AuthenticatedDashboardGrantsRoute
   '/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/dashboard/matches': typeof AuthenticatedDashboardMatchesRoute
+  '/dashboard/projects': typeof AuthenticatedDashboardProjectsRoute
+  '/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
   '/dashboard/resumes': typeof AuthenticatedDashboardResumesRoute
   '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/dashboard/tailor': typeof AuthenticatedDashboardTailorRoute
   '/api/cron/daily-alerts': typeof ApiCronDailyAlertsRoute
+  '/api/extension/grant-draft': typeof ApiExtensionGrantDraftRoute
   '/api/extension/logins': typeof ApiExtensionLoginsRoute
   '/api/extension/suggest': typeof ApiExtensionSuggestRoute
   '/api/telegram/webhook': typeof ApiTelegramWebhookRoute
@@ -185,13 +224,18 @@ export interface FileRoutesByTo {
   '/dashboard/agent': typeof AuthenticatedDashboardAgentRoute
   '/dashboard/applicant': typeof AuthenticatedDashboardApplicantRoute
   '/dashboard/cv-builder': typeof AuthenticatedDashboardCvBuilderRoute
+  '/dashboard/funding': typeof AuthenticatedDashboardFundingRoute
+  '/dashboard/grant-assistant': typeof AuthenticatedDashboardGrantAssistantRoute
   '/dashboard/grants': typeof AuthenticatedDashboardGrantsRoute
   '/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/dashboard/matches': typeof AuthenticatedDashboardMatchesRoute
+  '/dashboard/projects': typeof AuthenticatedDashboardProjectsRoute
+  '/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
   '/dashboard/resumes': typeof AuthenticatedDashboardResumesRoute
   '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/dashboard/tailor': typeof AuthenticatedDashboardTailorRoute
   '/api/cron/daily-alerts': typeof ApiCronDailyAlertsRoute
+  '/api/extension/grant-draft': typeof ApiExtensionGrantDraftRoute
   '/api/extension/logins': typeof ApiExtensionLoginsRoute
   '/api/extension/suggest': typeof ApiExtensionSuggestRoute
   '/api/telegram/webhook': typeof ApiTelegramWebhookRoute
@@ -210,13 +254,18 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/agent': typeof AuthenticatedDashboardAgentRoute
   '/_authenticated/dashboard/applicant': typeof AuthenticatedDashboardApplicantRoute
   '/_authenticated/dashboard/cv-builder': typeof AuthenticatedDashboardCvBuilderRoute
+  '/_authenticated/dashboard/funding': typeof AuthenticatedDashboardFundingRoute
+  '/_authenticated/dashboard/grant-assistant': typeof AuthenticatedDashboardGrantAssistantRoute
   '/_authenticated/dashboard/grants': typeof AuthenticatedDashboardGrantsRoute
   '/_authenticated/dashboard/jobs': typeof AuthenticatedDashboardJobsRoute
   '/_authenticated/dashboard/matches': typeof AuthenticatedDashboardMatchesRoute
+  '/_authenticated/dashboard/projects': typeof AuthenticatedDashboardProjectsRoute
+  '/_authenticated/dashboard/proposals': typeof AuthenticatedDashboardProposalsRoute
   '/_authenticated/dashboard/resumes': typeof AuthenticatedDashboardResumesRoute
   '/_authenticated/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/_authenticated/dashboard/tailor': typeof AuthenticatedDashboardTailorRoute
   '/api/cron/daily-alerts': typeof ApiCronDailyAlertsRoute
+  '/api/extension/grant-draft': typeof ApiExtensionGrantDraftRoute
   '/api/extension/logins': typeof ApiExtensionLoginsRoute
   '/api/extension/suggest': typeof ApiExtensionSuggestRoute
   '/api/telegram/webhook': typeof ApiTelegramWebhookRoute
@@ -235,13 +284,18 @@ export interface FileRouteTypes {
     | '/dashboard/agent'
     | '/dashboard/applicant'
     | '/dashboard/cv-builder'
+    | '/dashboard/funding'
+    | '/dashboard/grant-assistant'
     | '/dashboard/grants'
     | '/dashboard/jobs'
     | '/dashboard/matches'
+    | '/dashboard/projects'
+    | '/dashboard/proposals'
     | '/dashboard/resumes'
     | '/dashboard/settings'
     | '/dashboard/tailor'
     | '/api/cron/daily-alerts'
+    | '/api/extension/grant-draft'
     | '/api/extension/logins'
     | '/api/extension/suggest'
     | '/api/telegram/webhook'
@@ -257,13 +311,18 @@ export interface FileRouteTypes {
     | '/dashboard/agent'
     | '/dashboard/applicant'
     | '/dashboard/cv-builder'
+    | '/dashboard/funding'
+    | '/dashboard/grant-assistant'
     | '/dashboard/grants'
     | '/dashboard/jobs'
     | '/dashboard/matches'
+    | '/dashboard/projects'
+    | '/dashboard/proposals'
     | '/dashboard/resumes'
     | '/dashboard/settings'
     | '/dashboard/tailor'
     | '/api/cron/daily-alerts'
+    | '/api/extension/grant-draft'
     | '/api/extension/logins'
     | '/api/extension/suggest'
     | '/api/telegram/webhook'
@@ -281,13 +340,18 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/agent'
     | '/_authenticated/dashboard/applicant'
     | '/_authenticated/dashboard/cv-builder'
+    | '/_authenticated/dashboard/funding'
+    | '/_authenticated/dashboard/grant-assistant'
     | '/_authenticated/dashboard/grants'
     | '/_authenticated/dashboard/jobs'
     | '/_authenticated/dashboard/matches'
+    | '/_authenticated/dashboard/projects'
+    | '/_authenticated/dashboard/proposals'
     | '/_authenticated/dashboard/resumes'
     | '/_authenticated/dashboard/settings'
     | '/_authenticated/dashboard/tailor'
     | '/api/cron/daily-alerts'
+    | '/api/extension/grant-draft'
     | '/api/extension/logins'
     | '/api/extension/suggest'
     | '/api/telegram/webhook'
@@ -302,6 +366,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
   ApiCronDailyAlertsRoute: typeof ApiCronDailyAlertsRoute
+  ApiExtensionGrantDraftRoute: typeof ApiExtensionGrantDraftRoute
   ApiExtensionLoginsRoute: typeof ApiExtensionLoginsRoute
   ApiExtensionSuggestRoute: typeof ApiExtensionSuggestRoute
   ApiTelegramWebhookRoute: typeof ApiTelegramWebhookRoute
@@ -393,6 +458,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardCvBuilderRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/funding': {
+      id: '/_authenticated/dashboard/funding'
+      path: '/funding'
+      fullPath: '/dashboard/funding'
+      preLoaderRoute: typeof AuthenticatedDashboardFundingRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/grant-assistant': {
+      id: '/_authenticated/dashboard/grant-assistant'
+      path: '/grant-assistant'
+      fullPath: '/dashboard/grant-assistant'
+      preLoaderRoute: typeof AuthenticatedDashboardGrantAssistantRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/grants': {
       id: '/_authenticated/dashboard/grants'
       path: '/grants'
@@ -412,6 +491,20 @@ declare module '@tanstack/react-router' {
       path: '/matches'
       fullPath: '/dashboard/matches'
       preLoaderRoute: typeof AuthenticatedDashboardMatchesRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/projects': {
+      id: '/_authenticated/dashboard/projects'
+      path: '/projects'
+      fullPath: '/dashboard/projects'
+      preLoaderRoute: typeof AuthenticatedDashboardProjectsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/proposals': {
+      id: '/_authenticated/dashboard/proposals'
+      path: '/proposals'
+      fullPath: '/dashboard/proposals'
+      preLoaderRoute: typeof AuthenticatedDashboardProposalsRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
     '/_authenticated/dashboard/resumes': {
@@ -442,6 +535,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCronDailyAlertsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/extension/grant-draft': {
+      id: '/api/extension/grant-draft'
+      path: '/api/extension/grant-draft'
+      fullPath: '/api/extension/grant-draft'
+      preLoaderRoute: typeof ApiExtensionGrantDraftRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/extension/logins': {
       id: '/api/extension/logins'
       path: '/api/extension/logins'
@@ -470,9 +570,13 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardAgentRoute: typeof AuthenticatedDashboardAgentRoute
   AuthenticatedDashboardApplicantRoute: typeof AuthenticatedDashboardApplicantRoute
   AuthenticatedDashboardCvBuilderRoute: typeof AuthenticatedDashboardCvBuilderRoute
+  AuthenticatedDashboardFundingRoute: typeof AuthenticatedDashboardFundingRoute
+  AuthenticatedDashboardGrantAssistantRoute: typeof AuthenticatedDashboardGrantAssistantRoute
   AuthenticatedDashboardGrantsRoute: typeof AuthenticatedDashboardGrantsRoute
   AuthenticatedDashboardJobsRoute: typeof AuthenticatedDashboardJobsRoute
   AuthenticatedDashboardMatchesRoute: typeof AuthenticatedDashboardMatchesRoute
+  AuthenticatedDashboardProjectsRoute: typeof AuthenticatedDashboardProjectsRoute
+  AuthenticatedDashboardProposalsRoute: typeof AuthenticatedDashboardProposalsRoute
   AuthenticatedDashboardResumesRoute: typeof AuthenticatedDashboardResumesRoute
   AuthenticatedDashboardSettingsRoute: typeof AuthenticatedDashboardSettingsRoute
   AuthenticatedDashboardTailorRoute: typeof AuthenticatedDashboardTailorRoute
@@ -484,9 +588,14 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardAgentRoute: AuthenticatedDashboardAgentRoute,
     AuthenticatedDashboardApplicantRoute: AuthenticatedDashboardApplicantRoute,
     AuthenticatedDashboardCvBuilderRoute: AuthenticatedDashboardCvBuilderRoute,
+    AuthenticatedDashboardFundingRoute: AuthenticatedDashboardFundingRoute,
+    AuthenticatedDashboardGrantAssistantRoute:
+      AuthenticatedDashboardGrantAssistantRoute,
     AuthenticatedDashboardGrantsRoute: AuthenticatedDashboardGrantsRoute,
     AuthenticatedDashboardJobsRoute: AuthenticatedDashboardJobsRoute,
     AuthenticatedDashboardMatchesRoute: AuthenticatedDashboardMatchesRoute,
+    AuthenticatedDashboardProjectsRoute: AuthenticatedDashboardProjectsRoute,
+    AuthenticatedDashboardProposalsRoute: AuthenticatedDashboardProposalsRoute,
     AuthenticatedDashboardResumesRoute: AuthenticatedDashboardResumesRoute,
     AuthenticatedDashboardSettingsRoute: AuthenticatedDashboardSettingsRoute,
     AuthenticatedDashboardTailorRoute: AuthenticatedDashboardTailorRoute,
@@ -519,6 +628,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
   ApiCronDailyAlertsRoute: ApiCronDailyAlertsRoute,
+  ApiExtensionGrantDraftRoute: ApiExtensionGrantDraftRoute,
   ApiExtensionLoginsRoute: ApiExtensionLoginsRoute,
   ApiExtensionSuggestRoute: ApiExtensionSuggestRoute,
   ApiTelegramWebhookRoute: ApiTelegramWebhookRoute,

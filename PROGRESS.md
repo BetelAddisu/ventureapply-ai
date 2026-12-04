@@ -592,4 +592,84 @@ Checks: build passes; type errors unchanged (3); fallback order tested with fake
 Checks: build passes; type errors unchanged (3); list logic tested (24 programmes, ids unique, Dec–Jan window).
 Review (fresh-context agent): fixed both findings. Hand-picked ids are de-duplicated (a crafted request could repeat one thousands of times). Ranking now runs in parallel batches of 20 (2048 output tokens each), so each prompt fits Groq's free-tier limit and answers cannot be cut off; a failed batch marks only its own items "Not ranked".
 
-## PRD 04 drafted (2026-12-02): proposal tailoring + Grant Assistant extension; research in docs/research/grant-applications-2026-12.md. #51 (grant finder G1+G2) merged after Betel tested it.
+## PRD 04 approved (2026-12-02): Betel: "I agree … go ahead with 1, 2, 3" (tables, name "VentureApply Grant Assistant", concept note in P2)
+### P1 My projects: branch `feature/grant-projects`
+- DB (applied live + `supabase/migrations/20261202000000_grant_projects_proposals.sql`): `grant_projects`,
+  `grant_proposals`, RLS own rows only. Types added to `src/integrations/supabase/types.ts`.
+- `src/lib/grant-project-fields.ts`: 35 fields in 6 sections (organisation, team, problem/solution/market,
+  traction & impact, money & plan, links); `projectAsText` for AI prompts.
+- `src/lib/grant-projects.functions.ts`: list / save (max 10 projects) / delete; `extractProjectFields`: AI fills
+  the profile from a document, facts only.
+- Page **My projects** (`/dashboard/projects`, sidebar Funding): project tabs, "Fill from a document" (PDF, pptx,
+  docx, txt) or "Paste text" (fills only empty fields), sticky save bar with filled count.
+- Find Grants: "Save as a project" (fills and saves the full profile from the same text).
+- AI JSON helpers moved to `src/lib/ai-json.ts`. Privacy page: one line on projects and proposals.
+Checks: build passes; type errors unchanged (3).
+
+### P2 Proposals: branch `feature/proposals` (built on `feature/grant-projects`)
+- `src/lib/proposals.functions.ts`: list / get / save (max 50) / delete; `analyzeCall` (title, funder, deadline,
+  amount, eligibility, summary, criteria, questions with limits + guidance; suggests sections when the call has
+  no questions); `draftAnswers` (from the project profile only, `[add: …]` for missing facts, limit-aware,
+  parallel batches of ≤4 questions, long answers alone); `reviseAnswer` (shorter / stronger / simpler / fit the
+  limit); `checkAnswer` (reviewer score 0–10, strengths, improvements against the criteria). Optional 2-page
+  concept note = an extra question.
+- Page **Proposals** (`/dashboard/proposals`): list with progress; new proposal (paste / upload call PDF, Word,
+  pptx → check details, edit questions and limits, concept note, choose project); editor with live word/char
+  counter, Draft / Redraft / Fit the limit / Shorter / Stronger / Simpler / Check / Copy / Undo per answer,
+  "Draft empty answers", status, Word export (`src/lib/docx-export.ts`, no library; checked with LibreOffice
+  and python-docx), Copy all, AI-use disclosure sentence when AI was used.
+- Find Grants: "Tailor a proposal" on each grant (sessionStorage hand-off). My projects: "Write a proposal".
+Checks: build passes; type errors unchanged (3).
+
+Review (fresh-context agent) fixes: saving a new project put the editor on an empty form (next save would wipe it) → saved row goes into the cache first; deleting re-selected the deleted project → selection set from the remaining list.
+Review (fresh-context agent) fixes for P2: "Draft empty answers" merges into the current state and only into still-empty answers (no lost typing); "saved" only when nothing changed during the request, plus a leave-page warning; an answer is read-only while the AI works on it; saveProposal only links the user's own projects.
+
+### P3 VentureApply Grant Assistant: branch `feature/grant-assistant` (built on `feature/proposals`)
+- Separate extension `extension-grants/` (v0.1.0, `npm run build:grant-extension`; activeTab only, no
+  all-sites host permission). Popup: sign in, choose a proposal, **Fill this page**, report (filled / too long /
+  yours to answer / needs an answer), **Draft these with AI** for unmatched questions, answer list with
+  **Insert** (into the field the user clicked) and **Copy**.
+- Content script: fills EMPTY fields only; short organisation fields from the project (name, website,
+  countries, year founded, registration, legal form, team size, stage, sector, one-liner, amount, links;
+  select options matched); long questions from the proposal's answers by question-wording similarity, else
+  the closest project field; respects word / character limits (reports instead of cutting); skips
+  declarations, consents, certifications, signatures, checkboxes and submit buttons.
+- `POST /api/extension/grant-draft` (Bearer token, RLS): drafts answers for unmatched form questions from the
+  project and saves them into the proposal. Drafting core shared with the Proposals page:
+  `src/lib/proposal-drafting.ts` (output budget now has headroom for "thinking" models).
+Checks: build passes; type errors unchanged (3); extension builds and type-checks; sample-form test in
+headless Chromium: 6 fields filled (4 project + 2 tailored), declaration checkbox and signature untouched,
+user's text kept, too-long answer reported, Insert works in a contenteditable editor, nothing submitted.
+Review (fresh-context agent), all 7 fixed: rich-text writes select only inside the target editor and only
+fill empty editors (no page-wide select-all, no textContent wipe); Insert adds at the cursor and never replaces
+text; the draft route re-reads and appends (no lost web edits) and reports `saved` honestly (40-question cap);
+saveProposal keeps questions added elsewhere and the editor merges them on refetch; select options: exact,
+number-in-range (15 → "11-50", not "151-200") or clear prefix only; one-word labels ("Budget") can match;
+listener re-registers after an extension reload. Also: wrapper editors use their inner editor, labels are not
+taken from a whole form block. Browser test re-run: all cases pass (range select, one-word match, insert keeps
+text, declaration and signature untouched, nothing submitted).
+
+## #54–56 merged (2026-12-03): Betel looked through the preview ("everything looks correct") and asked to merge; full testing pending. PRD 05 drafted: Jobs | Funding sections + website update.
+
+## PRD 05 Jobs | Funding sections + website (2026-12-03): branch `feature/jobs-funding-sections`; approved by Betel
+Wording rule (Betel): never "fund your idea" / "fund": VentureApply helps people FIND funding and apply.
+- `src/lib/sections.ts` + sidebar: **Jobs | Funding** switch; each section shows its own pages (Jobs: Jobs home,
+  Applicant profile, CV Builder, AI Tailor, Resume Vault, Find Jobs, Jobs for my CV, Applications; Funding: Funding
+  home, My projects, Find Grants, Proposals, Grant Assistant). Follows the current page, remembers the last choice
+  (localStorage); shared pages (Settings) keep it. Nothing is locked.
+- New **Funding home** (`dashboard.funding.tsx`): 4 steps with "done" marks, proposals in progress, projects with
+  % filled, programmes usually open this month / next month, links.
+- New **Grant Assistant** page (`dashboard.grant-assistant.tsx`): what it does / never does, before you start,
+  install steps (beta: zip shared by the team; not in the Chrome Web Store yet).
+- Jobs home: label "Jobs", "Applications" instead of the inaccurate "Auto-Applied", link to Funding; first landing
+  per browser session opens Funding home for Funding users.
+- Sign-up wizard: "What brings you here? A job / Funding / Both" (sets the first section; Funding users can finish
+  after their name and land on My projects).
+- Website (`src/routes/index.tsx`): headline "Find jobs and funding that fit you. Apply with less effort.", tabs
+  "I'm looking for a job" / "I'm looking for funding" with their own steps, features, sources and "who it helps";
+  `/#jobs` and `/#funding` open the right tab; note "VentureApply doesn't give grants…"; new principle "Facts, not
+  inventions"; page title / description updated. README, Privacy (grant sources) and Terms (we don't give grants
+  or decide) updated.
+Checks: build passes; type errors unchanged (3); landing checked in Chromium at 1280 px and 390 px (tabs, hash
+links, no sideways scroll, no console errors).
+Review (fresh-context agent), 3 fixed: the sidebar remembered "jobs" on Jobs home before the first-landing check (Funding users never reached Funding home) → Jobs home no longer overwrites the remembered section; sidebar starts from the URL (no Jobs-menu flash on Funding pages); Funding home computes the month after mount (no server/client mismatch).

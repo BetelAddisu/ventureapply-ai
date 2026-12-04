@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "VentureApply Grant Assistant",
+  "version": "0.1.0",
+  "description": "Fills grant application forms from your VentureApply project and tailored proposals. You review and submit.",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "VentureApply Grant Assistant"
+  },
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": [
+    "https://kbnyuzkaqojydujotars.supabase.co/*",
+    "https://ventureapply-ai.vercel.app/*"
+  ]
+}

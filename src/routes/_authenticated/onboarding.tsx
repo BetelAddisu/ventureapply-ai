@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { completeOnboarding } from "@/lib/applicant.functions";
 import { parseCV } from "@/lib/cv.functions";
 import { extractCvText } from "@/lib/cv-file-text";
+import { rememberSection } from "@/lib/sections";
 import { LANGUAGE_LEVELS, type LanguageRow } from "@/lib/applicant-fields";
 import { COUNTRIES } from "@/components/jobs/shared";
 import { TelegramConnect } from "@/components/telegram-connect";
@@ -67,6 +68,8 @@ function Onboarding() {
 
   // Step 1
   const [name, setName] = useState("");
+  // What brings you here: only decides which section opens first (nothing is locked).
+  const [interest, setInterest] = useState<"" | "jobs" | "funding" | "both">("");
   const [title, setTitle] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -160,7 +163,9 @@ function Onboarding() {
       });
       queryClient.invalidateQueries({ queryKey: ["applicant-profile"] });
       toast.success("Profile ready. Your CV is filled in.");
-      navigate({ to: "/dashboard/cv-builder" });
+      rememberSection(interest === "funding" ? "funding" : "jobs");
+      if (interest === "funding") navigate({ to: "/dashboard/projects", search: { id: undefined } });
+      else navigate({ to: "/dashboard/cv-builder" });
     } catch (e: any) {
       toast.error(e.message ?? "Could not save. Please try again.");
     } finally {
@@ -200,6 +205,19 @@ function Onboarding() {
         <Card className="space-y-4 border-border p-5">
           {step === 0 && (
             <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label>What brings you here?</Label>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <Choice active={interest === "jobs"} onClick={() => setInterest("jobs")} title="A job" sub="Find jobs and apply" />
+                  <Choice active={interest === "funding"} onClick={() => setInterest("funding")} title="Funding" sub="Grants for a project or startup" />
+                  <Choice active={interest === "both"} onClick={() => setInterest("both")} title="Both" />
+                </div>
+                {interest === "funding" && (
+                  <p className="text-xs text-muted-foreground">
+                    Only your name is needed. The CV steps are optional: press <b>Finish</b> below, then describe your project in My projects.
+                  </p>
+                )}
+              </div>
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="ob-name">
                   Full name <span className="text-destructive">*</span>
@@ -435,6 +453,11 @@ function Onboarding() {
             <ChevronLeft className="mr-1 h-4 w-4" /> Back
           </Button>
           <div className="flex gap-2">
+            {interest === "funding" && !last && (
+              <Button variant="outline" onClick={finish} disabled={busy}>
+                Finish
+              </Button>
+            )}
             {step > 0 && !last && (
               <Button variant="outline" onClick={() => setStep((s) => s + 1)} disabled={busy}>
                 Skip for now
